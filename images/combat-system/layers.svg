@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 340" width="680" height="340" role="img" font-family="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">
+<title>战斗系统分层结构</title>
+<desc>逻辑层由 Combatant、Skill、Effect、BattleState 四个纯 GDScript 类组成，只通过事件通知表现层；表现层包含战斗 UI、动画、音效、镜头，不反向调用逻辑层。</desc>
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#6b7f96" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<rect x="0" y="0" width="680" height="340" rx="12" fill="#0f141b"/>
+<rect x="40" y="40" width="600" height="122" rx="20" fill="#11242b" stroke="#24505f" stroke-width="1"/>
+<text x="60" y="66" font-size="13" font-weight="500" fill="#9fd8e3">逻辑层 · 纯 GDScript，不依赖节点树</text>
+<rect x="60" y="86" width="126" height="56" rx="8" fill="#17222f" stroke="#33506b" stroke-width="1"/>
+<text x="123" y="106" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#e8ecf2">Combatant</text>
+<text x="123" y="124" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#93a0b3">角色状态</text>
+<rect x="200" y="86" width="126" height="56" rx="8" fill="#17222f" stroke="#33506b" stroke-width="1"/>
+<text x="263" y="106" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#e8ecf2">Skill</text>
+<text x="263" y="124" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#93a0b3">招式定义</text>
+<rect x="340" y="86" width="126" height="56" rx="8" fill="#17222f" stroke="#33506b" stroke-width="1"/>
+<text x="403" y="106" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#e8ecf2">Effect</text>
+<text x="403" y="124" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#93a0b3">效果结算</text>
+<rect x="480" y="86" width="126" height="56" rx="8" fill="#17222f" stroke="#33506b" stroke-width="1"/>
+<text x="543" y="106" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#e8ecf2">BattleState</text>
+<text x="543" y="124" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#93a0b3">回合调度</text>
+<line x1="340" y1="162" x2="340" y2="205" stroke="#6b7f96" stroke-width="1.5" fill="none" marker-end="url(#ah)"/>
+<text x="352" y="188" font-size="12" fill="#93a0b3">只发事件，不反向调用</text>
+<rect x="40" y="210" width="600" height="110" rx="20" fill="#131d2b" stroke="#2f4d66" stroke-width="1"/>
+<text x="60" y="236" font-size="13" font-weight="500" fill="#9fc9ea">表现层 · Node / 场景树</text>
+<rect x="60" y="256" width="126" height="44" rx="8" fill="#17222f" stroke="#33506b" stroke-width="1"/>
+<text x="123" y="278" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#e8ecf2">战斗 UI</text>
+<rect x="200" y="256" width="126" height="44" rx="8" fill="#17222f" stroke="#33506b" stroke-width="1"/>
+<text x="263" y="278" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#e8ecf2">动画</text>
+<rect x="340" y="256" width="126" height="44" rx="8" fill="#17222f" stroke="#33506b" stroke-width="1"/>
+<text x="403" y="278" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#e8ecf2">音效</text>
+<rect x="480" y="256" width="126" height="44" rx="8" fill="#17222f" stroke="#33506b" stroke-width="1"/>
+<text x="543" y="278" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#e8ecf2">镜头</text>
+</svg>
