@@ -6,17 +6,17 @@
   
   <title>回合制战斗系统：第一步不是写代码 | LANXone的博客</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-  <meta name="description" content="前面 Godot06 写的是即时战斗里 hitbox 和受伤判定怎么接。这一篇换个方向：如果要做的是回合制，第一行代码该写什么？ 先给结论：不是写代码，也不是搭节点树。 正确的第一步是写一页「战斗规则纸面原型」：把一场战斗从头到尾写成能照着念完的文字回放，做到能在纸上或表格里模拟出胜负。做回合制战斗系统，大多数人的第一步就错了：新建一个 BattleScene，开始拖 UI、连按钮信号。等到规则一">
+  <meta name="description" content="前面 Godot06 写的是即时战斗里 hitbox 和受伤判定怎么接。这一篇换个方向：如果要做的是回合制，第一行代码该写什么？ 先给结论：不是写代码，也不是搭节点树。 回合制战斗系统有一条七步路线，第 1 步是写一页「战斗规则纸面原型」——把一场战斗从头到尾写成能照着念完的文字回放，做到能在纸上或表格里模拟出胜负。 大多数人第一步就错了：新建一个 BattleScene，开始拖 UI、连按钮信号">
 <meta property="og:type" content="article">
 <meta property="og:title" content="回合制战斗系统：第一步不是写代码">
 <meta property="og:url" content="https://lanxone.github.io/2026/12/30/%E5%9B%9E%E5%90%88%E5%88%B6%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F-%E7%AC%AC%E4%B8%80%E6%AD%A5%E4%B8%8D%E6%98%AF%E5%86%99%E4%BB%A3%E7%A0%81/index.html">
 <meta property="og:site_name" content="LANXone的博客">
-<meta property="og:description" content="前面 Godot06 写的是即时战斗里 hitbox 和受伤判定怎么接。这一篇换个方向：如果要做的是回合制，第一行代码该写什么？ 先给结论：不是写代码，也不是搭节点树。 正确的第一步是写一页「战斗规则纸面原型」：把一场战斗从头到尾写成能照着念完的文字回放，做到能在纸上或表格里模拟出胜负。做回合制战斗系统，大多数人的第一步就错了：新建一个 BattleScene，开始拖 UI、连按钮信号。等到规则一">
+<meta property="og:description" content="前面 Godot06 写的是即时战斗里 hitbox 和受伤判定怎么接。这一篇换个方向：如果要做的是回合制，第一行代码该写什么？ 先给结论：不是写代码，也不是搭节点树。 回合制战斗系统有一条七步路线，第 1 步是写一页「战斗规则纸面原型」——把一场战斗从头到尾写成能照着念完的文字回放，做到能在纸上或表格里模拟出胜负。 大多数人第一步就错了：新建一个 BattleScene，开始拖 UI、连按钮信号">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://lanxone.github.io/images/combat-system/turn-loop.svg">
 <meta property="og:image" content="https://lanxone.github.io/images/combat-system/layers.svg">
 <meta property="article:published_time" content="2026-12-30T06:00:00.000Z">
-<meta property="article:modified_time" content="2026-12-30T06:12:52.687Z">
+<meta property="article:modified_time" content="2026-12-30T06:21:32.716Z">
 <meta property="article:author" content="LANXone">
 <meta property="article:tag" content="Godot">
 <meta property="article:tag" content="游戏设计">
@@ -113,63 +113,9 @@
       
         <p>前面 <a href="/2026/10/28/Godot06-%E7%AE%80%E5%8D%95%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F/">Godot06</a> 写的是即时战斗里 hitbox 和受伤判定怎么接。这一篇换个方向：如果要做的是回合制，第一行代码该写什么？</p>
 <p>先给结论：不是写代码，也不是搭节点树。</p>
-<p>正确的第一步是<strong>写一页「战斗规则纸面原型」</strong>：把一场战斗从头到尾写成能照着念完的文字回放，做到能在纸上或表格里模拟出胜负。做回合制战斗系统，大多数人的第一步就错了：新建一个 <code>BattleScene</code>，开始拖 UI、连按钮信号。等到规则一变——&quot;这个技能应该先结算减益再结算伤害&quot;——才发现逻辑全写死在按钮回调里，只能推倒重来。</p>
-<h2 id="为什么第一步不是写代码">为什么第一步不是写代码</h2>
-<p>回合制战斗的坑几乎都在规则和状态上，跟节点、动画、UI 完全无关：</p>
-<ul>
-<li>谁先动？同速怎么打破平局？</li>
-<li>效果什么时候结算？一个行动里多个效果谁先生效？</li>
-<li>buff / debuff 持续几回合，在谁的回合结束时递减？</li>
-<li>死了还算不算行动？死亡在什么时机判定？</li>
-<li>一方全灭、回合上限、还是特殊胜利条件？</li>
-</ul>
-<p>先写代码只会把规则提前锁死在节点结构里，后面想改就改不动了。把规则和表现层混在一起，是这类系统后期改不动的头号原因。</p>
-<h2 id="纸面原型的三个验收标准">纸面原型的三个验收标准</h2>
-<ol>
-<li><strong>规则没有歧义</strong>：换个人照着念，能得到同样的结果</li>
-<li><strong>三五个回合内能分出胜负</strong>：不拖成拉锯战，也不会一回合秒杀</li>
-<li><strong>纸上能打完</strong>：不借助任何程序，纯靠纸笔和表格就能判定胜负</li>
-</ol>
-<h2 id="战斗主循环">战斗主循环</h2>
-<p><img src="/images/combat-system/turn-loop.svg" alt="回合制战斗主循环"></p>
-<p>循环本身很简单：回合开始 → 选择行动 → 结算效果 → 判定胜负；胜负已分就进入战斗结束，否则回到回合开始，由下一个单位行动。</p>
-<p>难的是这个循环跑在哪个层上。</p>
-<h2 id="关键架构：逻辑层与表现层分离">关键架构：逻辑层与表现层分离</h2>
-<p>大多数失败案例都是把结算逻辑直接写进 UI 脚本或 <code>_on_button_pressed</code> 里。正确的结构是逻辑层和表现层彻底分开：</p>
-<p><img src="/images/combat-system/layers.svg" alt="战斗系统分层结构"></p>
-<ul>
-<li><strong>逻辑层</strong>：<code>Combatant</code>（角色状态）、<code>Skill</code>（招式定义）、<code>Effect</code>（效果结算）、<code>BattleState</code>（回合调度），纯 GDScript，不依赖节点树</li>
-<li><strong>表现层</strong>：战斗 UI、动画、音效、镜头，只订阅逻辑层发出的事件，<strong>不反向调用</strong>逻辑层</li>
-</ul>
-<h2 id="在-Godot-里的五条硬规则">在 Godot 里的五条硬规则</h2>
-<p><strong>第一，逻辑层不要继承 <code>Node</code></strong>，改用 <code>RefCounted</code> 或 <code>Resource</code>。一旦用 <code>Node</code>，它就会依赖场景树、<code>_ready</code> 和 <code>_process</code>，也会被 UI 反过来影响。</p>
-<p><strong>第二，战斗流程先用 <code>await</code> 串起来</strong>，比一上来就手写状态机清爽得多。等流程复杂到需要中断、回滚，再抽象不迟。</p>
-<p><strong>第三，技能是数据，不是代码</strong>。<code>Skill</code> 存 <code>id / 名称 / 消耗 / 目标类型 / effects</code>；效果做成可组合的小类（<code>DamageEffect</code>、<code>HealEffect</code>、<code>ApplyStatusEffect</code>），不要一个技能写一个子类，否则很快会膨胀到几十个。</p>
-<p><strong>第四，RNG 种子化</strong>。<code>RandomNumberGenerator</code> 显式设 seed，出 bug 能复现，后期还能 headless 跑自动对局调数值。</p>
-<p><strong>第五，伤害公式单独放一个文件</strong>，所有数值都从这里出，改平衡不用翻遍代码。</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># combatant.gd</span></span><br><span class="line"><span class="keyword">class_name </span><span class="class">Combatant</span></span><br><span class="line"><span class="keyword">extends</span> <span class="class">Resource</span></span><br><span class="line"></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> display_name: <span class="class">String</span> = <span class="string">&quot;&quot;</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> max_hp: int = <span class="number">100</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> hp: int = <span class="number">100</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> attack: int = <span class="number">10</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> defense: int = <span class="number">5</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> speed: int = <span class="number">10</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> skills: <span class="class">Array</span>[<span class="class">Skill</span>] = []</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">is_alive</span>() -&gt; bool:</span><br><span class="line">    <span class="keyword">return</span> hp &gt; <span class="number">0</span></span><br></pre></td></tr></table></figure>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># skill.gd</span></span><br><span class="line"><span class="keyword">class_name </span><span class="class">Skill</span></span><br><span class="line"><span class="keyword">extends</span> <span class="class">Resource</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">enum</span> <span class="class">TargetMode</span> &#123; <span class="constant">SINGLE_ENEMY</span>, <span class="constant">SINGLE_ALLY</span>, <span class="constant">SELF</span>, <span class="constant">ALL_ENEMIES</span>, <span class="constant">ALL_ALLIES</span> &#125;</span><br><span class="line"></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> id: <span class="class">StringName</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> display_name: <span class="class">String</span> = <span class="string">&quot;&quot;</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> cost: int = <span class="number">0</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> target_mode: <span class="class">TargetMode</span> = <span class="class">TargetMode</span>.<span class="constant">SINGLE_ENEMY</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> effects: <span class="class">Array</span>[<span class="class">Effect</span>] = []</span><br></pre></td></tr></table></figure>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># battle_state.gd</span></span><br><span class="line"><span class="keyword">class_name </span><span class="class">BattleState</span></span><br><span class="line"><span class="keyword">extends</span> <span class="class">RefCounted</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">signal</span> <span class="function">turn_started</span>(actor: <span class="class">Combatant</span>)</span><br><span class="line"><span class="keyword">signal</span> <span class="function">action_resolved</span>(result: <span class="class">Dictionary</span>)</span><br><span class="line"><span class="keyword">signal</span> <span class="function">battle_ended</span>(winner: int)</span><br><span class="line"></span><br><span class="line"><span class="keyword">var</span> combatants: <span class="class">Array</span>[<span class="class">Combatant</span>] = []</span><br><span class="line"><span class="keyword">var</span> rng := <span class="class">RandomNumberGenerator</span>.<span class="function">new</span>()</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">run</span>() -&gt; <span class="keyword">void</span>:</span><br><span class="line">    <span class="keyword">while</span> <span class="keyword">not</span> <span class="function">_is_finished</span>():</span><br><span class="line">        <span class="keyword">var</span> actor := <span class="function">_next_actor</span>()</span><br><span class="line">        turn_started.<span class="function">emit</span>(actor)</span><br><span class="line">        <span class="keyword">var</span> action: <span class="class">Dictionary</span> = <span class="keyword">await</span> <span class="function">_request_action</span>(actor)</span><br><span class="line">        <span class="keyword">var</span> result := <span class="function">_resolve</span>(actor, action)</span><br><span class="line">        action_resolved.<span class="function">emit</span>(result)</span><br><span class="line">        <span class="function">_cleanup_dead</span>()</span><br><span class="line">    battle_ended.<span class="function">emit</span>(<span class="function">_winner</span>())</span><br></pre></td></tr></table></figure>
-<p>注意 <code>await _request_action(actor)</code>：敌人走 AI 时立刻返回，玩家走 UI 时等输入，逻辑层完全不需要知道对面是人还是机器。</p>
-<h2 id="第-1-步具体要写什么">第 1 步具体要写什么</h2>
-<p>一页纸，回答清楚这六项就够开工：</p>
-<ol>
-<li><strong>角色属性</strong>：HP、攻击、防御、速度（内力、架势之类按题材加），初始值各是多少</li>
-<li><strong>可用的行动</strong>：普攻 + 至少 1 个技能，各自的消耗、目标、效果</li>
-<li><strong>行动顺序</strong>：固定速度排序、ATB、还是行动点；同速怎么打破平局</li>
-<li><strong>结算顺序</strong>：一个行动里多个效果谁先生效；死亡在什么时机判定</li>
-<li><strong>回合与状态</strong>：buff / debuff 持续几回合、在谁的回合结束时递减</li>
-<li><strong>结束条件</strong>：一方全灭、还是回合上限、还是特殊胜利条件</li>
-</ol>
-<p>写完再补一场 3 回合的文字回放，像战报那样一行一行写：</p>
-<blockquote>
-<p>第 1 回合，甲先手，使用「横扫」，乙 HP 100 → 72，获得「破绽」1 回合。</p>
-</blockquote>
-<p>回放写不顺畅的地方，就是规则没想清楚的地方，回去改规则，<strong>不要急着写代码</strong>。</p>
-<h2 id="两个最常见的坑">两个最常见的坑</h2>
-<p><strong>一是先做 UI 和动画</strong>，结果规则一变全得重做。表现层越晚做，返工越少。</p>
-<p><strong>二是把「回合」和「行动次数」混在一起</strong>，导致加速、减速、额外行动这类效果没法实现。行动顺序建议从一开始就建模成「行动队列」或「速度条」，而不是一个简单的回合计数器。</p>
-<h2 id="后续路线">后续路线</h2>
+<p>回合制战斗系统有一条<strong>七步路线</strong>，第 1 步是写一页「战斗规则纸面原型」——把一场战斗从头到尾写成能照着念完的文字回放，做到能在纸上或表格里模拟出胜负。</p>
+<p>大多数人第一步就错了：新建一个 <code>BattleScene</code>，开始拖 UI、连按钮信号。等规则一变——&quot;这个技能应该先结算减益再结算伤害&quot;——才发现逻辑全写死在按钮回调里，只能推倒重来。</p>
+<h2 id="先看全貌：七步路线">先看全貌：七步路线</h2>
 <table>
 <thead>
 <tr>
@@ -217,13 +163,85 @@
 </tbody>
 </table>
 <p>第 3 步是最关键的里程碑：<strong>纯逻辑层能自己跑完一场战斗</strong>。做到这一步，后面全是表现层的活儿，改 UI 和动画不会反过来破坏规则。</p>
+<p>这张表就是全文的骨架，下面按顺序说每一步要做什么、做到什么程度算过关。</p>
+<h2 id="为什么第-1-步不是写代码">为什么第 1 步不是写代码</h2>
+<p>回合制战斗的坑几乎都在规则和状态上，跟节点、动画、UI 完全无关：</p>
+<ul>
+<li>谁先动？同速怎么打破平局？</li>
+<li>效果什么时候结算？一个行动里多个效果谁先生效？</li>
+<li>buff / debuff 持续几回合，在谁的回合结束时递减？</li>
+<li>死了还算不算行动？死亡在什么时机判定？</li>
+<li>一方全灭、回合上限、还是特殊胜利条件？</li>
+</ul>
+<p>这些问题的答案直接决定数据结构长什么样。先写代码，等于在还没想清楚之前就把规则锁进节点结构里；等想清楚了再改，改的就不只是一行数字了。</p>
+<h2 id="第-1-步：纸面规则">第 1 步：纸面规则</h2>
+<p>一页纸，回答清楚这六项就够开工：</p>
+<ol>
+<li><strong>角色属性</strong>：HP、攻击、防御、速度（内力、架势之类按题材加），初始值各是多少</li>
+<li><strong>可用的行动</strong>：普攻 + 至少 1 个技能，各自的消耗、目标、效果</li>
+<li><strong>行动顺序</strong>：固定速度排序、ATB、还是行动点；同速怎么打破平局</li>
+<li><strong>结算顺序</strong>：一个行动里多个效果谁先生效；死亡在什么时机判定</li>
+<li><strong>回合与状态</strong>：buff / debuff 持续几回合、在谁的回合结束时递减</li>
+<li><strong>结束条件</strong>：一方全灭、还是回合上限、还是特殊胜利条件</li>
+</ol>
+<p>写完再补一场 3 回合的文字回放，像战报那样一行一行写（下面是节选）：</p>
+<blockquote>
+<p>第 1 回合，甲先手（速度 12 &gt; 8），使用「横扫」：乙 HP 120 → 101（18 + 10 − 9 = 19），甲内力 2 → 0。<br>
+第 1 回合，乙使用「铁布衫」：获得「护体」2 回合，受到的伤害 −5。回合结束递减，护体剩 1 回合。<br>
+第 2 回合，甲普通攻击：乙 HP 101 → 97（18 − 9 − 5 = 4）。<br>
+第 2 回合，乙普通攻击：甲 HP 100 → 92（14 − 6 = 8）。回合结束递减，护体到期。<br>
+第 3 回合，甲普通攻击：乙 HP 97 → 88。<br>
+第 3 回合，乙普通攻击：甲 HP 92 → 84。</p>
+</blockquote>
+<p>回放写不顺畅的地方，就是规则没想清楚的地方，回去改规则，<strong>不要急着写代码</strong>。</p>
+<p>验收标准三条：</p>
+<ol>
+<li><strong>规则没有歧义</strong>：换个人照着念，能得到同样的结果</li>
+<li><strong>三五个回合内能分出胜负</strong>：不拖成拉锯战，也不会一回合秒杀</li>
+<li><strong>纸上能打完</strong>：不借助任何程序，纯靠纸笔和表格就能判定胜负</li>
+</ol>
+<h2 id="第-2-步：数据模型">第 2 步：数据模型</h2>
+<p>把第 1 步那页纸直接翻译成 Resource。字段和纸上写的条目一一对应，对不上就说明规则还没写清，回去补第 1 步。</p>
+<p><strong>技能是数据，不是代码</strong>：<code>Skill</code> 只存 <code>id / 名称 / 消耗 / 目标类型 / effects</code>；效果做成可组合的小类（<code>DamageEffect</code>、<code>HealEffect</code>、<code>ApplyStatusEffect</code>），不要一个技能写一个子类，否则很快会膨胀到几十个。<strong>伤害公式单独放一个文件</strong>，所有数值都从这里出，改平衡不用翻遍代码。</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># combatant.gd</span></span><br><span class="line"><span class="keyword">class_name </span><span class="class">Combatant</span></span><br><span class="line"><span class="keyword">extends</span> <span class="class">Resource</span></span><br><span class="line"></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> display_name: <span class="class">String</span> = <span class="string">&quot;&quot;</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> max_hp: int = <span class="number">100</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> hp: int = <span class="number">100</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> attack: int = <span class="number">10</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> defense: int = <span class="number">5</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> speed: int = <span class="number">10</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> skills: <span class="class">Array</span>[<span class="class">Skill</span>] = []</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">is_alive</span>() -&gt; bool:</span><br><span class="line">    <span class="keyword">return</span> hp &gt; <span class="number">0</span></span><br></pre></td></tr></table></figure>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># skill.gd</span></span><br><span class="line"><span class="keyword">class_name </span><span class="class">Skill</span></span><br><span class="line"><span class="keyword">extends</span> <span class="class">Resource</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">enum</span> <span class="class">TargetMode</span> &#123; <span class="constant">SINGLE_ENEMY</span>, <span class="constant">SINGLE_ALLY</span>, <span class="constant">SELF</span>, <span class="constant">ALL_ENEMIES</span>, <span class="constant">ALL_ALLIES</span> &#125;</span><br><span class="line"></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> id: <span class="class">StringName</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> display_name: <span class="class">String</span> = <span class="string">&quot;&quot;</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> cost: int = <span class="number">0</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> target_mode: <span class="class">TargetMode</span> = <span class="class">TargetMode</span>.<span class="constant">SINGLE_ENEMY</span></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> effects: <span class="class">Array</span>[<span class="class">Effect</span>] = []</span><br></pre></td></tr></table></figure>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># effect.gd</span></span><br><span class="line"><span class="keyword">class_name </span><span class="class">Effect</span></span><br><span class="line"><span class="keyword">extends</span> <span class="class">Resource</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 子类覆盖这个函数；返回的字典就是发给表现层的事件数据</span></span><br><span class="line"><span class="keyword">func </span><span class="function">apply</span>(source: <span class="class">Combatant</span>, target: <span class="class">Combatant</span>) -&gt; <span class="class">Dictionary</span>:</span><br><span class="line">    <span class="keyword">return</span> &#123;&#125;</span><br></pre></td></tr></table></figure>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># damage_effect.gd</span></span><br><span class="line"><span class="keyword">class_name </span><span class="class">DamageEffect</span></span><br><span class="line"><span class="keyword">extends</span> <span class="class">Effect</span></span><br><span class="line"></span><br><span class="line"><span class="meta">@export</span> <span class="keyword">var</span> power: int = <span class="number">10</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">apply</span>(source: <span class="class">Combatant</span>, target: <span class="class">Combatant</span>) -&gt; <span class="class">Dictionary</span>:</span><br><span class="line">    <span class="keyword">var</span> amount: int = <span class="function">max</span>(<span class="number">1</span>, source.attack + power - target.defense)</span><br><span class="line">    target.hp = <span class="function">max</span>(<span class="number">0</span>, target.hp - amount)</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;type&quot;</span>: <span class="string">&quot;damage&quot;</span>, <span class="string">&quot;target&quot;</span>: target.display_name, <span class="string">&quot;amount&quot;</span>: amount&#125;</span><br></pre></td></tr></table></figure>
+<h2 id="第-3-步：纯逻辑最小闭环">第 3 步：纯逻辑最小闭环</h2>
+<p>这一步的验收标准很硬：<strong>没有任何 UI，只靠 <code>print</code>，两个角色互殴能打完并判出胜负</strong>。</p>
+<p><img src="/images/combat-system/turn-loop.svg" alt="回合制战斗主循环"></p>
+<p>循环本身很简单：回合开始 → 选择行动 → 结算效果 → 判定胜负；胜负已分就进入战斗结束，否则回到回合开始，由下一个单位行动。</p>
+<p>落到代码里，战斗流程先用 <code>await</code> 串起来，比一上来就手写状态机清爽得多；等流程复杂到需要中断、回滚，再抽象不迟：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># battle_state.gd</span></span><br><span class="line"><span class="keyword">class_name </span><span class="class">BattleState</span></span><br><span class="line"><span class="keyword">extends</span> <span class="class">RefCounted</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">signal</span> <span class="function">turn_started</span>(actor: <span class="class">Combatant</span>)</span><br><span class="line"><span class="keyword">signal</span> <span class="function">action_resolved</span>(result: <span class="class">Dictionary</span>)</span><br><span class="line"><span class="keyword">signal</span> <span class="function">battle_ended</span>(winner: int)</span><br><span class="line"></span><br><span class="line"><span class="keyword">var</span> combatants: <span class="class">Array</span>[<span class="class">Combatant</span>] = []</span><br><span class="line"><span class="keyword">var</span> rng := <span class="class">RandomNumberGenerator</span>.<span class="function">new</span>()</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">run</span>() -&gt; <span class="keyword">void</span>:</span><br><span class="line">    <span class="keyword">while</span> <span class="keyword">not</span> <span class="function">_is_finished</span>():</span><br><span class="line">        <span class="keyword">var</span> actor := <span class="function">_next_actor</span>()</span><br><span class="line">        turn_started.<span class="function">emit</span>(actor)</span><br><span class="line">        <span class="keyword">var</span> action: <span class="class">Dictionary</span> = <span class="keyword">await</span> <span class="function">_request_action</span>(actor)</span><br><span class="line">        <span class="keyword">var</span> result := <span class="function">_resolve</span>(actor, action)</span><br><span class="line">        action_resolved.<span class="function">emit</span>(result)</span><br><span class="line">        <span class="function">_cleanup_dead</span>()</span><br><span class="line">    battle_ended.<span class="function">emit</span>(<span class="function">_winner</span>())</span><br></pre></td></tr></table></figure>
+<p>注意 <code>await _request_action(actor)</code>：敌人走 AI 时立刻返回，玩家走 UI 时等输入，逻辑层完全不需要知道对面是人还是机器——这一行也是第 6 步能无痛接上 AI 的原因。</p>
+<p>跑的方式也简单：写一个只 <code>print</code> 的测试脚本，在 <code>_ready()</code> 里跑完 <code>battle.run()</code> 再 <code>get_tree().quit()</code>，或者用 <code>--headless</code> 跑。</p>
+<h2 id="第-4-步：事件与表现层">第 4 步：事件与表现层</h2>
+<p>第 3 步跑通之后，把「逻辑层」和「表现层」彻底分开。大多数失败案例都是把结算逻辑直接写进 UI 脚本或 <code>_on_button_pressed</code> 里：</p>
+<p><img src="/images/combat-system/layers.svg" alt="战斗系统分层结构"></p>
+<ul>
+<li><strong>逻辑层</strong>：<code>Combatant</code>（角色状态）、<code>Skill</code>（招式定义）、<code>Effect</code>（效果结算）、<code>BattleState</code>（回合调度），纯 GDScript，不依赖节点树</li>
+<li><strong>表现层</strong>：战斗 UI、动画、音效、镜头，只订阅逻辑层发出的事件，<strong>不反向调用</strong>逻辑层</li>
+</ul>
+<p>这里有一条最硬的规则：<strong>逻辑层不要继承 <code>Node</code></strong>，改用 <code>RefCounted</code> 或 <code>Resource</code>。一旦用 <code>Node</code>，它就会依赖场景树、<code>_ready</code> 和 <code>_process</code>，也会被 UI 反过来影响。</p>
+<h2 id="第-5-步：UI-与输入">第 5 步：UI 与输入</h2>
+<p>现在才轮到节点树和控件：行动菜单、目标选择、血条、行动顺序条。表现层只做两件事——订阅事件播动画、把玩家的选择回传给 <code>_request_action</code> 的等待方。</p>
+<p>验收标准：<strong>能手动打完一整场</strong>，而且改 UI 布局不会碰坏任何一条规则。</p>
+<h2 id="第-6-步：敌人-AI-与内容">第 6 步：敌人 AI 与内容</h2>
+<p>AI 也走同一个 <code>_request_action</code> 接口：给它一个行动评分函数（能打死就补刀、血少就回血、否则打最脆的），返回一个 action 字典即可。同时扩充技能库、状态效果，把第 1 步纸上那场战斗 1:1 复现出来。</p>
+<p>验收标准：<strong>敌人会做合理选择</strong>，不会每回合只会普攻。</p>
+<h2 id="第-7-步：调优与自动对局">第 7 步：调优与自动对局</h2>
+<p>最后才是数值。<strong>RNG 种子化</strong>：<code>RandomNumberGenerator</code> 显式设 seed，出 bug 能复现；再配合 headless 跑上千场自动对局看胜率曲线，改一个数字就能立刻知道平衡往哪偏。</p>
+<p>验收标准：<strong>数值曲线可调</strong>，而不是靠手感拍脑袋。</p>
+<h2 id="两个最常见的坑">两个最常见的坑</h2>
+<p><strong>一是先做 UI 和动画</strong>，结果规则一变全得重做。表现层越晚做，返工越少——这也是七步里 UI 排在第 5 步的原因。</p>
+<p><strong>二是把「回合」和「行动次数」混在一起</strong>，导致加速、减速、额外行动这类效果没法实现。行动顺序建议从一开始就建模成「行动队列」或「速度条」，而不是一个简单的回合计数器。</p>
 <h2 id="结语">结语</h2>
 <p>先让逻辑层在纸上（以及 <code>print</code> 里）自己跑完一场战斗，再谈 UI 和动画。回合制战斗系统的复杂度不在动画，在规则和状态——把这两样想清楚，代码只是翻译。</p>
 
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/12/30/%E5%9B%9E%E5%90%88%E5%88%B6%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F-%E7%AC%AC%E4%B8%80%E6%AD%A5%E4%B8%8D%E6%98%AF%E5%86%99%E4%BB%A3%E7%A0%81/" data-id="cmy9qqocx001y8wma8k3uca9y" data-title="回合制战斗系统：第一步不是写代码" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/12/30/%E5%9B%9E%E5%90%88%E5%88%B6%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F-%E7%AC%AC%E4%B8%80%E6%AD%A5%E4%B8%8D%E6%98%AF%E5%86%99%E4%BB%A3%E7%A0%81/" data-id="cmy9r1gd5001ytgmaec6fa7xq" data-title="回合制战斗系统：第一步不是写代码" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
