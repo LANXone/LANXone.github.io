@@ -84,6 +84,366 @@
       <div class="outer">
         <section id="main">
   
+    <article id="post-非递归的二叉树遍历" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2026/10/29/%E9%9D%9E%E9%80%92%E5%BD%92%E7%9A%84%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86/" class="article-date">
+  <time class="dt-published" datetime="2026-10-29T01:25:03.000Z" itemprop="datePublished">2026-10-29</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/2026/10/29/%E9%9D%9E%E9%80%92%E5%BD%92%E7%9A%84%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86/">非递归的二叉树遍历</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <h1>感悟：递归的底层，就是一个栈</h1>
+<blockquote>
+<p>这篇先记想法，完整代码统一放在最后。复习时只读前半篇，哪一步想不通了再往下翻代码。</p>
+</blockquote>
+<h2 id="递归不是「魔法」，它只是把栈藏起来了">递归不是「魔法」，它只是把栈藏起来了</h2>
+<p>写递归遍历的时候，真正干活的只有三行：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">res.<span class="built_in">push_back</span>(cur-&gt;val);   <span class="comment">// 访问</span></span><br><span class="line"><span class="built_in">tar</span>(cur-&gt;left, res);       <span class="comment">// 进左</span></span><br><span class="line"><span class="built_in">tar</span>(cur-&gt;right, res);      <span class="comment">// 进右</span></span><br></pre></td></tr></table></figure>
+<p>这三行看起来一点「栈」的味道都没有，所以我一开始怎么也想不通：为什么说递归和迭代是一回事？</p>
+<p>后来想明白了——<strong>递归本来就在用栈，只不过那个栈是系统替你开的</strong>。每调用一次 <code>tar</code>，系统就把「当前这个节点的指针、局部变量、返回地址」打包压进调用栈；函数返回时再弹出来。所谓「回溯到父节点继续走右子树」，本质就是<strong>弹栈</strong>。</p>
+<p>所以「非递归遍历」并没有发明新东西，它只是把编译器偷偷做的事，自己写了一遍。</p>
+<h2 id="把递归拆出来的骨架">把递归拆出来的骨架</h2>
+<p>既然递归的栈是「一层一层往下走、走不动就弹回来」，那我自己开一个 <code>stack</code> 去模拟，就能写出这个骨架：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">while (栈不是空的) &#123;</span><br><span class="line">    node = 栈顶元素;</span><br><span class="line">    栈 pop();</span><br><span class="line">    res.push_back(node-&gt;val);           // 访问</span><br><span class="line">    if (node 有右节点) 右节点入栈;</span><br><span class="line">    if (node 有左节点) 左节点入栈;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>对照递归看，两者其实一一对应：</p>
+<table>
+<thead>
+<tr>
+<th>递归里的动作</th>
+<th>迭代里对应的动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>调用 <code>tar(cur)</code>，进入当前节点</td>
+<td><code>st.top()</code> 拿到节点</td>
+</tr>
+<tr>
+<td>函数体开头 <code>push_back</code></td>
+<td>出栈后立刻 <code>push_back</code></td>
+</tr>
+<tr>
+<td>递归 <code>tar(cur-&gt;left)</code></td>
+<td>左孩子入栈</td>
+</tr>
+<tr>
+<td>递归 <code>tar(cur-&gt;right)</code></td>
+<td>右孩子入栈</td>
+</tr>
+<tr>
+<td>函数返回，回到上一层</td>
+<td><code>st.pop()</code> 回到栈顶的祖先</td>
+</tr>
+</tbody>
+</table>
+<p><strong>入栈 = 递归下去，出栈 = 递归返回。</strong> 记住这一句，迭代写起来就不会觉得是另一套东西了。</p>
+<p>至于为什么是「先压右、再压左」：栈是后进先出，后压进去的左孩子会先弹出来，出栈顺序才是「中 → 左 → 右」。压反了就变成「中 → 右 → 左」，正好是镜像。</p>
+<h2 id="「调一下顺序就能得到中序和后序」——这句话只对了一半">「调一下顺序就能得到中序和后序」——这句话只对了一半</h2>
+<p>我一开始的想法是：前中后序在递归里只是三行挪位置，那迭代里应该也只是<strong>调一下压栈顺序</strong>的事吧？</p>
+<p><strong>后序确实可以，中序不行。</strong> 这个坑值得单独记下来。</p>
+<p><strong>后序为什么可以</strong>：把压栈顺序改成「先左后右」，出栈就变成「中 → 右 → 左」，而这正好是后序「左 → 右 → 中」的<strong>完全倒序</strong>。所以最后 <code>reverse</code> 一下就是答案。骨架一个字都不用改。</p>
+<p><strong>中序为什么不行</strong>：因为在前序的骨架里，「出栈」和「访问」是<strong>同一个动作</strong>——节点一弹出就立刻 <code>push_back</code>。可中序要求根节点在<strong>整个左子树处理完之后</strong>才被访问，而前序骨架弹出根的时候，左子树还一个都没走。</p>
+<p>也就是说，无论怎么调整压栈顺序，都改不掉「先访问再进门」这个顺序。<strong>中序必须把「访问」从「出栈」里拆出来，晚一步再访问。</strong></p>
+<p>这就是三种遍历里中序最不好写的原因：它不是前序的变体，它是另一套时序。</p>
+<h2 id="中序缺的那一步：先把左链压到底">中序缺的那一步：先把左链压到底</h2>
+<p>既然「访问」要延后，那节点出栈之后就不能马上输出，得先确认「它的左子树已经完事了」。</p>
+<p>做法是：从当前节点开始<strong>一路向左，沿途全部压栈</strong>，直到走到 <code>nullptr</code>；这时栈顶就是整棵树里最左的节点，它的左子树必然是空的，可以放心访问；访问完再转向它的右子树，重复同一件事。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">while (cur 非空 || 栈非空) &#123;</span><br><span class="line">    while (cur 非空) &#123; 把 cur 压栈; cur = cur-&gt;left; &#125;   // 一路向左到底</span><br><span class="line">    cur = 栈顶; 栈 pop;</span><br><span class="line">    res.push_back(cur-&gt;val);                            // 此时左边已经走完了</span><br><span class="line">    cur = cur-&gt;right;                                   // 转去处理右子树</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>那个外层循环的两个条件都不能省：</p>
+<ul>
+<li><code>cur</code> 非空 → 表示「还有路可以往下走」（刚转向一棵右子树）；</li>
+<li>栈非空 → 表示「还有祖先压在里面等着被访问」。</li>
+</ul>
+<p>少写任何一个，循环都会提前结束，结果漏节点。</p>
+<h2 id="小结：三种遍历的「时序」区别">小结：三种遍历的「时序」区别</h2>
+<p>与其背模板，不如记住三种遍历各自在<strong>什么时候</strong>访问节点：</p>
+<table>
+<thead>
+<tr>
+<th>遍历</th>
+<th>访问时机</th>
+<th>迭代怎么写</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>前序</td>
+<td>一碰到节点就访问</td>
+<td>出栈即访问，右左入栈</td>
+</tr>
+<tr>
+<td>后序</td>
+<td>左右都处理完之后</td>
+<td>前序骨架调压栈顺序，最后 <code>reverse</code></td>
+</tr>
+<tr>
+<td>中序</td>
+<td>左边全部处理完之后</td>
+<td>先沿左链压栈到底，出栈时才访问</td>
+</tr>
+</tbody>
+</table>
+<p><strong>前序和后序共用一副骨架，中序单独一副。</strong> 这一条比「中左右、左右中」的口诀有用得多。</p>
+<hr>
+<h1>代码</h1>
+<blockquote>
+<p>上面是想法的部分，下面是能直接跑的实现。复习时先看上面，写不出来再回来对代码。</p>
+</blockquote>
+<h2 id="前序">前序</h2>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">preorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">        vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">        stack&lt;TreeNode*&gt; st;</span><br><span class="line">        <span class="keyword">if</span> (root != <span class="literal">NULL</span>) &#123;</span><br><span class="line">            st.<span class="built_in">push</span>(root);</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">while</span> (!st.<span class="built_in">empty</span>()) &#123;</span><br><span class="line">            TreeNode* node = st.<span class="built_in">top</span>();</span><br><span class="line">            st.<span class="built_in">pop</span>();</span><br><span class="line">            res.<span class="built_in">push_back</span>(node-&gt;val);                 <span class="comment">// 出栈即访问</span></span><br><span class="line">            <span class="keyword">if</span> (node-&gt;right != <span class="literal">NULL</span>) st.<span class="built_in">push</span>(node-&gt;right);   <span class="comment">// 先压右</span></span><br><span class="line">            <span class="keyword">if</span> (node-&gt;left != <span class="literal">NULL</span>) st.<span class="built_in">push</span>(node-&gt;left);     <span class="comment">// 再压左，左先出</span></span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">return</span> res;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+<p><code>if (root != NULL)</code> 这一句不能省：空树时栈是空的，<code>while</code> 一次都不进，直接返回空 <code>res</code> 也是对的；但如果不判就 <code>st.push(root)</code>，等于往栈里塞了一个 <code>nullptr</code>，下一轮立刻 <code>node-&gt;val</code> 解引用空指针。</p>
+<h2 id="后序">后序</h2>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">postorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">        vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">        stack&lt;TreeNode*&gt; st;</span><br><span class="line">        <span class="keyword">if</span> (root != <span class="literal">NULL</span>) &#123;</span><br><span class="line">            st.<span class="built_in">push</span>(root);</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">while</span> (!st.<span class="built_in">empty</span>()) &#123;</span><br><span class="line">            TreeNode* node = st.<span class="built_in">top</span>();</span><br><span class="line">            st.<span class="built_in">pop</span>();</span><br><span class="line">            res.<span class="built_in">push_back</span>(node-&gt;val);</span><br><span class="line">            <span class="keyword">if</span> (node-&gt;left != <span class="literal">NULL</span>) st.<span class="built_in">push</span>(node-&gt;left);     <span class="comment">// 和前序相比，这两行换了位置</span></span><br><span class="line">            <span class="keyword">if</span> (node-&gt;right != <span class="literal">NULL</span>) st.<span class="built_in">push</span>(node-&gt;right);   <span class="comment">// 出栈顺序变成「中右左」</span></span><br><span class="line">        &#125;</span><br><span class="line">        <span class="built_in">reverse</span>(res.<span class="built_in">begin</span>(), res.<span class="built_in">end</span>());                     <span class="comment">// 反转即「左右中」</span></span><br><span class="line">        <span class="keyword">return</span> res;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+<p>和前序<strong>只差压栈那两行的顺序</strong>，外加最后一句 <code>reverse</code>。这也是为什么我一直觉得后序是三种里最「便宜」的：它没有自己的时序，只是前序的倒影。</p>
+<h2 id="中序">中序</h2>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">inorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">        vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">        stack&lt;TreeNode*&gt; st;</span><br><span class="line">        TreeNode* cur = root;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">while</span> (cur != <span class="literal">NULL</span> || !st.<span class="built_in">empty</span>()) &#123;</span><br><span class="line">            <span class="keyword">while</span> (cur != <span class="literal">NULL</span>) &#123;          <span class="comment">// 一路向左，把沿途祖先全部压栈</span></span><br><span class="line">                st.<span class="built_in">push</span>(cur);</span><br><span class="line">                cur = cur-&gt;left;</span><br><span class="line">            &#125;</span><br><span class="line">            cur = st.<span class="built_in">top</span>();                <span class="comment">// 左边到底了，弹出最左的祖先</span></span><br><span class="line">            st.<span class="built_in">pop</span>();</span><br><span class="line">            res.<span class="built_in">push_back</span>(cur-&gt;val);       <span class="comment">// 此时它的左子树已经处理完，才访问</span></span><br><span class="line">            cur = cur-&gt;right;              <span class="comment">// 再去处理右子树</span></span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">return</span> res;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+<p>这里不用在开头判 <code>root == NULL</code>：<code>cur</code> 初值就是 <code>root</code>，空树时 <code>cur</code> 为空、栈也为空，外层 <code>while</code> 直接不进，返回空 <code>res</code>。</p>
+<h2 id="三版对照">三版对照</h2>
+<table>
+<thead>
+<tr>
+<th>遍历</th>
+<th>入口</th>
+<th>核心动作</th>
+<th>收尾</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>前序</td>
+<td><code>push(root)</code></td>
+<td>出栈即访问，压右→压左</td>
+<td>无</td>
+</tr>
+<tr>
+<td>后序</td>
+<td><code>push(root)</code></td>
+<td>出栈即访问，压左→压右</td>
+<td><code>reverse</code></td>
+</tr>
+<tr>
+<td>中序</td>
+<td><code>cur = root</code></td>
+<td>沿左链压栈到底，出栈后访问，转右</td>
+<td>无</td>
+</tr>
+</tbody>
+</table>
+<h2 id="几个容易踩的地方">几个容易踩的地方</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>坑</th>
+<th>正确做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>前序忘了判空就往栈里 <code>push(root)</code></td>
+<td>先 <code>if (root != NULL)</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>前序压栈顺序写成「先左后右」</td>
+<td>先右后左，出栈才是中左右</td>
+</tr>
+<tr>
+<td>3</td>
+<td>想着靠调压栈顺序得到中序</td>
+<td>中序要拆开「出栈」和「访问」，只能单独写</td>
+</tr>
+<tr>
+<td>4</td>
+<td>中序外层 <code>while</code> 只写 <code>!st.empty()</code></td>
+<td>两个条件都要，<code>cur</code> 非空代表还有路可走</td>
+</tr>
+<tr>
+<td>5</td>
+<td>后序忘了 <code>reverse</code></td>
+<td>那边得到的是「中右左」</td>
+</tr>
+<tr>
+<td>6</td>
+<td>把 <code>node-&gt;val</code> 写成 <code>node</code></td>
+<td><code>res</code> 是 <code>vector&lt;int&gt;</code>，装的是值不是指针</td>
+</tr>
+</tbody>
+</table>
+<h2 id="和递归那篇的关系">和递归那篇的关系</h2>
+<p>这三段代码和我之前在<a href="/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86%E5%92%8C%E9%80%92%E5%BD%92/">二叉树遍历和递归</a>里写过的迭代版本是同一套东西，但那篇是从「递归怎么理解」出发的。这一篇记的是另一件事：</p>
+<blockquote>
+<p><strong>递归不是一种更高级的写法，它只是把栈交给了系统。</strong> 自己开一个栈，&quot;高级&quot;的部分就消失了，剩下的全是「什么时候压、什么时候弹、弹出来之后干什么」。</p>
+</blockquote>
+<p>想通这一句之后，再看后序的 Morris 遍历（不用栈、不递归，拿空指针当回程票）也不会觉得玄了——它只是把「来时的路」存到了别的地方而已。</p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://lanxone.github.io/2026/10/29/%E9%9D%9E%E9%80%92%E5%BD%92%E7%9A%84%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86/" data-id="cmyb64gmn005hewmabldval00" data-title="非递归的二叉树遍历" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" rel="tag">二叉树</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" rel="tag">算法感悟</a></li></ul>
+
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
+    <article id="post-Godot06-简单战斗系统" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2026/10/28/Godot06-%E7%AE%80%E5%8D%95%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F/" class="article-date">
+  <time class="dt-published" datetime="2026-10-28T13:10:00.000Z" itemprop="datePublished">2026-10-28</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/2026/10/28/Godot06-%E7%AE%80%E5%8D%95%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F/">Godot06:简单的战斗系统（hitbox 与受伤判定）</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <p>史莱姆已经会追着玩家跑了，但追上来之后什么也不会发生：打不死它，它也不会咬人。这一篇把最基础的攻击做出来。</p>
+<h2 id="第一步：给玩家和史莱姆各加一个-hitbox">第一步：给玩家和史莱姆各加一个 hitbox</h2>
+<p><code>Godot05</code> 里给史莱姆加的 <code>Area2D</code> 是<strong>侦测区</strong>：它主动去发现&quot;有没有玩家靠近&quot;。这一篇要加的是 <strong>hitbox</strong>，职责正好反过来——它是<strong>被别人检测</strong>的那块区域。</p>
+<p>两者的分工：</p>
+<table>
+<thead>
+<tr>
+<th>节点</th>
+<th>谁检测谁</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>detection</code>（史莱姆已有）</td>
+<td>史莱姆 → 玩家</td>
+<td>判断要不要追</td>
+</tr>
+<tr>
+<td><code>Player_hitbox</code>（玩家新增）</td>
+<td>敌人 → 玩家</td>
+<td>判断有没有敌人贴到身上</td>
+</tr>
+<tr>
+<td><code>hurtbox</code>（史莱姆新增）</td>
+<td>史莱姆被刀砍</td>
+<td>判断有没有被砍中</td>
+</tr>
+</tbody>
+</table>
+<p>史莱姆的侦测区只服务她自己（决定追不追），玩家的 hitbox 也只服务玩家（决定掉不掉血）。两边各留一个布尔变量，谁也不用去问对方。</p>
+<p>具体做法就是 <a href="/2026/10/27/Godot05-%E5%88%9B%E5%BB%BA%E5%8F%B2%E8%8E%B1%E5%A7%86/">Godot05：创建史莱姆</a> 第二步和第三步那一套，不再赘述：给 <code>player</code> 加一个 <code>Area2D</code>，改名为 <code>Player_hitbox</code>，再在它下面挂一个 <code>CollisionShape2D</code>，新建 <code>RectangleShape2D</code> 把大小和位置调到<strong>角色身前</strong>。</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step1-player-hitbox.png" alt="给 player 添加 Area2D 以及它下面的 CollisionShape2D"></p>
+<p>图里新加的那个 <code>CollisionShape2D</code> 旁边有个<strong>黄色三角</strong>，和 <code>Godot05</code> 里的一样：<code>Shape</code> 还是 <code>&lt;empty&gt;</code>，形状没建好之前它检测不到任何东西。把形状建出来，三角就消失了。</p>
+<p>史莱姆那边再来一遍：她已经有 <code>Godot05</code> 留下的侦测用 <code>Area2D</code>，所以在它下面<strong>再加一个</strong> <code>Area2D</code> + <code>CollisionShape2D</code>，命名为 <code>hurtbox</code>，形状贴着身体框住即可（不要比身体大太多，否则隔着一段距离就&quot;被打到&quot;了）。</p>
+<p>玩家一侧的形状建议<strong>比精灵略大一点</strong>：判定宽松一些，手感才不会觉得明明砍到了却没伤害。</p>
+<h3 id="几个容易踩的点">几个容易踩的点</h3>
+<ul>
+<li>新加的 <code>Area2D</code> 默认是 <code>player</code> 的<strong>子节点</strong>，位置跟着角色走，不用手动跟随。</li>
+<li>如果形状框在了角色脚下而不是身前，前后左右贴过来的敌人都算&quot;贴到身上&quot;——先按角色朝右时的方向摆好，脚本里再按翻转方向调整。</li>
+<li>记录&quot;敌人是否在范围内&quot;需要一个布尔变量（后面代码里的 <code>enemy_in_range</code>），在 <code>body_entered</code> 里置 <code>true</code>、<code>body_exited</code> 里置 <code>false</code>，和 <code>Godot05</code> 史莱姆那套一模一样。</li>
+<li>这三个 <code>Area2D</code>（史莱姆的侦测区、玩家的 <code>Player_hitbox</code>、史莱姆的 <code>hurtbox</code>）现在只有形状，还没配碰撞层和掩码，彼此之间看不见对方。这一步后面再补。</li>
+</ul>
+<h2 id="第二步：给玩家加一个-Timer-做冷却">第二步：给玩家加一个 Timer 做冷却</h2>
+<p>敌人贴到身上时，如果接触判定每帧都生效，一秒钟就能扣掉几百点血，玩家还没反应过来就死了。冷却要做的事是：受到伤害之后锁一段时间，锁着的这段时间里再被碰也不掉血。</p>
+<p><code>Timer</code> 节点就是干这个的。选中 <code>player</code>，点 <code>+</code>，搜 <code>timer</code>，选 <strong><code>Timer</code></strong>，Create：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step2-player-timer.png" alt="给 player 添加 Timer 节点，作为冷却"></p>
+<p>图里它还是默认名字 <code>Timer</code>，建议改名成 <code>AttackCooldown</code>，场景里节点一多，<code>Timer</code> 这种名字根本看不出是干什么的。下面的代码按 <code>$AttackCooldown</code> 写，如果你不改名，就把代码里的名字换成 <code>$Timer</code>。</p>
+<h3 id="在-Inspector-里改冷却时间">在 Inspector 里改冷却时间</h3>
+<p>选中 Timer，Inspector 里能直接改冷却时长：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step4-timer-inspector.png" alt="Timer 的 Inspector，Wait Time 决定一次冷却多久"></p>
+<ul>
+<li><strong><code>Wait Time</code></strong>：一次冷却多长，图里是 <code>1.0</code> 秒。改这里等于改&quot;多久才能再挨一次打&quot;。</li>
+<li><strong><code>One Shot</code></strong>：图里关着，此时计时器到点会自己重新开始，<code>timeout</code> 会一直循环发。这个例子里回调只负责&quot;解锁&quot;，循环发也无害；只想触发一次就把它勾上。</li>
+<li><strong><code>Autostart</code></strong>：关着。它表示&quot;进场景就自动开始倒数&quot;，我们需要的是挨打时才启动。</li>
+</ul>
+<p><code>Wait Time</code> 不必全部写死在编辑器里，<code>start()</code> 可以临时传秒数覆盖它：<code>start(0.5)</code> 只这一次按 0.5 秒算，<code>Wait Time</code> 本身不变。</p>
+<h3 id="用起来：一个开关-一个计时器">用起来：一个开关 + 一个计时器</h3>
+<p>光有计时器不够，还得有个布尔变量记住&quot;现在能不能挨打&quot;：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step5-timer-usage.png" alt="计时器的基本用法：start() 启动，timeout 回调里解锁"></p>
+<p>两段代码各管一半：</p>
+<ul>
+<li>挨打时 <code>attack_cooldown</code> 为 <code>true</code>：扣血、立刻置 <code>false</code>，再 <code>$AttackCooldown.start(1)</code> 锁 1 秒；</li>
+<li>1 秒后 <code>timeout</code> 触发 <code>_on_attack_cooldown_timeout()</code>，把 <code>attack_cooldown</code> 设回 <code>true</code>，玩家重新可以被打。</li>
+</ul>
+<p><code>if enemy_in_range and attack_cooldown:</code> 两个条件缺一不可：前者保证敌人确实在旁边，后者保证不在无敌时间里。</p>
+<p>同一个 <code>Timer</code> 也能拿来管玩家自己的攻击冷却，但一个计时器只有一套时间，两边节奏不同就各挂一个。</p>
+<h3 id="连接-timeout-信号">连接 timeout 信号</h3>
+<p>选中 Timer，右侧切到 <strong><code>Signals</code></strong> 面板，能看到它只有几个信号，最上面的就是 <code>timeout()</code>：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step3-timer-timeout-signal.png" alt="Timer 节点 Signals 面板里的 timeout 信号"></p>
+<p>信号前面的图标会告诉你连没连过：橙色箭头是<strong>没连</strong>，连过之后会变成灰色。双击 <code>timeout()</code>（或者选中后点面板下方的 <code>Connect</code>），在弹窗里确认连接到 <code>player</code> 自己、方法名用默认的 <code>_on_attack_cooldown_timeout</code>，点 Connect 确认。</p>
+<p>这一步有个用 VSCode 写脚本才会遇到的坑：Godot 只会把连接记录写进 <code>.tscn</code>，<strong>不会</strong>再往你的 <code>.gd</code> 文件里自动补一个空函数。所以上面那个 <code>_on_attack_cooldown_timeout()</code> 得自己手写。</p>
+<p>函数名必须和 <code>.tscn</code> 里 <code>method=</code> 的名字一模一样（含大小写），否则运行时会报 <code>Invalid call. Nonexistent function</code>。想知道 Godot 记的名字是什么，在 VSCode 里打开场景文件搜 <code>connection</code> 就能看到。</p>
+<h2 id="第三步：创建全局脚本（Autoload）">第三步：创建全局脚本（Autoload）</h2>
+<p>血量、伤害这些数据放在 <code>player.gd</code> 里看着没问题，但一换场景就全没了，史莱姆那边也读不到玩家的血量。这类&quot;全场只有一份、谁都能访问&quot;的数据，需要一个所有场景之外的地方来放——Godot 里的做法叫 <strong>Autoload</strong>（单例）。</p>
+<p>先建脚本。切到顶部的 <code>Script</code> 工作区，<code>File</code> → <code>New Script...</code>：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step6-new-script-menu.png" alt="在 Script 工作区里新建脚本"></p>
+<p>弹出的对话框里，<code>Language</code> 选 <code>GDScript</code>，<code>Inherits</code> 保持 <code>Node</code>，<code>Path</code> 填 <code>res://scripts/global.gd</code>（图里输入框只露出文件名部分），然后点 <code>Create</code>：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step7-create-script-dialog.png" alt="Create Script 对话框，路径填 res://scripts/global.gd"></p>
+<p>脚本本身是空的、只有一个 <code>extends Node</code>，这很正常——全局脚本不需要继承什么特殊类型，<code>Node</code> 就够了，它不画东西也不参与物理。</p>
+<p>接下来把它注册成单例。打开 <code>Project</code> → <code>Project Settings...</code>：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step8-project-settings.png" alt="Project 菜单里的 Project Settings..."></p>
+<p>在弹窗顶部选中 <code>Globals</code>，再点下面的 <code>Autoload</code> 标签，会看到一张空列表，上方有三样东西：<code>Path</code>、<code>Node Name</code>、<code>Add</code>：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step9-autoload-panel.png" alt="Globals → Autoload 面板，列表还是空的"></p>
+<p><code>Path</code> 里填 <code>res://scripts/global.gd</code>（或者点右边的文件夹图标选文件），<code>Node Name</code> 填 <code>Global</code>，然后点 <code>Add</code>：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step10-autoload-add.png" alt="填好脚本路径和节点名，点 Add"></p>
+<p>加成功后列表里会多出一行，带 <code>Name</code> / <code>Path</code> / <code>Global Variable</code> 三列。这三列的含义：</p>
+<ul>
+<li><code>Name</code> 就是你在代码里写的名字，登记成 <code>Global</code>，别处就写 <code>Global.health</code>；</li>
+<li><code>Path</code> 指向那个脚本文件，改名、挪目录都要回来同步，否则这里会变成红色的&quot;文件不存在&quot;；</li>
+<li><code>Global Variable</code> 勾上之后，其他脚本里可以直接写 <code>Global.xxx</code>，不用 <code>get_node(&quot;/root/Global&quot;).xxx</code>。Godot 4 默认就勾着。</li>
+</ul>
+<p>它的工作原理其实很朴素：游戏启动时，Godot 把这个脚本挂在根节点 <code>/root</code> 下面，节点名就是 <code>Node Name</code>；之后无论怎么切场景，它都不会被销毁。所以这里面的变量在整局游戏里只有一份，玩家改过的值，史莱姆那边读到的也是同一个。</p>
+<p>相应地，在 <code>global.gd</code> 里写的 <code>_ready()</code> 只会在游戏启动那一刻跑一次，那时主场景可能都还没建好，不要在里面去找场景里的节点。</p>
+<p>数据搬进来之后，之前写在玩家脚本里的 <code>health</code> 就可以换成 <code>Global.health</code>，扣血写成 <code>Global.health -= 10</code>，谁都能查、谁都能改。</p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://lanxone.github.io/2026/10/28/Godot06-%E7%AE%80%E5%8D%95%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F/" data-id="cmyb64gl8000uewma7fr24xv2" data-title="Godot06:简单的战斗系统（hitbox 与受伤判定）" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Godot/" rel="tag">Godot</a></li></ul>
+
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
     <article id="post-godot-blog-2026-11-21" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
     <a href="/2026/10/28/godot-blog-2026-11-21/" class="article-date">
@@ -296,7 +656,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/28/godot-blog-2026-11-21/" data-id="cmyb57646001ii4ma8kxz8yrt" data-title="Godot2026-11-21完善的战斗" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/28/godot-blog-2026-11-21/" data-id="cmyb64gle001dewmah6o8bnr0" data-title="Godot2026-11-21完善的战斗" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -357,7 +717,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/27/%E9%BA%BB%E6%9C%A8%E5%A6%82%E4%BD%95%E6%91%A7%E6%AF%81%E4%BD%A0%E7%9A%84%E6%A2%A6%E6%83%B3/" data-id="cmyb5764q004si4maad9k6wp7" data-title="麻木如何摧毁你的梦想" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/27/%E9%BA%BB%E6%9C%A8%E5%A6%82%E4%BD%95%E6%91%A7%E6%AF%81%E4%BD%A0%E7%9A%84%E6%A2%A6%E6%83%B3/" data-id="cmyb64gmo005jewmacpr1b2jy" data-title="麻木如何摧毁你的梦想" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -600,404 +960,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/27/Godot05-%E5%88%9B%E5%BB%BA%E5%8F%B2%E8%8E%B1%E5%A7%86/" data-id="cmyb57642000si4ma058xfbvz" data-title="Godot05:创建史莱姆（敌人动画与 Area2D）" class="article-share-link"><span class="fa fa-share">分享</span></a>
-      
-      
-      
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Godot/" rel="tag">Godot</a></li></ul>
-
-    </footer>
-  </div>
-  
-</article>
-
-
-
-  
-    <article id="post-Godot04-给瓦片加碰撞" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
-  <div class="article-meta">
-    <a href="/2026/10/27/Godot04-%E7%BB%99%E7%93%A6%E7%89%87%E5%8A%A0%E7%A2%B0%E6%92%9E/" class="article-date">
-  <time class="dt-published" datetime="2026-10-27T10:55:00.000Z" itemprop="datePublished">2026-10-27</time>
-</a>
-    
-  </div>
-  <div class="article-inner">
-    
-    
-      <header class="article-header">
-        
-  
-    <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/27/Godot04-%E7%BB%99%E7%93%A6%E7%89%87%E5%8A%A0%E7%A2%B0%E6%92%9E/">Godot04:瓦片碰撞与 Y 轴排序（TileSet 物理层）</a>
-    </h1>
-  
-
-      </header>
-    
-    <div class="e-content article-entry" itemprop="articleBody">
-      
-        <p>上一篇把地图画出来了，但角色现在能直接穿过树、石头和一切装饰物。这一篇先给瓦片加碰撞（给 <code>TileSet</code> 添加物理层、切到 <code>Paint</code> 选好属性编辑器、逐个塑造图块的碰撞箱），再用 Y 轴排序让树能挡住角色。</p>
-<h2 id="第一步：为-TileMap-添加物理层">第一步：为 TileMap 添加物理层</h2>
-<p>物理层建在 <strong><code>TileSet</code> 资源</strong>里，不是建在 <code>TileMap</code> 节点的 <code>Layers</code> 里，这是最容易走错的一步。</p>
-<ol>
-<li>选中 <code>TileMap</code> 节点，在 Inspector 里点开 <code>Tile Set</code> 属性，展开这个资源。</li>
-<li>找到 <strong><code>Physics Layers</code></strong> 分组，点 <strong>Add Element</strong>。</li>
-</ol>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot04-step1-add-physics-layer.png" alt="在 TileSet 的 Inspector 里给 Physics Layers 添加一项"></p>
-<p>添加后不会立刻看到任何变化，但它是后面所有操作的前提：没有这一项，图块属性里根本不会出现画碰撞的地方，很多人卡在&quot;找不到碰撞选项&quot;就是漏了这一步。</p>
-<p>同时这一项也决定了碰撞体落在哪个 <strong>2D 物理层</strong>：展开它可以看到 <code>Collision Layer</code>，默认 <code>Layer 1</code>。角色的 <code>CharacterBody2D</code> 碰撞掩码默认也是 <code>Layer 1</code>，所以保持默认就能互相检测到。以后要给敌人、子弹单独分组，再回来改这里和节点的掩码。</p>
-<h2 id="第二步：切到-TileSet-页签，选图块集、画笔、属性">第二步：切到 TileSet 页签，选图块集、画笔、属性</h2>
-<p>物理层加好后，底部切到 <strong>TileSet</strong> 页签，按顺序做三件事：</p>
-<ol>
-<li><strong>先选图块集</strong>：左侧 <code>Tile Sources</code> 里选中要改的素材，比如 <code>objects.png</code>。</li>
-<li><strong>再选画笔</strong>：工具栏切到 <strong><code>Paint</code></strong>（不是 <code>Setup</code>，也不是 <code>Select</code>）。</li>
-<li><strong>最后加属性</strong>：左侧 <code>Paint Properties</code> 里点 <strong><code>Select a property editor</code></strong> 下拉，依次选 <strong><code>Physics</code></strong> → <strong><code>Physics Layer 0</code></strong>。</li>
-</ol>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot04-step2-pick-source-paint.png" alt="在 TileSet 面板选图块集、切到 Paint、添加物理层属性"></p>
-<p>下拉里同级的还有 <code>Rendering</code>、<code>Terrain</code>、<code>Navigation</code>、<code>Custom Data</code>，物理层只是其中一项。<code>Physics Layer 0</code> 对应第一步里 Add Element 加出来的第一项。</p>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot04-step3-choose-property.png" alt="在 Paint Properties 下拉里选中刚添加的 Physics Layer 0"></p>
-<p>选完之后，左侧就变成碰撞形状的编辑区：上面是放大的图块预览，下面是物理属性（<code>linear_velocity</code>、<code>angular_velocity</code>、<code>polygon 0</code> 等）。前两项是给会动的图块（比如移动平台）用的，静态地图不用管。</p>
-<h2 id="第三步：选中瓦片，塑造碰撞箱">第三步：选中瓦片，塑造碰撞箱</h2>
-<p>在右侧 <code>Base Tiles</code> 网格里点一下要挡人的图块（截图里是那棵树），左侧编辑区会切到它。编辑区里有一个带四个白色控制点的矩形，用鼠标拖动这四个点，把矩形缩到真正该挡人的范围：树干和底部那一段，树冠留给角色叠上来。</p>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot04-step4-draw-collision.png" alt="拖动控制点把碰撞矩形缩到树干范围"></p>
-<p>改完一块再看下一块。<strong>只给实心的图块加碰撞</strong>：树、石头、墙、围栏。草地、路面、装饰这些小图块不要加，否则角色会被地面卡住。</p>
-<blockquote>
-<p><strong>只框住该挡的部分</strong>：碰撞箱画得越大，角色离树越远就被挡住，在俯视角游戏里会显得很硬。一般贴着树干和树根画，树冠完全放开，角色能走进树冠下面，视觉上也更自然。</p>
-</blockquote>
-<p>大图块（比如 2×2 的树）的碰撞是在<strong>图块自己的坐标系</strong>里画的，图块占多大，坐标范围就有多大，不用管它在地图上的位置。</p>
-<h2 id="第四步：Y-轴排序，让树能挡住角色">第四步：Y 轴排序，让树能挡住角色</h2>
-<p>碰撞管的是&quot;能不能过去&quot;，Y 轴排序管的是&quot;谁盖住谁&quot;。不打开它，角色永远画在树的上面，从树根前走过也不会被树挡住。</p>
-<p>先开节点级的开关：</p>
-<ol>
-<li>选中参与排序的节点，Inspector 顶部 <strong><code>CanvasItem</code> → <code>Ordering</code></strong>，勾上 <strong><code>Y Sort Enabled</code></strong>（截图里默认是 Off）。</li>
-<li>这一层管的是&quot;节点与节点之间&quot;的排序：树和角色要挂在同一个也开了 <code>Y Sort Enabled</code> 的父节点下（比如 <code>world</code>），否则图块只在自己内部排序，根本不会和角色比大小。</li>
-<li><code>TileMap</code> 的每个图层在 <code>Layers</code> 里还有独立的 <code>Y Sort Enabled</code>（上一篇提过），要挡住角色的那一层保持开启。</li>
-</ol>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot04-step5-y-sort-enabled.png" alt="在 CanvasItem → Ordering 里打开 Y Sort Enabled"></p>
-<p>再给单个图块定&quot;排序中心&quot;：</p>
-<ol>
-<li>底部切到 <strong>TileSet</strong> 页签，工具选 <code>Paint</code>。</li>
-<li><code>Paint Properties</code> 下拉里选 <strong><code>Rendering</code></strong>。</li>
-<li>展开 <strong><code>Y Sort Origin</code></strong>，把中心点拖到树根、图块底部那一行。</li>
-</ol>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot04-step6-y-sort-origin.png" alt="在 Paint Properties → Rendering 里设置 Y Sort Origin"></p>
-<p><code>Y Sort Origin</code> 是<strong>像素偏移</strong>，决定这块图块拿纵坐标上的哪一点去和角色比大小。截图里那棵树把中心放在树干底部：</p>
-<ul>
-<li>玩家站在中心<strong>上方</strong>（Y 更小）时，图块画在玩家前面，树把人挡住；</li>
-<li>玩家走到中心<strong>下方</strong>时，玩家画在上层，盖住树的下半截。</li>
-</ul>
-<blockquote>
-<p>排序中心别随手丢在图块正中。像素角色的原点在脚底，中心太靠上会让人离树老远就被挡住，太靠下则几乎永远不会被树盖住。贴着树干和树根那一行最稳。</p>
-</blockquote>
-<h2 id="验证：让角色去撞一下，再绕到树后">验证：让角色去撞一下，再绕到树后</h2>
-<ol>
-<li>顶部菜单 <strong>调试 → 可见碰撞形状</strong>，运行后地图上会显示碰撞多边形，画没画上、位置对不对一眼就能看出来。</li>
-<li>按 <code>F5</code> 运行，走向树和石头，角色应该被挡住；贴着墙走能滑过去，这是 <code>move_and_slide()</code> 自带的滑动处理。</li>
-<li>再从树的上方和下方各走一遍，看角色和树的先后顺序有没有跟着换。</li>
-</ol>
-<p>角色能挡住的前提是它自己也有碰撞形状。<code>Godot01</code> 里加的 <code>CollisionShape2D</code> 在这里要顺手确认一下：<code>Shape</code> 不是 <code>&lt;empty&gt;</code>，并且位置对齐<strong>脚底</strong>而不是整张立绘，否则会感觉&quot;人还离着树老远就被挡住&quot;。</p>
-<h2 id="碰撞或遮挡不对，按这个顺序排查">碰撞或遮挡不对，按这个顺序排查</h2>
-<table>
-<thead>
-<tr>
-<th>现象</th>
-<th>最可能的原因</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>图块属性里完全没有 <code>Physics</code> 项</td>
-<td><code>TileSet</code> 的 <code>Physics Layers</code> 没加元素</td>
-</tr>
-<tr>
-<td>有碰撞矩形，但角色照穿</td>
-<td><code>TileMap</code> 的 <code>Layers</code> 里这一层没勾 <code>Collision Enabled</code></td>
-</tr>
-<tr>
-<td>只有部分图块挡人</td>
-<td>只给选中的图块画了碰撞，同类的其他图块没画</td>
-</tr>
-<tr>
-<td>角色被地面卡住、走不动</td>
-<td>地面、草地这些图块也加了碰撞</td>
-</tr>
-<tr>
-<td>角色离障碍物老远就被挡住</td>
-<td>碰撞矩形画得比图块大，或者角色的 <code>CollisionShape2D</code> 偏移了</td>
-</tr>
-<tr>
-<td>撞上去抖动、被弹开</td>
-<td>相邻图块的碰撞矩形互相重叠</td>
-</tr>
-<tr>
-<td>角色永远盖在树上面</td>
-<td>节点没开 <code>Y Sort Enabled</code>，或角色和 tilemap 不在同一个开了排序的父节点下</td>
-</tr>
-<tr>
-<td>角色永远被树盖住</td>
-<td>图块的 <code>Y Sort Origin</code> 设得太靠上，排序点高过了角色脚底</td>
-</tr>
-<tr>
-<td>只在图块之间排序，角色不参与</td>
-<td><code>TileMap</code> 图层的 <code>Y Sort Enabled</code> 和父节点的开关只开了一个</td>
-</tr>
-</tbody>
-</table>
-<h2 id="三个-层-别搞混">三个&quot;层&quot;别搞混</h2>
-<table>
-<thead>
-<tr>
-<th>名字</th>
-<th>在哪</th>
-<th>管什么</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>Physics Layers</code>（TileSet）</td>
-<td><code>TileSet</code> 资源 Inspector</td>
-<td>允许图块有碰撞，决定碰撞体归哪个 2D 物理层</td>
-</tr>
-<tr>
-<td><code>Collision Enabled</code>（图层的）</td>
-<td><code>TileMap</code> 的 <code>Layers</code> / <code>TileMapLayer</code> 节点</td>
-<td>这一层画的图块要不要真的生成碰撞体</td>
-</tr>
-<tr>
-<td><code>Collision Layer</code> / <code>Mask</code>（节点的）</td>
-<td>各节点自己的 <code>Collision</code> 分组</td>
-<td>谁和谁互相检测</td>
-</tr>
-</tbody>
-</table>
-<p>前两个管&quot;图块有没有碰撞&quot;，第三个管&quot;碰撞和谁发生关系&quot;。改完没反应，九成是前两个之一漏了。</p>
-<h2 id="如果用的是-TileMapLayer">如果用的是 TileMapLayer</h2>
-<p><code>TileMapLayer</code> 流程完全一样：物理层还是建在 <code>TileSet</code> 资源里，碰撞箱还是用 <code>Paint</code> 加 <code>Physics Layer 0</code> 来画，<code>Y Sort Origin</code> 也还是在 <code>Paint Properties → Rendering</code> 里拖。区别只在开关位置——原来 <code>TileMap</code> 里 <code>Layers</code> 数组的 <code>Collision Enabled</code> 和 <code>Y Sort Enabled</code>，现在变成 <code>TileMapLayer</code> 节点自己 Inspector 上的同名属性。</p>
-<hr>
-<p>上一篇：<a href="/2026/10/26/Godot03-%E5%88%B6%E4%BD%9C%E7%93%A6%E7%89%87%E5%9C%B0%E5%9B%BE/">Godot03：制作瓦片地图（TileMap 与 TileSet）</a></p>
-
-      
-    </div>
-    <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/27/Godot04-%E7%BB%99%E7%93%A6%E7%89%87%E5%8A%A0%E7%A2%B0%E6%92%9E/" data-id="cmyb57641000qi4ma3k0c7hkd" data-title="Godot04:瓦片碰撞与 Y 轴排序（TileSet 物理层）" class="article-share-link"><span class="fa fa-share">分享</span></a>
-      
-      
-      
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Godot/" rel="tag">Godot</a></li></ul>
-
-    </footer>
-  </div>
-  
-</article>
-
-
-
-  
-    <article id="post-Godot03-制作瓦片地图" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
-  <div class="article-meta">
-    <a href="/2026/10/26/Godot03-%E5%88%B6%E4%BD%9C%E7%93%A6%E7%89%87%E5%9C%B0%E5%9B%BE/" class="article-date">
-  <time class="dt-published" datetime="2026-10-26T12:15:00.000Z" itemprop="datePublished">2026-10-26</time>
-</a>
-    
-  </div>
-  <div class="article-inner">
-    
-    
-      <header class="article-header">
-        
-  
-    <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/26/Godot03-%E5%88%B6%E4%BD%9C%E7%93%A6%E7%89%87%E5%9C%B0%E5%9B%BE/">Godot03:制作瓦片地图（TileMap 与 TileSet）</a>
-    </h1>
-  
-
-      </header>
-    
-    <div class="e-content article-entry" itemprop="articleBody">
-      
-        <p>前两篇已经让角色能站在场景里跑动，但脚下还是空的。这一篇给 <code>world</code> 节点铺上瓦片地图：先建 <code>TileSet</code> 资源，把素材图注册成图块，再手动划出真正要用的图块。</p>
-<blockquote>
-<p><strong>关于 TileMap 的弃用</strong>：Godot 4.3 起 <code>TileMap</code> 节点被标记为 Deprecated，官方推荐改用 <code>TileMapLayer</code>（一个图层一个节点）。本文按课程仍用 <code>TileMap</code>，因为 <code>TileSet</code>、图块、碰撞这些核心概念完全一致；文末附两种写法的对照表，以后新项目可以直接换。</p>
-</blockquote>
-<h2 id="第一步：给-world-添加-TileMap-节点">第一步：给 world 添加 TileMap 节点</h2>
-<p>和上一篇给角色加 <code>AnimatedSprite2D</code> 的方法一样，先选中场景里的 <code>world</code> 节点，让它成为父节点。</p>
-<ol>
-<li>点击场景面板左上角的 <code>+</code> 添加节点。</li>
-<li>在搜索框输入 <code>tile</code>。</li>
-<li>选中 <code>TileMap</code>，点击 <strong>Create</strong>。</li>
-</ol>
-<p><img src="/images/godot03/step1-add-tilemap.png" alt="在 world 节点下创建 TileMap"></p>
-<p>注意搜索结果的预览里有一条红色提示：<code>TileMap</code> 已经 Deprecated。它仍然可以用，只是不再增加新功能，所以按课程继续往下走没问题。</p>
-<h2 id="第二步：新建-TileSet-资源">第二步：新建 TileSet 资源</h2>
-<p>选中刚创建的 <code>TileMap</code>，在右侧 Inspector 里找到 <code>Tile Set</code> 属性，此时是 <code>&lt;empty&gt;</code>。</p>
-<ol>
-<li>点击 <code>&lt;empty&gt;</code> 右侧的下拉按钮。</li>
-<li>在 <code>New</code> 分组里选择 <strong>TileSet</strong>。</li>
-</ol>
-<p><img src="/images/godot03/step2-new-tileset.png" alt="Inspector 中为 TileMap 新建 TileSet"></p>
-<p>下拉里另外两项是 <code>Quick Load...</code> 和 <code>Load...</code>，用来复用已经存成 <code>.tres</code> 的瓦片集。同一个项目里做多张地图时，直接 Load 同一份 TileSet，图块和碰撞就不用重做一遍。</p>
-<p><code>TileSet</code> 是一个<strong>资源</strong>，不是节点。它保存&quot;有哪些图块、每个图块怎么切、带什么碰撞和地形&quot;；<code>TileMap</code> 节点只负责&quot;用这套 TileSet 在场景里画&quot;。两者分开，才能做到一张图块表被多张地图共用。</p>
-<p>建好后顺手看一眼 Inspector 里 <code>TileSet</code> 的 <code>Tile Size</code>（默认 16×16）。素材的单格不是 16×16 时必须先改成实际尺寸，否则画布上的网格和图案对不上，整张地图都会错位。想让别的场景也复用这张图块表，可以用资源下拉里的 <strong>Save As...</strong> 把它存成 <code>.tres</code>，之后再用 <code>Load...</code> 加载。</p>
-<h2 id="第三步：把瓦片素材拖进-Tile-Sources">第三步：把瓦片素材拖进 Tile Sources</h2>
-<p>新建好 TileSet 后，底部面板多出一个 <strong>TileSet</strong> 页签（和 <code>TileMap</code> 页签并排，别点错）。</p>
-<ol>
-<li>切到底部 <strong>TileSet</strong> 面板。</li>
-<li>左侧选中 <strong>Tile Sources</strong>。</li>
-<li>从 FileSystem（资源管理器）里把需要用的 png 直接拖进来。</li>
-</ol>
-<p><img src="/images/godot03/step3-drag-tiles.png" alt="把 plains、grass、objects 三张素材拖入 Tile Sources"></p>
-<p>每拖入一张 png，就会多一个 <strong>Atlas 图源</strong>，Godot 自动给它分配一个 <code>ID</code>（截图里分别是 0、1、2）。图源左侧的缩略图就是这个 png 的预览。</p>
-<h2 id="第四步：用橡皮擦清掉默认切分">第四步：用橡皮擦清掉默认切分</h2>
-<p>拖进来之后，Godot 会按 <code>Texture Region</code>（截图里是 16×16）把整张图<strong>自动切成格子</strong>，并把所有格子都登记成图块。问题是：</p>
-<ul>
-<li>素材图里通常有一大片空白、装饰线、水印，这些也会被切成图块；</li>
-<li>真正要用的图块可能不是 16×16，比如一棵树是 2×2 格。</li>
-</ul>
-<p>所以先把自动切分全部清掉，改成自己划。</p>
-<ol>
-<li>在 TileSet 面板的工具栏里选中<strong>橡皮擦</strong>（<code>Setup</code>、<code>Select</code>、<code>Paint</code> 右边那个橡皮图标）。</li>
-<li>在右侧网格上按住左键划过去，把默认的图块全部擦掉。</li>
-</ol>
-<p><img src="/images/godot03/step4-erase-default.png" alt="用橡皮擦去掉默认切分的图块"></p>
-<p>擦完之后网格还在，只是格子不再是&quot;图块&quot;。这一步的意义是：<strong>图块不是切开就有的，而是由你主动登记出来的</strong>，登记时才决定它占多大、带什么属性。</p>
-<h2 id="第五步：手动划出需要的图块">第五步：手动划出需要的图块</h2>
-<p>还是 <code>Setup</code> 模式，在右侧的图片网格上按需要创建图块：</p>
-<ul>
-<li><strong>单击</strong>一个格子 → 创建一个 1×1 的小图块；</li>
-<li><strong>按住 Ctrl 连续点击</strong> → 一次登记多个小图块；</li>
-<li><strong>按住 Shift 拖拽框选</strong> → 把框住的若干格合并成<strong>一个大图块</strong>，比如 2×2 的树、3×2 的石头。</li>
-</ul>
-<p><img src="/images/godot03/step5-create-tiles.png" alt="小图块用单击或 Ctrl 连续创建，大图块用 Shift 拖选"></p>
-<p>截图里 <code>ID 2</code> 对应 <code>objects.png</code>：左上角那些 1×1 的杂物是小图块，中间那棵树框住了 2×2 的范围，就是一个大图块。</p>
-<p>大图块虽然占多格，但在 TileMap 里仍然是一个整体：选一次、画一次就摆好一棵树，不用拼四块，碰撞也能按整棵树的形状设置。</p>
-<blockquote>
-<p><strong>Setup 不是作画的地方。</strong> 底部 <code>TileSet</code> 和 <code>TileMap</code> 是两个页签，<code>Setup</code> 只存在于 <code>TileSet</code> 页签里：右侧网格是选图块的地方，左侧 Atlas 参数（<code>ID</code>、<code>Texture Region</code> 等）是选中图块后调属性的地方。要真正把图块画进场景，必须切到 <code>TileMap</code> 页签，在 <code>Setup</code> 里怎么点都不会往地图上放东西。</p>
-</blockquote>
-<p><img src="/images/godot03/step5b-setup-vs-paint.png" alt="Setup 只负责定图块，作画要切到 TileMap 页签"></p>
-<h2 id="第六步：选图块，把地图画出来">第六步：选图块，把地图画出来</h2>
-<p>图块划好了，把底部切到 <strong>TileMap</strong> 页签，开始铺地图。</p>
-<ol>
-<li>切到底部 <strong>TileMap</strong> 面板，左侧选中 <code>objects.png</code> 这个图源。</li>
-<li>点工具栏最左边的<strong>选择工具</strong>，在右侧图块列表里点选要用的图案；按住 <strong>Shift</strong> 可以多选。</li>
-<li>换成<strong>画笔</strong>（铅笔图标），回到画布按住左键拖动，图块就画上去了。</li>
-<li>画错了用<strong>右键</strong>擦除（右键就是临时橡皮擦，不用先切工具），或者 <code>Ctrl+Z</code> 撤销。</li>
-</ol>
-<p><img src="/images/godot03/step6-paint-map.png" alt="选择图块后用画笔在场景里绘制"></p>
-<p>截图里那四棵树是同一个 2×2 大图块画了四次。大图块落笔时以鼠标所在的格子为左上角，画一次就摆好整棵，不用拼四块。</p>
-<p>画布上的橙色网格就是格子边界，右侧那两个网格图标分别控制网格显示和当前图块高亮，对不准位置时可以打开看一眼。</p>
-<p>工具栏其余几个也常用：</p>
-<table>
-<thead>
-<tr>
-<th>工具</th>
-<th>作用</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>直线 / 矩形</td>
-<td>拖一条线或一个矩形，一次铺一排、一片图块，铺地面很快</td>
-</tr>
-<tr>
-<td>吸管</td>
-<td>点画布上已有的图块，把它变成当前选中的图块</td>
-</tr>
-<tr>
-<td>旋转 / 镜像</td>
-<td>落笔前调整图块朝向，同一张素材能复用出更多变化</td>
-</tr>
-<tr>
-<td><code>Layer0</code> 下拉</td>
-<td>切换当前画在哪一层（层是在 TileSet 的 <code>Layers</code> 里定义的）</td>
-</tr>
-</tbody>
-</table>
-<p>按住 Shift 多选图块还有个用处：配合随机化（randomization），落笔会在选中的几个图块里随机挑一个。铺草地、碎石这类要自然散开的地面时，选三五种变体一起画，比手动一个个摆快得多。</p>
-<h3 id="图层：重命名、新建，还有-Y-Sort">图层：重命名、新建，还有 Y Sort</h3>
-<p>画完会发现地面和树混在同一个 <code>Layer0</code> 里，想单独藏起树来调地面就做不到。图层在 Inspector 里管理——选中 <code>TileMap</code>，最下面的 <code>Layers</code> 就是图层列表。</p>
-<p><img src="/images/godot03/step7-tilemap-layers.png" alt="重命名图层、新建图层与 Y Sort 设置"></p>
-<ol>
-<li><strong>重命名</strong>：点 <code>Name</code> 那一列，把 <code>Layer0</code> 改成看得懂的名字，比如 <code>ground</code>、<code>objects</code>。底部 <code>TileMap</code> 面板的层下拉会同步更新。</li>
-<li><strong>新建图层</strong>：点最下面的 <strong>+ Add Element</strong> 追加一层。建议地面一层、树和石头一层，方便分别隐藏、分别设碰撞。</li>
-<li><strong>Enabled</strong>：取消勾选可以临时隐藏这一层，对着地形摆装饰时很好用。</li>
-<li><strong>Y Sort Enabled</strong>：打开后这一层里的图块按 Y 坐标排序，站在树后面时树的下半部分会盖住角色的一部分，走到树前面角色又能盖住树。<code>Y Sort Origin</code> 是排序基准点，大图块（比如 2×2 的树）排序位置不对时调它。</li>
-</ol>
-<p><strong>图层顺序就是绘制顺序</strong>：列表越靠下越晚画、越靠上。所以地面放第一层，树、房子这类要挡住角色的放后面；角色能不能被树挡住，还要配合父节点的 Y 排序，这里先留个印象。</p>
-<h3 id="三个概念别搞混">三个概念别搞混</h3>
-<table>
-<thead>
-<tr>
-<th>名词</th>
-<th>是什么</th>
-<th>在哪看</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Tile Source（Atlas）</td>
-<td>一张 png 素材在图集里的注册，带自己的 <code>ID</code></td>
-<td>TileSet 面板左侧列表</td>
-</tr>
-<tr>
-<td>Tile（图块）</td>
-<td>从图源里划出的一个矩形区域，可带碰撞、地形、偏移</td>
-<td>Setup 模式在网格上划出来</td>
-</tr>
-<tr>
-<td>TileSet</td>
-<td>以上所有图块的集合，是一个资源文件</td>
-<td>Inspector 的 <code>Tile Set</code> 属性</td>
-</tr>
-</tbody>
-</table>
-<p>画地图时选中的就是某个 Tile Source 下的某个 Tile（按 <code>ID</code> 定位），所以图块一旦划错位置，地图上已经画好的部分也会跟着错位。</p>
-<h2 id="附：以后新项目改用-TileMapLayer">附：以后新项目改用 TileMapLayer</h2>
-<p>Godot 4.3 之后 <code>TileMap</code> 被 <code>TileMapLayer</code> 取代，核心区别只有一个：<strong>一个图层就是一个节点</strong>。以前所有层都在同一个 <code>TileMap</code> 里、只能在 Inspector 的 <code>Layers</code> 里改；现在每层单独一个节点，可见性、<code>modulate</code>、碰撞层、Y 排序都能分开设，用时把节点摆好就行。</p>
-<p>操作对照：</p>
-<table>
-<thead>
-<tr>
-<th>要做的事</th>
-<th><code>TileMap</code>（本文写法）</th>
-<th><code>TileMapLayer</code>（新写法）</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>建节点</td>
-<td>一个 <code>TileMap</code>，所有层塞在里面</td>
-<td>每层一个 <code>TileMapLayer</code> 节点</td>
-</tr>
-<tr>
-<td>切换当前层</td>
-<td>底部 <code>TileMap</code> 面板的 <code>Layer0</code> 下拉</td>
-<td>直接在场景面板里选中对应节点</td>
-</tr>
-<tr>
-<td>设置图块表</td>
-<td>Inspector → <code>Tile Set</code></td>
-<td>同样 Inspector → <code>Tile Set</code></td>
-</tr>
-<tr>
-<td>划图块</td>
-<td>底部 <code>TileSet</code> → <code>Setup</code></td>
-<td>完全相同</td>
-</tr>
-<tr>
-<td>画地图</td>
-<td>底部 <code>TileMap</code> → 画笔</td>
-<td>完全相同</td>
-</tr>
-</tbody>
-</table>
-<p>如果手上是旧项目，可以一键转换：选中 <code>TileMap</code> 节点，打开底部 <code>TileMap</code> 面板，点右上角的工具箱图标，选 <strong>Extract TileMap layers as individual TileMapLayer nodes</strong>，原来的每层都会变成单独的 <code>TileMapLayer</code> 节点。</p>
-<hr>
-<p>上一篇：<a href="/2026/10/25/Godot02-%E8%A7%92%E8%89%B2%E7%A7%BB%E5%8A%A8%E8%84%9A%E6%9C%AC/">Godot02：角色移动脚本（GDScript 语法复习）</a></p>
-
-      
-    </div>
-    <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/26/Godot03-%E5%88%B6%E4%BD%9C%E7%93%A6%E7%89%87%E5%9C%B0%E5%9B%BE/" data-id="cmyb5763z000di4ma117a9tms" data-title="Godot03:制作瓦片地图（TileMap 与 TileSet）" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/27/Godot05-%E5%88%9B%E5%BB%BA%E5%8F%B2%E8%8E%B1%E5%A7%86/" data-id="cmyb64gl6000qewmaekvj8gkv" data-title="Godot05:创建史莱姆（敌人动画与 Area2D）" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -1015,7 +978,7 @@
 
   <nav id="page-nav">
     
-    <a class="extend prev" rel="prev" href="/page/3/">&laquo; 上一页</a><a class="page-number" href="/">1</a><a class="page-number" href="/page/2/">2</a><a class="page-number" href="/page/3/">3</a><span class="page-number current">4</span><a class="page-number" href="/page/5/">5</a><a class="page-number" href="/page/6/">6</a><span class="space">&hellip;</span><a class="page-number" href="/page/11/">11</a><a class="extend next" rel="next" href="/page/5/">下一页 &raquo;</a>
+    <a class="extend prev" rel="prev" href="/page/3/">&laquo; 上一页</a><a class="page-number" href="/">1</a><a class="page-number" href="/page/2/">2</a><a class="page-number" href="/page/3/">3</a><span class="page-number current">4</span><a class="page-number" href="/page/5/">5</a><a class="page-number" href="/page/6/">6</a><span class="space">&hellip;</span><a class="page-number" href="/page/12/">12</a><a class="extend next" rel="next" href="/page/5/">下一页 &raquo;</a>
   </nav>
 
 </section>
@@ -1029,7 +992,7 @@
   <div class="widget-wrap">
     <h3 class="widget-title">标签云</h3>
     <div class="widget tagcloud">
-      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.43px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 17.14px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.57px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.86px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.43px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 14.29px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.43px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.43px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 14.29px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.86px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.86px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.86px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15.71px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.14px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.43px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a>
+      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.25px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.75px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.5px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.25px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.75px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.25px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.25px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">学习笔记</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.75px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.5px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.5px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.5px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.5px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" style="font-size: 11.25px;">计算机网络</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a>
     </div>
   </div>
 
@@ -1051,6 +1014,14 @@
       <ul>
         
           <li>
+            <a href="/2026/12/31/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B000-%E7%9B%AE%E6%A0%87%E4%B8%8E%E7%9B%AE%E5%BD%95/">计算机网络学习笔记00：目标与目录</a>
+          </li>
+        
+          <li>
+            <a href="/2026/12/31/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B001-%E5%8A%9F%E8%83%BD%E4%B8%8E%E6%9C%8D%E5%8A%A1/">计算机网络学习笔记01：功能与服务</a>
+          </li>
+        
+          <li>
             <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/">算法感悟：系列目录</a>
           </li>
         
@@ -1060,14 +1031,6 @@
         
           <li>
             <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-OpenGL%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE/">OpenGL 环境配置：系列目录</a>
-          </li>
-        
-          <li>
-            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-CSAPP%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/">CSAPP 读书笔记：系列目录</a>
-          </li>
-        
-          <li>
-            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E5%9B%9E%E5%90%88%E5%88%B6%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/">回合制游戏设计：系列目录</a>
           </li>
         
       </ul>
@@ -1128,6 +1091,152 @@
 
   </div>
 <!-- hexo injector body_end start -->
+<style>
+  /* --- 卡片容器:顶部由 JS 动态对齐第一篇 .article-inner --- */
+  .lanx-sidebar-sticky {
+    display: flex; flex-direction: column; gap: 12px;
+    margin: 0 0 50px 0;
+    width: 100%;
+  }
+
+  /* --- 卡片样式:白底 + 12px 圆角 + 柔和阴影 --- */
+  .lanx-card {
+    box-sizing: border-box; width: 100%;
+    padding: 12px 14px;
+    background: rgba(255,255,255,0.94);
+    border: 1px solid #e8e8e8; border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    font-size: 12px; color: #666; text-align: center;
+    line-height: 1.6; user-select: none;
+    transition: box-shadow 0.2s ease;
+  }
+  .lanx-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.12); }
+
+  /* 时钟 - 时分秒:等宽字体(Linux终端风格)+ 加粗大蓝黑色 */
+  .lanx-clock .clock-time {
+    font-size: 36px; font-weight: 700; color: #1a365d;
+    font-variant-numeric: tabular-nums; letter-spacing: 1px;
+    font-family: "Cascadia Code", "Fira Code", "JetBrains Mono",
+      "Consolas", "Menlo", "Monaco", "SF Mono", "Source Code Pro",
+      "Courier New", monospace;
+  }
+  .lanx-clock .clock-date { color: #888; margin-top: 4px; font-size: 11px; }
+  .lanx-clock .clock-week { color: #6366f1; font-size: 11px; margin-top: 2px; }
+
+  /* 语录 */
+  .lanx-quote .quote-body {
+    font-size: 13px; color: #444; line-height: 1.75;
+    text-align: left; padding: 2px 0;
+  }
+  .lanx-quote .quote-meta {
+    font-size: 11px; color: #999; margin-top: 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .lanx-quote .quote-source { color: #6366f1; font-weight: 500; }
+  .lanx-quote .quote-author { color: #888; }
+  .lanx-quote .quote-type {
+    font-size: 10px; padding: 1px 8px; border-radius: 10px;
+    background: #f0f0f0; color: #888;
+  }
+  .lanx-quote .quote-refresh {
+    cursor: pointer; padding: 2px 6px; border-radius: 4px;
+    color: #aaa; transition: all 0.2s;
+  }
+  .lanx-quote .quote-refresh:hover { color: #6366f1; background: #f5f3ff; }
+  .lanx-quote .quote-loading { font-size: 12px; color: #bbb; padding: 8px 0; }
+
+  /* --- 手机端(<768px):隐藏顶部那份,走 JS 追加到 sidebar 末尾 --- */
+  @media (max-width: 767px) {
+    .lanx-sidebar-sticky { display: none; }
+    .lanx-sidebar-sticky.lanx-mobile-only {
+      display: flex; margin: 50px 0; width: 100%;
+    }
+  }
+</style>
+
+<script>
+window.addEventListener('load', function(){
+  setTimeout(function(){
+    var sidebar = document.querySelector('#sidebar');
+    if (!sidebar) return;
+
+    var wrap = document.createElement('div');
+    wrap.className = 'lanx-sidebar-sticky';
+
+    var weekdays = ['日','一','二','三','四','五','六'];
+
+    // 检测是否手机端(与 CSS 媒体查询断点一致)
+    var isMobile = window.innerWidth < 768;
+
+    // 时钟(上)
+    var clock = document.createElement('div');
+    clock.className = 'lanx-card lanx-clock';
+    clock.innerHTML =
+      '<div id="lanx_clock_time" class="clock-time">--:--:--</div>' +
+      '<div id="lanx_clock_date" class="clock-date">----/--/--</div>' +
+      '<div id="lanx_clock_week" class="clock-week">星期-</div>';
+    wrap.appendChild(clock);
+
+    // 语录(下)
+    var quote = document.createElement('div');
+    quote.className = 'lanx-card lanx-quote';
+    quote.innerHTML = '<div class="quote-loading">加载中...</div>';
+    wrap.appendChild(quote);
+
+    if (isMobile) {
+      // 手机端:追加到 sidebar 末尾(跟随标签/归档那些 widget),不做顶部对齐
+      wrap.classList.add('lanx-mobile-only');
+      sidebar.appendChild(wrap);
+    } else {
+      // PC 端:插到 sidebar 最前面 + 动态对齐文章卡片顶边
+      sidebar.insertBefore(wrap, sidebar.firstChild);
+      var firstInner = document.querySelector('article .article-inner');
+      if (firstInner) {
+        wrap.style.marginTop =
+          (firstInner.getBoundingClientRect().top - sidebar.getBoundingClientRect().top) + 'px';
+      }
+    }
+
+    // 时钟
+    function tick(){
+      var d = new Date();
+      var p = function(n){ return n<10?'0'+n:n; };
+      document.getElementById('lanx_clock_time').textContent =
+        p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+      document.getElementById('lanx_clock_date').textContent =
+        d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate());
+      document.getElementById('lanx_clock_week').textContent = '星期'+weekdays[d.getDay()];
+    }
+    tick();
+    setInterval(tick, 1000);
+
+    // 摘录:优先读内联 window.LANX_EXCERPTS(0 网络请求),兜底 fetch
+    function loadQuotes(){
+      if (window.LANX_EXCERPTS && window.LANX_EXCERPTS.length) {
+        show(window.LANX_EXCERPTS);
+        return;
+      }
+      fetch('/excerpts.json')
+        .then(function(r){ return r.json(); })
+        .then(function(d){ show(d||[]); })
+        .catch(function(){ show([]); });
+    }
+    loadQuotes();
+    function show(data){
+      if (!data.length) { quote.innerHTML = '<div class="quote-loading" style="color:#ccc;">暂无内容</div>'; return; }
+      var it = data[Math.floor(Math.random()*data.length)];
+      var src = it.source ? '<span class="quote-source">'+it.source+'</span>' : '';
+      var aut = it.author ? '<span class="quote-author">— '+it.author+'</span>' : '';
+      quote.innerHTML =
+        '<div class="quote-body">'+it.content+'</div>' +
+        '<div class="quote-meta"><span>'+src+(src&&aut?' · ':'')+aut+'</span>' +
+        '<span><span class="quote-type">语录</span> <span class="quote-refresh" title="换一条">🔄</span></span></div>';
+      quote.querySelector('.quote-refresh').addEventListener('click', function(e){ e.stopPropagation(); show(data); });
+    }
+  }, 500);
+});
+</script>
+  
 <style>
   #lanx-chess-root {
     --lanx-light: #f0d9b5;
@@ -3043,152 +3152,6 @@ function undo(){
 
   mount();
 })();
-</script>
-  
-<style>
-  /* --- 卡片容器:顶部由 JS 动态对齐第一篇 .article-inner --- */
-  .lanx-sidebar-sticky {
-    display: flex; flex-direction: column; gap: 12px;
-    margin: 0 0 50px 0;
-    width: 100%;
-  }
-
-  /* --- 卡片样式:白底 + 12px 圆角 + 柔和阴影 --- */
-  .lanx-card {
-    box-sizing: border-box; width: 100%;
-    padding: 12px 14px;
-    background: rgba(255,255,255,0.94);
-    border: 1px solid #e8e8e8; border-radius: 12px;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-    font-size: 12px; color: #666; text-align: center;
-    line-height: 1.6; user-select: none;
-    transition: box-shadow 0.2s ease;
-  }
-  .lanx-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.12); }
-
-  /* 时钟 - 时分秒:等宽字体(Linux终端风格)+ 加粗大蓝黑色 */
-  .lanx-clock .clock-time {
-    font-size: 36px; font-weight: 700; color: #1a365d;
-    font-variant-numeric: tabular-nums; letter-spacing: 1px;
-    font-family: "Cascadia Code", "Fira Code", "JetBrains Mono",
-      "Consolas", "Menlo", "Monaco", "SF Mono", "Source Code Pro",
-      "Courier New", monospace;
-  }
-  .lanx-clock .clock-date { color: #888; margin-top: 4px; font-size: 11px; }
-  .lanx-clock .clock-week { color: #6366f1; font-size: 11px; margin-top: 2px; }
-
-  /* 语录 */
-  .lanx-quote .quote-body {
-    font-size: 13px; color: #444; line-height: 1.75;
-    text-align: left; padding: 2px 0;
-  }
-  .lanx-quote .quote-meta {
-    font-size: 11px; color: #999; margin-top: 8px;
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .lanx-quote .quote-source { color: #6366f1; font-weight: 500; }
-  .lanx-quote .quote-author { color: #888; }
-  .lanx-quote .quote-type {
-    font-size: 10px; padding: 1px 8px; border-radius: 10px;
-    background: #f0f0f0; color: #888;
-  }
-  .lanx-quote .quote-refresh {
-    cursor: pointer; padding: 2px 6px; border-radius: 4px;
-    color: #aaa; transition: all 0.2s;
-  }
-  .lanx-quote .quote-refresh:hover { color: #6366f1; background: #f5f3ff; }
-  .lanx-quote .quote-loading { font-size: 12px; color: #bbb; padding: 8px 0; }
-
-  /* --- 手机端(<768px):隐藏顶部那份,走 JS 追加到 sidebar 末尾 --- */
-  @media (max-width: 767px) {
-    .lanx-sidebar-sticky { display: none; }
-    .lanx-sidebar-sticky.lanx-mobile-only {
-      display: flex; margin: 50px 0; width: 100%;
-    }
-  }
-</style>
-
-<script>
-window.addEventListener('load', function(){
-  setTimeout(function(){
-    var sidebar = document.querySelector('#sidebar');
-    if (!sidebar) return;
-
-    var wrap = document.createElement('div');
-    wrap.className = 'lanx-sidebar-sticky';
-
-    var weekdays = ['日','一','二','三','四','五','六'];
-
-    // 检测是否手机端(与 CSS 媒体查询断点一致)
-    var isMobile = window.innerWidth < 768;
-
-    // 时钟(上)
-    var clock = document.createElement('div');
-    clock.className = 'lanx-card lanx-clock';
-    clock.innerHTML =
-      '<div id="lanx_clock_time" class="clock-time">--:--:--</div>' +
-      '<div id="lanx_clock_date" class="clock-date">----/--/--</div>' +
-      '<div id="lanx_clock_week" class="clock-week">星期-</div>';
-    wrap.appendChild(clock);
-
-    // 语录(下)
-    var quote = document.createElement('div');
-    quote.className = 'lanx-card lanx-quote';
-    quote.innerHTML = '<div class="quote-loading">加载中...</div>';
-    wrap.appendChild(quote);
-
-    if (isMobile) {
-      // 手机端:追加到 sidebar 末尾(跟随标签/归档那些 widget),不做顶部对齐
-      wrap.classList.add('lanx-mobile-only');
-      sidebar.appendChild(wrap);
-    } else {
-      // PC 端:插到 sidebar 最前面 + 动态对齐文章卡片顶边
-      sidebar.insertBefore(wrap, sidebar.firstChild);
-      var firstInner = document.querySelector('article .article-inner');
-      if (firstInner) {
-        wrap.style.marginTop =
-          (firstInner.getBoundingClientRect().top - sidebar.getBoundingClientRect().top) + 'px';
-      }
-    }
-
-    // 时钟
-    function tick(){
-      var d = new Date();
-      var p = function(n){ return n<10?'0'+n:n; };
-      document.getElementById('lanx_clock_time').textContent =
-        p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
-      document.getElementById('lanx_clock_date').textContent =
-        d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate());
-      document.getElementById('lanx_clock_week').textContent = '星期'+weekdays[d.getDay()];
-    }
-    tick();
-    setInterval(tick, 1000);
-
-    // 摘录:优先读内联 window.LANX_EXCERPTS(0 网络请求),兜底 fetch
-    function loadQuotes(){
-      if (window.LANX_EXCERPTS && window.LANX_EXCERPTS.length) {
-        show(window.LANX_EXCERPTS);
-        return;
-      }
-      fetch('/excerpts.json')
-        .then(function(r){ return r.json(); })
-        .then(function(d){ show(d||[]); })
-        .catch(function(){ show([]); });
-    }
-    loadQuotes();
-    function show(data){
-      if (!data.length) { quote.innerHTML = '<div class="quote-loading" style="color:#ccc;">暂无内容</div>'; return; }
-      var it = data[Math.floor(Math.random()*data.length)];
-      var src = it.source ? '<span class="quote-source">'+it.source+'</span>' : '';
-      var aut = it.author ? '<span class="quote-author">— '+it.author+'</span>' : '';
-      quote.innerHTML =
-        '<div class="quote-body">'+it.content+'</div>' +
-        '<div class="quote-meta"><span>'+src+(src&&aut?' · ':'')+aut+'</span>' +
-        '<span><span class="quote-type">语录</span> <span class="quote-refresh" title="换一条">🔄</span></span></div>';
-      quote.querySelector('.quote-refresh').addEventListener('click', function(e){ e.stopPropagation(); show(data); });
-    }
-  }, 500);
-});
 </script>
   
 <style>
