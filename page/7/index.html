@@ -84,6 +84,272 @@
       <div class="outer">
         <section id="main">
   
+    <article id="post-快速地静态编译" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2026/10/17/%E5%BF%AB%E9%80%9F%E5%9C%B0%E9%9D%99%E6%80%81%E7%BC%96%E8%AF%91/" class="article-date">
+  <time class="dt-published" datetime="2026-10-17T15:33:52.000Z" itemprop="datePublished">2026-10-17</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/2026/10/17/%E5%BF%AB%E9%80%9F%E5%9C%B0%E9%9D%99%E6%80%81%E7%BC%96%E8%AF%91/">快速地静态编译</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <h1>SDL3 静态编译指南（Windows + MinGW）</h1>
+<h2 id="一、怎么做：三步搞定">一、怎么做：三步搞定</h2>
+<h3 id="第-1-步：拿到-SDL3-源码">第 1 步：拿到 SDL3 源码</h3>
+<p>从官网下载源码 tar.gz（不用带 MinGW 的预编译包，因为官方那个只有动态库导入库 <code>.dll.a</code>，没有真正的静态库 <code>.a</code>）：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">https://www.libsdl.org/release/SDL3-3.4.18.tar.gz</span><br></pre></td></tr></table></figure>
+<p>解压后得到 <code>SDL3-3.4.18</code> 目录。</p>
+<h3 id="第-2-步：用-CMake-把-SDL3-编成静态库">第 2 步：用 CMake 把 SDL3 编成静态库</h3>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 确保 PATH 里有 MinGW 的 gcc/g++/cmake</span></span><br><span class="line"><span class="variable">$env:PATH</span> = <span class="string">&quot;C:/ccccc/cppenviro/w64devkit/bin;&quot;</span> + <span class="variable">$env:PATH</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 新建构建目录</span></span><br><span class="line"><span class="built_in">New-Item</span> <span class="literal">-ItemType</span> Directory <span class="literal">-Force</span> <span class="literal">-Path</span> <span class="string">&quot;SDL3-3.4.18/build_static&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># CMake 配置（关键参数：SDL_STATIC=ON, SDL_SHARED=OFF）</span></span><br><span class="line"><span class="built_in">cd</span> SDL3<span class="literal">-3</span>.<span class="number">4.18</span>/build_static</span><br><span class="line">cmake <span class="literal">-G</span> <span class="string">&quot;MinGW Makefiles&quot;</span> `</span><br><span class="line">      <span class="literal">-DCMAKE_C_COMPILER</span>=C:/ccccc/cppenviro/w64devkit/bin/gcc.exe `</span><br><span class="line">      <span class="literal">-DCMAKE_CXX_COMPILER</span>=C:/ccccc/cppenviro/w64devkit/bin/g++.exe `</span><br><span class="line">      <span class="literal">-DSDL_STATIC</span>=ON `</span><br><span class="line">      <span class="literal">-DSDL_SHARED</span>=OFF `</span><br><span class="line">      <span class="literal">-DSDL_TEST</span>=OFF `</span><br><span class="line">      <span class="literal">-DSDL_TESTS</span>=OFF `</span><br><span class="line">      ..</span><br><span class="line"></span><br><span class="line"><span class="comment"># 编译（并行 8 任务，加快速度）</span></span><br><span class="line">cmake <span class="literal">--build</span> . <span class="literal">--config</span> Release <span class="literal">--parallel</span> <span class="number">8</span></span><br></pre></td></tr></table></figure>
+<p>编译完成后，<code>build_static/</code> 目录里会出现 <code>libSDL3.a</code> —— 这就是我们要的静态库。</p>
+<h3 id="第-3-步：用静态库链接你的程序">第 3 步：用静态库链接你的程序</h3>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">g++ <span class="literal">-static</span> <span class="literal">-mwindows</span> <span class="literal">-std</span>=c++<span class="number">17</span> `</span><br><span class="line">    <span class="literal">-I</span> SDL/include `</span><br><span class="line">    main.cpp `</span><br><span class="line">    <span class="literal">-o</span> DEEPLAN.exe `</span><br><span class="line">    <span class="literal">-L</span> SDL3<span class="literal">-3</span>.<span class="number">4.18</span>/build_static `</span><br><span class="line">    <span class="literal">-lSDL3</span> `</span><br><span class="line">    <span class="literal">-lkernel32</span> <span class="literal">-luser32</span> <span class="literal">-lgdi32</span> <span class="literal">-lwinmm</span> <span class="literal">-limm32</span> `</span><br><span class="line">    <span class="literal">-lole32</span> <span class="literal">-loleaut32</span> <span class="literal">-lversion</span> <span class="literal">-luuid</span> <span class="literal">-ladvapi32</span> `</span><br><span class="line">    <span class="literal">-lsetupapi</span> <span class="literal">-lshell32</span> <span class="literal">-ldinput8</span> <span class="literal">-ldxgi</span> <span class="literal">-ld3d11</span></span><br></pre></td></tr></table></figure>
+<p>编译出来的 <code>DEEPLAN.exe</code> 就是<strong>无 SDL3.dll 依赖</strong>的独立可执行文件。</p>
+<blockquote>
+<p><strong>提示</strong>：上面那串 <code>-lkernel32 ... -ld3d11</code> 是 SDL3 在 Windows 上依赖的系统库，按需链接即可（如果没用到对应功能，减几个也不会报错）。最稳妥的办法是编一次看缺什么补什么。</p>
+</blockquote>
+<hr>
+<h2 id="★-捷径：静态库只编一次，以后复制粘贴就行">★ 捷径：静态库只编一次，以后复制粘贴就行</h2>
+<p><strong>上面第 1、2 步是&quot;一次性工作&quot;。</strong> 把 SDL3 源码 + CMake 编译这一整套做完之后，<code>libSDL3.a</code> 就永久躺在 <code>SDL3-3.4.18/build_static/</code> 里了。</p>
+<p>以后不管你写多少个 SDL3 项目，<strong>再也不用编 SDL3 源码</strong>，直接跳到第 3 步链接即可。你甚至可以把 <code>build_static/libSDL3.a</code> 拷贝到任何一个新项目的某个目录里，比如：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">MyGame/</span><br><span class="line">  ├─ src/</span><br><span class="line">  │   └─ main.cpp</span><br><span class="line">  ├─ include/          ← SDL3 的头文件</span><br><span class="line">  ├─ lib/</span><br><span class="line">  │   └─ libSDL3.a     ← 上次编好的静态库（复制过来）</span><br><span class="line">  └─ build/</span><br></pre></td></tr></table></figure>
+<p>然后编译命令就变成：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">g++ <span class="literal">-static</span> <span class="literal">-mwindows</span> <span class="literal">-std</span>=c++<span class="number">17</span> `</span><br><span class="line">    <span class="literal">-I</span> include `</span><br><span class="line">    src/main.cpp `</span><br><span class="line">    <span class="literal">-o</span> MyGame.exe `</span><br><span class="line">    <span class="literal">-L</span> lib `</span><br><span class="line">    <span class="literal">-lSDL3</span> `</span><br><span class="line">    <span class="literal">-lkernel32</span> <span class="literal">-luser32</span> <span class="literal">-lgdi32</span> <span class="literal">-lwinmm</span> <span class="literal">-limm32</span> `</span><br><span class="line">    <span class="literal">-lole32</span> <span class="literal">-loleaut32</span> <span class="literal">-lversion</span> <span class="literal">-luuid</span> <span class="literal">-ladvapi32</span> `</span><br><span class="line">    <span class="literal">-lsetupapi</span> <span class="literal">-lshell32</span> <span class="literal">-ldinput8</span> <span class="literal">-ldxgi</span> <span class="literal">-ld3d11</span></span><br></pre></td></tr></table></figure>
+<p><strong>和上次一模一样</strong>——因为 SDL3 静态库本身没变，链接命令就不用变。</p>
+<h3 id="什么时候需要重新编静态库？">什么时候需要重新编静态库？</h3>
+<p>只有以下几种情况需要重新走第 1、2 步：</p>
+<table>
+<thead>
+<tr>
+<th>情况</th>
+<th>怎么做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SDL3 出了新版本（比如 v3.5.0）</td>
+<td>下载新源码 → 重新 CMake 编译</td>
+</tr>
+<tr>
+<td>换了编译器（比如从 MinGW 换 MSVC）</td>
+<td>静态库和编译器/平台强相关，必须用对应工具链重新编</td>
+</tr>
+<tr>
+<td>想关掉某些功能模块（比如不需要音频）</td>
+<td>CMake 时加参数 <code>-DSDL_AUDIO=OFF</code>，重编</td>
+</tr>
+</tbody>
+</table>
+<p>其他时候，<strong>一次编译，终身享用</strong>。</p>
+<hr>
+<h2 id="二、静态链接-vs-动态链接：到底差在哪">二、静态链接 vs 动态链接：到底差在哪</h2>
+<h3 id="1-核心概念">1. 核心概念</h3>
+<p><strong>链接</strong>是编译的最后一步：编译器把你写的源码变成一堆机器码（<code>.o</code> 目标文件），然后<strong>链接器</strong>把这些分散的机器码&quot;粘起来&quot;变成一个完整的 <code>.exe</code>。粘的时候，链接器还要解决一个问题——<strong>&quot;你调用的那些函数，谁来提供？&quot;</strong></p>
+<p>这些&quot;被调用的函数&quot;分两种：</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>你自己写的函数</td>
+<td><code>void DrawBall() &#123; ... &#125;</code></td>
+</tr>
+<tr>
+<td>库提供的函数</td>
+<td><code>SDL_Init()</code>、<code>printf()</code>、<code>MessageBoxW()</code></td>
+</tr>
+</tbody>
+</table>
+<p>静态链接和动态链接的分歧就在<strong>如何处理&quot;库提供的函数&quot;</strong>。</p>
+<hr>
+<h3 id="2-动态链接（你之前的做法）">2. 动态链接（你之前的做法）</h3>
+<p><strong>做法</strong>：链接时只在 exe 里留一个&quot;借条&quot;——&quot;我需要 SDL3.dll 里的 SDL_Init 这个函数&quot;。真正的函数代码<strong>不</strong>编进 exe。</p>
+<p><strong>运行时发生的事</strong>：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line">你双击 main.exe</span><br><span class="line">    │</span><br><span class="line">    ▼</span><br><span class="line">Windows 加载 main.exe 进内存</span><br><span class="line">    │</span><br><span class="line">    ▼</span><br><span class="line">发现借条上说&quot;需要 SDL3.dll&quot;</span><br><span class="line">    │</span><br><span class="line">    ▼</span><br><span class="line">Windows 去磁盘上找 SDL3.dll（exe 同目录、System32、PATH 里）</span><br><span class="line">    │</span><br><span class="line">    ▼</span><br><span class="line">找到 → 加载进内存 → 把 exe 里对 SDL_Init 的引用指向 DLL 里的真实地址</span><br><span class="line">没找到 → 弹窗报错 &quot;找不到 SDL3.dll&quot; → 程序启动失败</span><br></pre></td></tr></table></figure>
+<p><strong>优点</strong>：</p>
+<ul>
+<li>exe 体积小（你的 main.exe 可能才几十 KB）</li>
+<li>多个程序可以<strong>共享同一份 DLL</strong>——内存里只需要加载一份 SDL3.dll，节省内存</li>
+<li>更新库很方便：只要 DLL 向后兼容，直接替换 DLL 文件就能升级，不用重新编译程序</li>
+</ul>
+<p><strong>缺点</strong>：</p>
+<ul>
+<li><strong>发布时必须携带 DLL</strong>——你不能只给别人一个 exe</li>
+<li><strong>DLL 地狱（DLL Hell）</strong>——假设你的程序要 SDL3 v3.4.18，但另一程序装了 SDL3 v3.4.17 在 System32 里，Windows 优先用 System32 那个，你的程序可能崩</li>
+<li><strong>加载速度略慢</strong>——启动时要额外花时间加载 DLL</li>
+</ul>
+<p><strong>Windows 上常见的动态链接 DLL</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>DLL</th>
+<th>提供者</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SDL3.dll</td>
+<td>你自己要带上</td>
+</tr>
+<tr>
+<td>libgcc_s_seh-1.dll</td>
+<td>MinGW 运行时（如果没加 <code>-static</code>）</td>
+</tr>
+<tr>
+<td>libstdc++-6.dll</td>
+<td>MinGW C++ 运行时</td>
+</tr>
+<tr>
+<td>KERNEL32.dll</td>
+<td>Windows 系统自带 ✅</td>
+</tr>
+<tr>
+<td>USER32.dll</td>
+<td>Windows 系统自带 ✅</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h3 id="3-静态链接（这次做的事）">3. 静态链接（这次做的事）</h3>
+<p><strong>做法</strong>：链接时把库的<strong>全部机器码</strong>直接&quot;拷贝粘贴&quot;进 exe 里。链接器<strong>不留借条</strong>，exe 里包含了所有它需要的函数实现。</p>
+<p><strong>运行时发生的事</strong>：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">你双击 DEEPLAN.exe</span><br><span class="line">    │</span><br><span class="line">    ▼</span><br><span class="line">Windows 加载 DEEPLAN.exe 进内存</span><br><span class="line">    │</span><br><span class="line">    ▼</span><br><span class="line">发现：所有需要的函数都在 exe 里了 ✓</span><br><span class="line">    │</span><br><span class="line">    ▼</span><br><span class="line">直接开始运行，不需要加载任何第三方 DLL</span><br></pre></td></tr></table></figure>
+<p><strong>优点</strong>：</p>
+<ul>
+<li><strong>单文件就能跑</strong>——拷到任何 Windows 电脑上双击就行，零外部依赖</li>
+<li><strong>启动速度略快</strong>——没有运行时加载 DLL 的开销</li>
+<li><strong>版本锁定</strong>——不会出现&quot;别人的 DLL 版本不对导致我崩&quot;的问题</li>
+<li><strong>分发简单</strong>——发给别人就一个 exe，不用打包整个文件夹</li>
+</ul>
+<p><strong>缺点</strong>：</p>
+<ul>
+<li><strong>exe 体积大</strong>——你的 DEEPLAN.exe 有 23.5MB，而原来的 main.exe 可能才几百 KB。因为 SDL3 的整个实现（音频、视频、输入、渲染……）全都塞进去了</li>
+<li><strong>内存浪费</strong>——如果同时开多个 SDL3 程序，每个进程里都有一份 SDL3 代码，不像动态链接那样可以共享</li>
+<li><strong>更新麻烦</strong>——SDL3 出了新版本，你得重新编译再分发新的 exe（不能像动态那样只换个 DLL）</li>
+</ul>
+<hr>
+<h3 id="4-MinGW-下三种常见的链接场景">4. MinGW 下三种常见的链接场景</h3>
+<h4 id="场景-A：纯动态（你最初的配置）">场景 A：纯动态（你最初的配置）</h4>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">g++ main.cpp -o app.exe -lSDL3 -lws2_32</span><br></pre></td></tr></table></figure>
+<ul>
+<li>依赖 <code>SDL3.dll</code>、<code>libgcc_s_seh-1.dll</code>、<code>libstdc++-6.dll</code></li>
+<li>体积小</li>
+<li>需要打包一堆 DLL 一起发</li>
+</ul>
+<h4 id="场景-B：半静态（MinGW-运行时静态，SDL-动态）">场景 B：半静态（MinGW 运行时静态，SDL 动态）</h4>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">g++ -static-libgcc -static-libstdc++ main.cpp -o app.exe -lSDL3</span><br></pre></td></tr></table></figure>
+<ul>
+<li>只依赖 <code>SDL3.dll</code></li>
+<li>不用再打包 <code>libgcc</code>/<code>libstdc++</code> 那两个运行时 DLL</li>
+<li>很多人用这种方式</li>
+</ul>
+<h4 id="场景-C：全静态（本次的做法）">场景 C：全静态（本次的做法）</h4>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">g++ -static main.cpp -o app.exe -lSDL3（静态库版本） ...</span><br></pre></td></tr></table></figure>
+<ul>
+<li><code>-static</code> 等价于 <code>-static-libgcc -static-libstdc++</code>（更全，还包括其他 C 运行时组件）</li>
+<li>依赖 SDL3 本身也要是静态库（<code>.a</code>），不能是导入库（<code>.dll.a</code>）</li>
+<li>只依赖 Windows 系统自带 DLL</li>
+<li>一个 exe 搞定</li>
+</ul>
+<hr>
+<h3 id="5-关键文件类型一览（MinGW）">5. 关键文件类型一览（MinGW）</h3>
+<table>
+<thead>
+<tr>
+<th>扩展名</th>
+<th>含义</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.dll.a</code></td>
+<td><strong>导入库（import library）</strong></td>
+<td>告诉链接器&quot;去哪个 DLL 里找符号&quot;，本身没有函数实现。<strong>用它 = 动态链接</strong></td>
+</tr>
+<tr>
+<td><code>.a</code></td>
+<td><strong>静态库（archive）</strong></td>
+<td>真正包含函数实现。<strong>用它 = 静态链接</strong></td>
+</tr>
+<tr>
+<td><code>.dll</code></td>
+<td><strong>动态链接库</strong></td>
+<td>运行时加载的共享代码</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️ <strong>最容易搞混的一点</strong>：MinGW 下用 <code>-lSDL3</code> 时，链接器会按以下顺序找：</p>
+<ol>
+<li>先找 <code>libSDL3.a</code>（静态库）</li>
+<li>再找 <code>libSDL3.dll.a</code>（导入库）</li>
+</ol>
+<p>所以如果你目录里<strong>同时放了</strong> <code>.a</code> 和 <code>.dll.a</code>，链接器会优先选 <code>.a</code>（静态）。想强制动态，就得把 <code>.a</code> 移走或改名。</p>
+</blockquote>
+<hr>
+<h3 id="6-一句话总结什么时候用哪种">6. 一句话总结什么时候用哪种</h3>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>推荐</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>自己写的小工具、测试程序</td>
+<td>✅ 静态（一个 exe 扔 U 盘就能跑）</td>
+</tr>
+<tr>
+<td>游戏发行、大应用</td>
+<td>✅ 动态（节省空间，方便模块化）</td>
+</tr>
+<tr>
+<td>需要让用户可以独立升级某个组件</td>
+<td>✅ 动态</td>
+</tr>
+<tr>
+<td>嵌入式/离线环境</td>
+<td>✅ 静态</td>
+</tr>
+</tbody>
+</table>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://lanxone.github.io/2026/10/17/%E5%BF%AB%E9%80%9F%E5%9C%B0%E9%9D%99%E6%80%81%E7%BC%96%E8%AF%91/" data-id="cmyb727iz001yqomafjhm05vk" data-title="快速地静态编译" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" rel="tag">C++学习笔记</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E5%BF%AB%E9%80%9F/" rel="tag">快速</a></li></ul>
+
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
     <article id="post-栈与队列-栈有什么用处-括号合法" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
     <a href="/2026/10/15/%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97-%E6%A0%88%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8%E5%A4%84-%E6%8B%AC%E5%8F%B7%E5%90%88%E6%B3%95/" class="article-date">
@@ -181,7 +447,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/15/%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97-%E6%A0%88%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8%E5%A4%84-%E6%8B%AC%E5%8F%B7%E5%90%88%E6%B3%95/" data-id="cmyb64glq0027ewma30vi6baf" data-title="栈与队列:栈有什么用处:括号合法" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/15/%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97-%E6%A0%88%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8%E5%A4%84-%E6%8B%AC%E5%8F%B7%E5%90%88%E6%B3%95/" data-id="cmyb727j10028qoma1sp76qsq" data-title="栈与队列:栈有什么用处:括号合法" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -221,7 +487,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/12/SDL%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B001/" data-id="cmyb64glc0015ewmafuesh1sg" data-title="SDL学习笔记01" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/12/SDL%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B001/" data-id="cmyb727ir0015qomadu7pccep" data-title="SDL学习笔记01" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -388,7 +654,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/12/ffmpeg-cheatsheet/" data-id="cmyb64gle001bewmaeg2k20r6" data-title="ffmpeg:快速的视屏编辑命令" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/12/ffmpeg-cheatsheet/" data-id="cmyb727is0019qoma35811uig" data-title="ffmpeg:快速的视屏编辑命令" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -967,78 +1233,11 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/12/6%E5%91%A8%E6%89%A7%E8%A1%8C%E8%A1%A8/" data-id="cmyb64gkq0003ewmaf9pw2l67" data-title="6周学做互补执行表" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/12/6%E5%91%A8%E6%89%A7%E8%A1%8C%E8%A1%A8/" data-id="cmyb727ie0003qoma1jy71ja5" data-title="6周学做互补执行表" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
   <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" rel="tag">学习路线,执行表,6周计划</a></li></ul>
-
-    </footer>
-  </div>
-  
-</article>
-
-
-
-  
-    <article id="post-莫斯科城外冻僵的老鼠" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
-  <div class="article-meta">
-    <a href="/2026/10/11/%E8%8E%AB%E6%96%AF%E7%A7%91%E5%9F%8E%E5%A4%96%E5%86%BB%E5%83%B5%E7%9A%84%E8%80%81%E9%BC%A0/" class="article-date">
-  <time class="dt-published" datetime="2026-10-11T09:02:16.000Z" itemprop="datePublished">2026-10-11</time>
-</a>
-    
-  </div>
-  <div class="article-inner">
-    
-    
-      <header class="article-header">
-        
-  
-    <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/11/%E8%8E%AB%E6%96%AF%E7%A7%91%E5%9F%8E%E5%A4%96%E5%86%BB%E5%83%B5%E7%9A%84%E8%80%81%E9%BC%A0/">莫斯科城外冻僵的老鼠</a>
-    </h1>
-  
-
-      </header>
-    
-    <div class="e-content article-entry" itemprop="articleBody">
-      
-        <p>昨晚我在做什么?</p>
-<p>现在我在哪?</p>
-<p>莫斯科的冷风刮过我的大腿</p>
-<p>寒冷经过神经刺痛大脑</p>
-<p>好热 好热 好热</p>
-<p>好冷 好冷 好冷</p>
-<p>死亡的预感叫醒了我</p>
-<p>我原来什么都不是</p>
-<p>我是一直老鼠</p>
-<p>什么都没有,但是我有寒冷,我找回了清醒</p>
-<p>冰面像夏天的凉席</p>
-<p>不过我夺不走他的凉爽</p>
-<p>他却送我无尽的清醒</p>
-<p>清醒地感受风</p>
-<p>清醒地感受凉</p>
-<p>清醒地感受死亡</p>
-<p>我不要外套了</p>
-<p>裤子也不知道在哪</p>
-<p>我如未曾雕刻的冰块,冷的感受雕刻出了本我</p>
-<p>何必有火,何必有火,火给了生活,冰予了自我</p>
-<p>我,我,我,被火融化了自我,</p>
-<p>冰冷啊,重新雕刻我</p>
-<p>即使是莫斯科郊外的冻僵的老鼠</p>
-<p>别再给我火</p>
-<blockquote>
-<p><strong>from 北极熊</strong> 2026-10-11</p>
-</blockquote>
-
-      
-    </div>
-    <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/11/%E8%8E%AB%E6%96%AF%E7%A7%91%E5%9F%8E%E5%A4%96%E5%86%BB%E5%83%B5%E7%9A%84%E8%80%81%E9%BC%A0/" data-id="cmyb64gmj0050ewma8h3cfbr6" data-title="莫斯科城外冻僵的老鼠" class="article-share-link"><span class="fa fa-share">分享</span></a>
-      
-      
-      
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%81%B5%E6%84%9F/" rel="tag">灵感</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E9%9A%8F%E7%AC%94/" rel="tag">随笔</a></li></ul>
 
     </footer>
   </div>
@@ -1066,7 +1265,7 @@
   <div class="widget-wrap">
     <h3 class="widget-title">标签云</h3>
     <div class="widget tagcloud">
-      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.25px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.75px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.5px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.25px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.75px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.25px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.25px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">学习笔记</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.75px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.5px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.5px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.5px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.5px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" style="font-size: 11.25px;">计算机网络</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a>
+      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.25px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.75px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.5px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.25px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.75px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.25px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.25px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 12.5px;">学习笔记</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.75px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.5px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%95%B0%E5%AD%A6/" style="font-size: 10px;">数学</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.5px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.5px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.5px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" style="font-size: 11.25px;">计算机网络</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a> <a href="/tags/%E9%AB%98%E6%95%B0/" style="font-size: 10px;">高数</a>
     </div>
   </div>
 
@@ -1088,6 +1287,10 @@
       <ul>
         
           <li>
+            <a href="/2026/12/31/%E6%95%B0%E5%AD%A6%E5%A4%8D%E4%B9%A001-%E6%9E%81%E9%99%90%E5%AE%9A%E4%B9%89/">数学复习01：极限定义</a>
+          </li>
+        
+          <li>
             <a href="/2026/12/31/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B000-%E7%9B%AE%E6%A0%87%E4%B8%8E%E7%9B%AE%E5%BD%95/">计算机网络学习笔记00：目标与目录</a>
           </li>
         
@@ -1101,10 +1304,6 @@
         
           <li>
             <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E4%B8%8E%E6%99%BA%E8%83%BD%E5%B0%8F%E8%BD%A6/">嵌入式学习与智能小车：系列目录</a>
-          </li>
-        
-          <li>
-            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-OpenGL%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE/">OpenGL 环境配置：系列目录</a>
           </li>
         
       </ul>
