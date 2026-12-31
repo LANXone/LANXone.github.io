@@ -84,10 +84,10 @@
       <div class="outer">
         <section id="main">
   
-    <article id="post-快速地静态编译" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+    <article id="post-Godot04-给瓦片加碰撞" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
-    <a href="/2026/10/17/%E5%BF%AB%E9%80%9F%E5%9C%B0%E9%9D%99%E6%80%81%E7%BC%96%E8%AF%91/" class="article-date">
-  <time class="dt-published" datetime="2026-10-17T15:33:52.000Z" itemprop="datePublished">2026-10-17</time>
+    <a href="/2026/10/27/Godot04-%E7%BB%99%E7%93%A6%E7%89%87%E5%8A%A0%E7%A2%B0%E6%92%9E/" class="article-date">
+  <time class="dt-published" datetime="2026-10-27T10:55:00.000Z" itemprop="datePublished">2026-10-27</time>
 </a>
     
   </div>
@@ -98,7 +98,7 @@
         
   
     <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/17/%E5%BF%AB%E9%80%9F%E5%9C%B0%E9%9D%99%E6%80%81%E7%BC%96%E8%AF%91/">快速地静态编译</a>
+      <a class="p-name article-title" href="/2026/10/27/Godot04-%E7%BB%99%E7%93%A6%E7%89%87%E5%8A%A0%E7%A2%B0%E6%92%9E/">Godot04:瓦片碰撞与 Y 轴排序（TileSet 物理层）</a>
     </h1>
   
 
@@ -106,241 +106,154 @@
     
     <div class="e-content article-entry" itemprop="articleBody">
       
-        <h1>SDL3 静态编译指南（Windows + MinGW）</h1>
-<h2 id="一、怎么做：三步搞定">一、怎么做：三步搞定</h2>
-<h3 id="第-1-步：拿到-SDL3-源码">第 1 步：拿到 SDL3 源码</h3>
-<p>从官网下载源码 tar.gz（不用带 MinGW 的预编译包，因为官方那个只有动态库导入库 <code>.dll.a</code>，没有真正的静态库 <code>.a</code>）：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">https://www.libsdl.org/release/SDL3-3.4.18.tar.gz</span><br></pre></td></tr></table></figure>
-<p>解压后得到 <code>SDL3-3.4.18</code> 目录。</p>
-<h3 id="第-2-步：用-CMake-把-SDL3-编成静态库">第 2 步：用 CMake 把 SDL3 编成静态库</h3>
-<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 确保 PATH 里有 MinGW 的 gcc/g++/cmake</span></span><br><span class="line"><span class="variable">$env:PATH</span> = <span class="string">&quot;C:/ccccc/cppenviro/w64devkit/bin;&quot;</span> + <span class="variable">$env:PATH</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 新建构建目录</span></span><br><span class="line"><span class="built_in">New-Item</span> <span class="literal">-ItemType</span> Directory <span class="literal">-Force</span> <span class="literal">-Path</span> <span class="string">&quot;SDL3-3.4.18/build_static&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># CMake 配置（关键参数：SDL_STATIC=ON, SDL_SHARED=OFF）</span></span><br><span class="line"><span class="built_in">cd</span> SDL3<span class="literal">-3</span>.<span class="number">4.18</span>/build_static</span><br><span class="line">cmake <span class="literal">-G</span> <span class="string">&quot;MinGW Makefiles&quot;</span> `</span><br><span class="line">      <span class="literal">-DCMAKE_C_COMPILER</span>=C:/ccccc/cppenviro/w64devkit/bin/gcc.exe `</span><br><span class="line">      <span class="literal">-DCMAKE_CXX_COMPILER</span>=C:/ccccc/cppenviro/w64devkit/bin/g++.exe `</span><br><span class="line">      <span class="literal">-DSDL_STATIC</span>=ON `</span><br><span class="line">      <span class="literal">-DSDL_SHARED</span>=OFF `</span><br><span class="line">      <span class="literal">-DSDL_TEST</span>=OFF `</span><br><span class="line">      <span class="literal">-DSDL_TESTS</span>=OFF `</span><br><span class="line">      ..</span><br><span class="line"></span><br><span class="line"><span class="comment"># 编译（并行 8 任务，加快速度）</span></span><br><span class="line">cmake <span class="literal">--build</span> . <span class="literal">--config</span> Release <span class="literal">--parallel</span> <span class="number">8</span></span><br></pre></td></tr></table></figure>
-<p>编译完成后，<code>build_static/</code> 目录里会出现 <code>libSDL3.a</code> —— 这就是我们要的静态库。</p>
-<h3 id="第-3-步：用静态库链接你的程序">第 3 步：用静态库链接你的程序</h3>
-<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">g++ <span class="literal">-static</span> <span class="literal">-mwindows</span> <span class="literal">-std</span>=c++<span class="number">17</span> `</span><br><span class="line">    <span class="literal">-I</span> SDL/include `</span><br><span class="line">    main.cpp `</span><br><span class="line">    <span class="literal">-o</span> DEEPLAN.exe `</span><br><span class="line">    <span class="literal">-L</span> SDL3<span class="literal">-3</span>.<span class="number">4.18</span>/build_static `</span><br><span class="line">    <span class="literal">-lSDL3</span> `</span><br><span class="line">    <span class="literal">-lkernel32</span> <span class="literal">-luser32</span> <span class="literal">-lgdi32</span> <span class="literal">-lwinmm</span> <span class="literal">-limm32</span> `</span><br><span class="line">    <span class="literal">-lole32</span> <span class="literal">-loleaut32</span> <span class="literal">-lversion</span> <span class="literal">-luuid</span> <span class="literal">-ladvapi32</span> `</span><br><span class="line">    <span class="literal">-lsetupapi</span> <span class="literal">-lshell32</span> <span class="literal">-ldinput8</span> <span class="literal">-ldxgi</span> <span class="literal">-ld3d11</span></span><br></pre></td></tr></table></figure>
-<p>编译出来的 <code>DEEPLAN.exe</code> 就是<strong>无 SDL3.dll 依赖</strong>的独立可执行文件。</p>
-<blockquote>
-<p><strong>提示</strong>：上面那串 <code>-lkernel32 ... -ld3d11</code> 是 SDL3 在 Windows 上依赖的系统库，按需链接即可（如果没用到对应功能，减几个也不会报错）。最稳妥的办法是编一次看缺什么补什么。</p>
-</blockquote>
-<hr>
-<h2 id="★-捷径：静态库只编一次，以后复制粘贴就行">★ 捷径：静态库只编一次，以后复制粘贴就行</h2>
-<p><strong>上面第 1、2 步是&quot;一次性工作&quot;。</strong> 把 SDL3 源码 + CMake 编译这一整套做完之后，<code>libSDL3.a</code> 就永久躺在 <code>SDL3-3.4.18/build_static/</code> 里了。</p>
-<p>以后不管你写多少个 SDL3 项目，<strong>再也不用编 SDL3 源码</strong>，直接跳到第 3 步链接即可。你甚至可以把 <code>build_static/libSDL3.a</code> 拷贝到任何一个新项目的某个目录里，比如：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">MyGame/</span><br><span class="line">  ├─ src/</span><br><span class="line">  │   └─ main.cpp</span><br><span class="line">  ├─ include/          ← SDL3 的头文件</span><br><span class="line">  ├─ lib/</span><br><span class="line">  │   └─ libSDL3.a     ← 上次编好的静态库（复制过来）</span><br><span class="line">  └─ build/</span><br></pre></td></tr></table></figure>
-<p>然后编译命令就变成：</p>
-<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">g++ <span class="literal">-static</span> <span class="literal">-mwindows</span> <span class="literal">-std</span>=c++<span class="number">17</span> `</span><br><span class="line">    <span class="literal">-I</span> include `</span><br><span class="line">    src/main.cpp `</span><br><span class="line">    <span class="literal">-o</span> MyGame.exe `</span><br><span class="line">    <span class="literal">-L</span> lib `</span><br><span class="line">    <span class="literal">-lSDL3</span> `</span><br><span class="line">    <span class="literal">-lkernel32</span> <span class="literal">-luser32</span> <span class="literal">-lgdi32</span> <span class="literal">-lwinmm</span> <span class="literal">-limm32</span> `</span><br><span class="line">    <span class="literal">-lole32</span> <span class="literal">-loleaut32</span> <span class="literal">-lversion</span> <span class="literal">-luuid</span> <span class="literal">-ladvapi32</span> `</span><br><span class="line">    <span class="literal">-lsetupapi</span> <span class="literal">-lshell32</span> <span class="literal">-ldinput8</span> <span class="literal">-ldxgi</span> <span class="literal">-ld3d11</span></span><br></pre></td></tr></table></figure>
-<p><strong>和上次一模一样</strong>——因为 SDL3 静态库本身没变，链接命令就不用变。</p>
-<h3 id="什么时候需要重新编静态库？">什么时候需要重新编静态库？</h3>
-<p>只有以下几种情况需要重新走第 1、2 步：</p>
-<table>
-<thead>
-<tr>
-<th>情况</th>
-<th>怎么做</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>SDL3 出了新版本（比如 v3.5.0）</td>
-<td>下载新源码 → 重新 CMake 编译</td>
-</tr>
-<tr>
-<td>换了编译器（比如从 MinGW 换 MSVC）</td>
-<td>静态库和编译器/平台强相关，必须用对应工具链重新编</td>
-</tr>
-<tr>
-<td>想关掉某些功能模块（比如不需要音频）</td>
-<td>CMake 时加参数 <code>-DSDL_AUDIO=OFF</code>，重编</td>
-</tr>
-</tbody>
-</table>
-<p>其他时候，<strong>一次编译，终身享用</strong>。</p>
-<hr>
-<h2 id="二、静态链接-vs-动态链接：到底差在哪">二、静态链接 vs 动态链接：到底差在哪</h2>
-<h3 id="1-核心概念">1. 核心概念</h3>
-<p><strong>链接</strong>是编译的最后一步：编译器把你写的源码变成一堆机器码（<code>.o</code> 目标文件），然后<strong>链接器</strong>把这些分散的机器码&quot;粘起来&quot;变成一个完整的 <code>.exe</code>。粘的时候，链接器还要解决一个问题——<strong>&quot;你调用的那些函数，谁来提供？&quot;</strong></p>
-<p>这些&quot;被调用的函数&quot;分两种：</p>
-<table>
-<thead>
-<tr>
-<th>类型</th>
-<th>例子</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>你自己写的函数</td>
-<td><code>void DrawBall() &#123; ... &#125;</code></td>
-</tr>
-<tr>
-<td>库提供的函数</td>
-<td><code>SDL_Init()</code>、<code>printf()</code>、<code>MessageBoxW()</code></td>
-</tr>
-</tbody>
-</table>
-<p>静态链接和动态链接的分歧就在<strong>如何处理&quot;库提供的函数&quot;</strong>。</p>
-<hr>
-<h3 id="2-动态链接（你之前的做法）">2. 动态链接（你之前的做法）</h3>
-<p><strong>做法</strong>：链接时只在 exe 里留一个&quot;借条&quot;——&quot;我需要 SDL3.dll 里的 SDL_Init 这个函数&quot;。真正的函数代码<strong>不</strong>编进 exe。</p>
-<p><strong>运行时发生的事</strong>：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line">你双击 main.exe</span><br><span class="line">    │</span><br><span class="line">    ▼</span><br><span class="line">Windows 加载 main.exe 进内存</span><br><span class="line">    │</span><br><span class="line">    ▼</span><br><span class="line">发现借条上说&quot;需要 SDL3.dll&quot;</span><br><span class="line">    │</span><br><span class="line">    ▼</span><br><span class="line">Windows 去磁盘上找 SDL3.dll（exe 同目录、System32、PATH 里）</span><br><span class="line">    │</span><br><span class="line">    ▼</span><br><span class="line">找到 → 加载进内存 → 把 exe 里对 SDL_Init 的引用指向 DLL 里的真实地址</span><br><span class="line">没找到 → 弹窗报错 &quot;找不到 SDL3.dll&quot; → 程序启动失败</span><br></pre></td></tr></table></figure>
-<p><strong>优点</strong>：</p>
-<ul>
-<li>exe 体积小（你的 main.exe 可能才几十 KB）</li>
-<li>多个程序可以<strong>共享同一份 DLL</strong>——内存里只需要加载一份 SDL3.dll，节省内存</li>
-<li>更新库很方便：只要 DLL 向后兼容，直接替换 DLL 文件就能升级，不用重新编译程序</li>
-</ul>
-<p><strong>缺点</strong>：</p>
-<ul>
-<li><strong>发布时必须携带 DLL</strong>——你不能只给别人一个 exe</li>
-<li><strong>DLL 地狱（DLL Hell）</strong>——假设你的程序要 SDL3 v3.4.18，但另一程序装了 SDL3 v3.4.17 在 System32 里，Windows 优先用 System32 那个，你的程序可能崩</li>
-<li><strong>加载速度略慢</strong>——启动时要额外花时间加载 DLL</li>
-</ul>
-<p><strong>Windows 上常见的动态链接 DLL</strong>：</p>
-<table>
-<thead>
-<tr>
-<th>DLL</th>
-<th>提供者</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>SDL3.dll</td>
-<td>你自己要带上</td>
-</tr>
-<tr>
-<td>libgcc_s_seh-1.dll</td>
-<td>MinGW 运行时（如果没加 <code>-static</code>）</td>
-</tr>
-<tr>
-<td>libstdc++-6.dll</td>
-<td>MinGW C++ 运行时</td>
-</tr>
-<tr>
-<td>KERNEL32.dll</td>
-<td>Windows 系统自带 ✅</td>
-</tr>
-<tr>
-<td>USER32.dll</td>
-<td>Windows 系统自带 ✅</td>
-</tr>
-</tbody>
-</table>
-<hr>
-<h3 id="3-静态链接（这次做的事）">3. 静态链接（这次做的事）</h3>
-<p><strong>做法</strong>：链接时把库的<strong>全部机器码</strong>直接&quot;拷贝粘贴&quot;进 exe 里。链接器<strong>不留借条</strong>，exe 里包含了所有它需要的函数实现。</p>
-<p><strong>运行时发生的事</strong>：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">你双击 DEEPLAN.exe</span><br><span class="line">    │</span><br><span class="line">    ▼</span><br><span class="line">Windows 加载 DEEPLAN.exe 进内存</span><br><span class="line">    │</span><br><span class="line">    ▼</span><br><span class="line">发现：所有需要的函数都在 exe 里了 ✓</span><br><span class="line">    │</span><br><span class="line">    ▼</span><br><span class="line">直接开始运行，不需要加载任何第三方 DLL</span><br></pre></td></tr></table></figure>
-<p><strong>优点</strong>：</p>
-<ul>
-<li><strong>单文件就能跑</strong>——拷到任何 Windows 电脑上双击就行，零外部依赖</li>
-<li><strong>启动速度略快</strong>——没有运行时加载 DLL 的开销</li>
-<li><strong>版本锁定</strong>——不会出现&quot;别人的 DLL 版本不对导致我崩&quot;的问题</li>
-<li><strong>分发简单</strong>——发给别人就一个 exe，不用打包整个文件夹</li>
-</ul>
-<p><strong>缺点</strong>：</p>
-<ul>
-<li><strong>exe 体积大</strong>——你的 DEEPLAN.exe 有 23.5MB，而原来的 main.exe 可能才几百 KB。因为 SDL3 的整个实现（音频、视频、输入、渲染……）全都塞进去了</li>
-<li><strong>内存浪费</strong>——如果同时开多个 SDL3 程序，每个进程里都有一份 SDL3 代码，不像动态链接那样可以共享</li>
-<li><strong>更新麻烦</strong>——SDL3 出了新版本，你得重新编译再分发新的 exe（不能像动态那样只换个 DLL）</li>
-</ul>
-<hr>
-<h3 id="4-MinGW-下三种常见的链接场景">4. MinGW 下三种常见的链接场景</h3>
-<h4 id="场景-A：纯动态（你最初的配置）">场景 A：纯动态（你最初的配置）</h4>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">g++ main.cpp -o app.exe -lSDL3 -lws2_32</span><br></pre></td></tr></table></figure>
-<ul>
-<li>依赖 <code>SDL3.dll</code>、<code>libgcc_s_seh-1.dll</code>、<code>libstdc++-6.dll</code></li>
-<li>体积小</li>
-<li>需要打包一堆 DLL 一起发</li>
-</ul>
-<h4 id="场景-B：半静态（MinGW-运行时静态，SDL-动态）">场景 B：半静态（MinGW 运行时静态，SDL 动态）</h4>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">g++ -static-libgcc -static-libstdc++ main.cpp -o app.exe -lSDL3</span><br></pre></td></tr></table></figure>
-<ul>
-<li>只依赖 <code>SDL3.dll</code></li>
-<li>不用再打包 <code>libgcc</code>/<code>libstdc++</code> 那两个运行时 DLL</li>
-<li>很多人用这种方式</li>
-</ul>
-<h4 id="场景-C：全静态（本次的做法）">场景 C：全静态（本次的做法）</h4>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">g++ -static main.cpp -o app.exe -lSDL3（静态库版本） ...</span><br></pre></td></tr></table></figure>
-<ul>
-<li><code>-static</code> 等价于 <code>-static-libgcc -static-libstdc++</code>（更全，还包括其他 C 运行时组件）</li>
-<li>依赖 SDL3 本身也要是静态库（<code>.a</code>），不能是导入库（<code>.dll.a</code>）</li>
-<li>只依赖 Windows 系统自带 DLL</li>
-<li>一个 exe 搞定</li>
-</ul>
-<hr>
-<h3 id="5-关键文件类型一览（MinGW）">5. 关键文件类型一览（MinGW）</h3>
-<table>
-<thead>
-<tr>
-<th>扩展名</th>
-<th>含义</th>
-<th>用途</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>.dll.a</code></td>
-<td><strong>导入库（import library）</strong></td>
-<td>告诉链接器&quot;去哪个 DLL 里找符号&quot;，本身没有函数实现。<strong>用它 = 动态链接</strong></td>
-</tr>
-<tr>
-<td><code>.a</code></td>
-<td><strong>静态库（archive）</strong></td>
-<td>真正包含函数实现。<strong>用它 = 静态链接</strong></td>
-</tr>
-<tr>
-<td><code>.dll</code></td>
-<td><strong>动态链接库</strong></td>
-<td>运行时加载的共享代码</td>
-</tr>
-</tbody>
-</table>
-<blockquote>
-<p>⚠️ <strong>最容易搞混的一点</strong>：MinGW 下用 <code>-lSDL3</code> 时，链接器会按以下顺序找：</p>
+        <p>上一篇把地图画出来了，但角色现在能直接穿过树、石头和一切装饰物。这一篇先给瓦片加碰撞（给 <code>TileSet</code> 添加物理层、切到 <code>Paint</code> 选好属性编辑器、逐个塑造图块的碰撞箱），再用 Y 轴排序让树能挡住角色。</p>
+<h2 id="第一步：为-TileMap-添加物理层">第一步：为 TileMap 添加物理层</h2>
+<p>物理层建在 <strong><code>TileSet</code> 资源</strong>里，不是建在 <code>TileMap</code> 节点的 <code>Layers</code> 里，这是最容易走错的一步。</p>
 <ol>
-<li>先找 <code>libSDL3.a</code>（静态库）</li>
-<li>再找 <code>libSDL3.dll.a</code>（导入库）</li>
+<li>选中 <code>TileMap</code> 节点，在 Inspector 里点开 <code>Tile Set</code> 属性，展开这个资源。</li>
+<li>找到 <strong><code>Physics Layers</code></strong> 分组，点 <strong>Add Element</strong>。</li>
 </ol>
-<p>所以如果你目录里<strong>同时放了</strong> <code>.a</code> 和 <code>.dll.a</code>，链接器会优先选 <code>.a</code>（静态）。想强制动态，就得把 <code>.a</code> 移走或改名。</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot04-step1-add-physics-layer.png" alt="在 TileSet 的 Inspector 里给 Physics Layers 添加一项"></p>
+<p>添加后不会立刻看到任何变化，但它是后面所有操作的前提：没有这一项，图块属性里根本不会出现画碰撞的地方，很多人卡在&quot;找不到碰撞选项&quot;就是漏了这一步。</p>
+<p>同时这一项也决定了碰撞体落在哪个 <strong>2D 物理层</strong>：展开它可以看到 <code>Collision Layer</code>，默认 <code>Layer 1</code>。角色的 <code>CharacterBody2D</code> 碰撞掩码默认也是 <code>Layer 1</code>，所以保持默认就能互相检测到。以后要给敌人、子弹单独分组，再回来改这里和节点的掩码。</p>
+<h2 id="第二步：切到-TileSet-页签，选图块集、画笔、属性">第二步：切到 TileSet 页签，选图块集、画笔、属性</h2>
+<p>物理层加好后，底部切到 <strong>TileSet</strong> 页签，按顺序做三件事：</p>
+<ol>
+<li><strong>先选图块集</strong>：左侧 <code>Tile Sources</code> 里选中要改的素材，比如 <code>objects.png</code>。</li>
+<li><strong>再选画笔</strong>：工具栏切到 <strong><code>Paint</code></strong>（不是 <code>Setup</code>，也不是 <code>Select</code>）。</li>
+<li><strong>最后加属性</strong>：左侧 <code>Paint Properties</code> 里点 <strong><code>Select a property editor</code></strong> 下拉，依次选 <strong><code>Physics</code></strong> → <strong><code>Physics Layer 0</code></strong>。</li>
+</ol>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot04-step2-pick-source-paint.png" alt="在 TileSet 面板选图块集、切到 Paint、添加物理层属性"></p>
+<p>下拉里同级的还有 <code>Rendering</code>、<code>Terrain</code>、<code>Navigation</code>、<code>Custom Data</code>，物理层只是其中一项。<code>Physics Layer 0</code> 对应第一步里 Add Element 加出来的第一项。</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot04-step3-choose-property.png" alt="在 Paint Properties 下拉里选中刚添加的 Physics Layer 0"></p>
+<p>选完之后，左侧就变成碰撞形状的编辑区：上面是放大的图块预览，下面是物理属性（<code>linear_velocity</code>、<code>angular_velocity</code>、<code>polygon 0</code> 等）。前两项是给会动的图块（比如移动平台）用的，静态地图不用管。</p>
+<h2 id="第三步：选中瓦片，塑造碰撞箱">第三步：选中瓦片，塑造碰撞箱</h2>
+<p>在右侧 <code>Base Tiles</code> 网格里点一下要挡人的图块（截图里是那棵树），左侧编辑区会切到它。编辑区里有一个带四个白色控制点的矩形，用鼠标拖动这四个点，把矩形缩到真正该挡人的范围：树干和底部那一段，树冠留给角色叠上来。</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot04-step4-draw-collision.png" alt="拖动控制点把碰撞矩形缩到树干范围"></p>
+<p>改完一块再看下一块。<strong>只给实心的图块加碰撞</strong>：树、石头、墙、围栏。草地、路面、装饰这些小图块不要加，否则角色会被地面卡住。</p>
+<blockquote>
+<p><strong>只框住该挡的部分</strong>：碰撞箱画得越大，角色离树越远就被挡住，在俯视角游戏里会显得很硬。一般贴着树干和树根画，树冠完全放开，角色能走进树冠下面，视觉上也更自然。</p>
 </blockquote>
-<hr>
-<h3 id="6-一句话总结什么时候用哪种">6. 一句话总结什么时候用哪种</h3>
+<p>大图块（比如 2×2 的树）的碰撞是在<strong>图块自己的坐标系</strong>里画的，图块占多大，坐标范围就有多大，不用管它在地图上的位置。</p>
+<h2 id="第四步：Y-轴排序，让树能挡住角色">第四步：Y 轴排序，让树能挡住角色</h2>
+<p>碰撞管的是&quot;能不能过去&quot;，Y 轴排序管的是&quot;谁盖住谁&quot;。不打开它，角色永远画在树的上面，从树根前走过也不会被树挡住。</p>
+<p>先开节点级的开关：</p>
+<ol>
+<li>选中参与排序的节点，Inspector 顶部 <strong><code>CanvasItem</code> → <code>Ordering</code></strong>，勾上 <strong><code>Y Sort Enabled</code></strong>（截图里默认是 Off）。</li>
+<li>这一层管的是&quot;节点与节点之间&quot;的排序：树和角色要挂在同一个也开了 <code>Y Sort Enabled</code> 的父节点下（比如 <code>world</code>），否则图块只在自己内部排序，根本不会和角色比大小。</li>
+<li><code>TileMap</code> 的每个图层在 <code>Layers</code> 里还有独立的 <code>Y Sort Enabled</code>（上一篇提过），要挡住角色的那一层保持开启。</li>
+</ol>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot04-step5-y-sort-enabled.png" alt="在 CanvasItem → Ordering 里打开 Y Sort Enabled"></p>
+<p>再给单个图块定&quot;排序中心&quot;：</p>
+<ol>
+<li>底部切到 <strong>TileSet</strong> 页签，工具选 <code>Paint</code>。</li>
+<li><code>Paint Properties</code> 下拉里选 <strong><code>Rendering</code></strong>。</li>
+<li>展开 <strong><code>Y Sort Origin</code></strong>，把中心点拖到树根、图块底部那一行。</li>
+</ol>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot04-step6-y-sort-origin.png" alt="在 Paint Properties → Rendering 里设置 Y Sort Origin"></p>
+<p><code>Y Sort Origin</code> 是<strong>像素偏移</strong>，决定这块图块拿纵坐标上的哪一点去和角色比大小。截图里那棵树把中心放在树干底部：</p>
+<ul>
+<li>玩家站在中心<strong>上方</strong>（Y 更小）时，图块画在玩家前面，树把人挡住；</li>
+<li>玩家走到中心<strong>下方</strong>时，玩家画在上层，盖住树的下半截。</li>
+</ul>
+<blockquote>
+<p>排序中心别随手丢在图块正中。像素角色的原点在脚底，中心太靠上会让人离树老远就被挡住，太靠下则几乎永远不会被树盖住。贴着树干和树根那一行最稳。</p>
+</blockquote>
+<h2 id="验证：让角色去撞一下，再绕到树后">验证：让角色去撞一下，再绕到树后</h2>
+<ol>
+<li>顶部菜单 <strong>调试 → 可见碰撞形状</strong>，运行后地图上会显示碰撞多边形，画没画上、位置对不对一眼就能看出来。</li>
+<li>按 <code>F5</code> 运行，走向树和石头，角色应该被挡住；贴着墙走能滑过去，这是 <code>move_and_slide()</code> 自带的滑动处理。</li>
+<li>再从树的上方和下方各走一遍，看角色和树的先后顺序有没有跟着换。</li>
+</ol>
+<p>角色能挡住的前提是它自己也有碰撞形状。<code>Godot01</code> 里加的 <code>CollisionShape2D</code> 在这里要顺手确认一下：<code>Shape</code> 不是 <code>&lt;empty&gt;</code>，并且位置对齐<strong>脚底</strong>而不是整张立绘，否则会感觉&quot;人还离着树老远就被挡住&quot;。</p>
+<h2 id="碰撞或遮挡不对，按这个顺序排查">碰撞或遮挡不对，按这个顺序排查</h2>
 <table>
 <thead>
 <tr>
-<th>场景</th>
-<th>推荐</th>
+<th>现象</th>
+<th>最可能的原因</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>自己写的小工具、测试程序</td>
-<td>✅ 静态（一个 exe 扔 U 盘就能跑）</td>
+<td>图块属性里完全没有 <code>Physics</code> 项</td>
+<td><code>TileSet</code> 的 <code>Physics Layers</code> 没加元素</td>
 </tr>
 <tr>
-<td>游戏发行、大应用</td>
-<td>✅ 动态（节省空间，方便模块化）</td>
+<td>有碰撞矩形，但角色照穿</td>
+<td><code>TileMap</code> 的 <code>Layers</code> 里这一层没勾 <code>Collision Enabled</code></td>
 </tr>
 <tr>
-<td>需要让用户可以独立升级某个组件</td>
-<td>✅ 动态</td>
+<td>只有部分图块挡人</td>
+<td>只给选中的图块画了碰撞，同类的其他图块没画</td>
 </tr>
 <tr>
-<td>嵌入式/离线环境</td>
-<td>✅ 静态</td>
+<td>角色被地面卡住、走不动</td>
+<td>地面、草地这些图块也加了碰撞</td>
+</tr>
+<tr>
+<td>角色离障碍物老远就被挡住</td>
+<td>碰撞矩形画得比图块大，或者角色的 <code>CollisionShape2D</code> 偏移了</td>
+</tr>
+<tr>
+<td>撞上去抖动、被弹开</td>
+<td>相邻图块的碰撞矩形互相重叠</td>
+</tr>
+<tr>
+<td>角色永远盖在树上面</td>
+<td>节点没开 <code>Y Sort Enabled</code>，或角色和 tilemap 不在同一个开了排序的父节点下</td>
+</tr>
+<tr>
+<td>角色永远被树盖住</td>
+<td>图块的 <code>Y Sort Origin</code> 设得太靠上，排序点高过了角色脚底</td>
+</tr>
+<tr>
+<td>只在图块之间排序，角色不参与</td>
+<td><code>TileMap</code> 图层的 <code>Y Sort Enabled</code> 和父节点的开关只开了一个</td>
 </tr>
 </tbody>
 </table>
+<h2 id="三个-层-别搞混">三个&quot;层&quot;别搞混</h2>
+<table>
+<thead>
+<tr>
+<th>名字</th>
+<th>在哪</th>
+<th>管什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Physics Layers</code>（TileSet）</td>
+<td><code>TileSet</code> 资源 Inspector</td>
+<td>允许图块有碰撞，决定碰撞体归哪个 2D 物理层</td>
+</tr>
+<tr>
+<td><code>Collision Enabled</code>（图层的）</td>
+<td><code>TileMap</code> 的 <code>Layers</code> / <code>TileMapLayer</code> 节点</td>
+<td>这一层画的图块要不要真的生成碰撞体</td>
+</tr>
+<tr>
+<td><code>Collision Layer</code> / <code>Mask</code>（节点的）</td>
+<td>各节点自己的 <code>Collision</code> 分组</td>
+<td>谁和谁互相检测</td>
+</tr>
+</tbody>
+</table>
+<p>前两个管&quot;图块有没有碰撞&quot;，第三个管&quot;碰撞和谁发生关系&quot;。改完没反应，九成是前两个之一漏了。</p>
+<h2 id="如果用的是-TileMapLayer">如果用的是 TileMapLayer</h2>
+<p><code>TileMapLayer</code> 流程完全一样：物理层还是建在 <code>TileSet</code> 资源里，碰撞箱还是用 <code>Paint</code> 加 <code>Physics Layer 0</code> 来画，<code>Y Sort Origin</code> 也还是在 <code>Paint Properties → Rendering</code> 里拖。区别只在开关位置——原来 <code>TileMap</code> 里 <code>Layers</code> 数组的 <code>Collision Enabled</code> 和 <code>Y Sort Enabled</code>，现在变成 <code>TileMapLayer</code> 节点自己 Inspector 上的同名属性。</p>
+<hr>
+<p>上一篇：<a href="/2026/10/26/Godot03-%E5%88%B6%E4%BD%9C%E7%93%A6%E7%89%87%E5%9C%B0%E5%9B%BE/">Godot03：制作瓦片地图（TileMap 与 TileSet）</a></p>
 
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/17/%E5%BF%AB%E9%80%9F%E5%9C%B0%E9%9D%99%E6%80%81%E7%BC%96%E8%AF%91/" data-id="cmy9r1gd90028tgma3j6h308x" data-title="快速地静态编译" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/27/Godot04-%E7%BB%99%E7%93%A6%E7%89%87%E5%8A%A0%E7%A2%B0%E6%92%9E/" data-id="cmyb4y3gj000nn8ma2czy9o9t" data-title="Godot04:瓦片碰撞与 Y 轴排序（TileSet 物理层）" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" rel="tag">C++学习笔记</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E5%BF%AB%E9%80%9F/" rel="tag">快速</a></li></ul>
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Godot/" rel="tag">Godot</a></li></ul>
 
     </footer>
   </div>
@@ -350,10 +263,10 @@
 
 
   
-    <article id="post-栈与队列-栈有什么用处-括号合法" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+    <article id="post-Godot03-制作瓦片地图" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
-    <a href="/2026/10/15/%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97-%E6%A0%88%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8%E5%A4%84-%E6%8B%AC%E5%8F%B7%E5%90%88%E6%B3%95/" class="article-date">
-  <time class="dt-published" datetime="2026-10-15T07:29:19.000Z" itemprop="datePublished">2026-10-15</time>
+    <a href="/2026/10/26/Godot03-%E5%88%B6%E4%BD%9C%E7%93%A6%E7%89%87%E5%9C%B0%E5%9B%BE/" class="article-date">
+  <time class="dt-published" datetime="2026-10-26T12:15:00.000Z" itemprop="datePublished">2026-10-26</time>
 </a>
     
   </div>
@@ -364,7 +277,7 @@
         
   
     <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/15/%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97-%E6%A0%88%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8%E5%A4%84-%E6%8B%AC%E5%8F%B7%E5%90%88%E6%B3%95/">栈与队列:栈有什么用处:括号合法</a>
+      <a class="p-name article-title" href="/2026/10/26/Godot03-%E5%88%B6%E4%BD%9C%E7%93%A6%E7%89%87%E5%9C%B0%E5%9B%BE/">Godot03:制作瓦片地图（TileMap 与 TileSet）</a>
     </h1>
   
 
@@ -372,331 +285,1050 @@
     
     <div class="e-content article-entry" itemprop="articleBody">
       
-        <h2 id="💡解答">💡解答</h2>
-<h1><a target="_blank" rel="noopener" href="http://xn--uvz335a.md">笔记.md</a></h1>
-<h2 id="题目：有效的括号">题目：有效的括号</h2>
+        <p>前两篇已经让角色能站在场景里跑动，但脚下还是空的。这一篇给 <code>world</code> 节点铺上瓦片地图：先建 <code>TileSet</code> 资源，把素材图注册成图块，再手动划出真正要用的图块。</p>
 <blockquote>
-<p>给定一个只包括 <code>'('</code>，<code>')'</code>，<code>'&#123;'</code>，<code>'&#125;'</code>，<code>'['</code>，<code>']'</code> 的字符串 <code>s</code> ，判断字符串是否有效。<br>
-有效字符串需满足：</p>
+<p><strong>关于 TileMap 的弃用</strong>：Godot 4.3 起 <code>TileMap</code> 节点被标记为 Deprecated，官方推荐改用 <code>TileMapLayer</code>（一个图层一个节点）。本文按课程仍用 <code>TileMap</code>，因为 <code>TileSet</code>、图块、碰撞这些核心概念完全一致；文末附两种写法的对照表，以后新项目可以直接换。</p>
 </blockquote>
+<h2 id="第一步：给-world-添加-TileMap-节点">第一步：给 world 添加 TileMap 节点</h2>
+<p>和上一篇给角色加 <code>AnimatedSprite2D</code> 的方法一样，先选中场景里的 <code>world</code> 节点，让它成为父节点。</p>
 <ol>
-<li>左括号必须用相同类型的右括号闭合。</li>
-<li>左括号必须以正确的顺序闭合。</li>
-<li>每个右括号都有一个对应的相同类型的左括号。</li>
+<li>点击场景面板左上角的 <code>+</code> 添加节点。</li>
+<li>在搜索框输入 <code>tile</code>。</li>
+<li>选中 <code>TileMap</code>，点击 <strong>Create</strong>。</li>
 </ol>
-<p>示例：</p>
+<p><img src="/images/godot03/step1-add-tilemap.png" alt="在 world 节点下创建 TileMap"></p>
+<p>注意搜索结果的预览里有一条红色提示：<code>TileMap</code> 已经 Deprecated。它仍然可以用，只是不再增加新功能，所以按课程继续往下走没问题。</p>
+<h2 id="第二步：新建-TileSet-资源">第二步：新建 TileSet 资源</h2>
+<p>选中刚创建的 <code>TileMap</code>，在右侧 Inspector 里找到 <code>Tile Set</code> 属性，此时是 <code>&lt;empty&gt;</code>。</p>
+<ol>
+<li>点击 <code>&lt;empty&gt;</code> 右侧的下拉按钮。</li>
+<li>在 <code>New</code> 分组里选择 <strong>TileSet</strong>。</li>
+</ol>
+<p><img src="/images/godot03/step2-new-tileset.png" alt="Inspector 中为 TileMap 新建 TileSet"></p>
+<p>下拉里另外两项是 <code>Quick Load...</code> 和 <code>Load...</code>，用来复用已经存成 <code>.tres</code> 的瓦片集。同一个项目里做多张地图时，直接 Load 同一份 TileSet，图块和碰撞就不用重做一遍。</p>
+<p><code>TileSet</code> 是一个<strong>资源</strong>，不是节点。它保存&quot;有哪些图块、每个图块怎么切、带什么碰撞和地形&quot;；<code>TileMap</code> 节点只负责&quot;用这套 TileSet 在场景里画&quot;。两者分开，才能做到一张图块表被多张地图共用。</p>
+<p>建好后顺手看一眼 Inspector 里 <code>TileSet</code> 的 <code>Tile Size</code>（默认 16×16）。素材的单格不是 16×16 时必须先改成实际尺寸，否则画布上的网格和图案对不上，整张地图都会错位。想让别的场景也复用这张图块表，可以用资源下拉里的 <strong>Save As...</strong> 把它存成 <code>.tres</code>，之后再用 <code>Load...</code> 加载。</p>
+<h2 id="第三步：把瓦片素材拖进-Tile-Sources">第三步：把瓦片素材拖进 Tile Sources</h2>
+<p>新建好 TileSet 后，底部面板多出一个 <strong>TileSet</strong> 页签（和 <code>TileMap</code> 页签并排，别点错）。</p>
+<ol>
+<li>切到底部 <strong>TileSet</strong> 面板。</li>
+<li>左侧选中 <strong>Tile Sources</strong>。</li>
+<li>从 FileSystem（资源管理器）里把需要用的 png 直接拖进来。</li>
+</ol>
+<p><img src="/images/godot03/step3-drag-tiles.png" alt="把 plains、grass、objects 三张素材拖入 Tile Sources"></p>
+<p>每拖入一张 png，就会多一个 <strong>Atlas 图源</strong>，Godot 自动给它分配一个 <code>ID</code>（截图里分别是 0、1、2）。图源左侧的缩略图就是这个 png 的预览。</p>
+<h2 id="第四步：用橡皮擦清掉默认切分">第四步：用橡皮擦清掉默认切分</h2>
+<p>拖进来之后，Godot 会按 <code>Texture Region</code>（截图里是 16×16）把整张图<strong>自动切成格子</strong>，并把所有格子都登记成图块。问题是：</p>
 <ul>
-<li>输入：<code>s = &quot;()&quot;</code> → 输出：<code>true</code></li>
-<li>输入：<code>s = &quot;()[]&#123;&#125;&quot;</code> → 输出：<code>true</code></li>
-<li>输入：<code>s = &quot;(]&quot;</code> → 输出：<code>false</code></li>
-<li>输入：<code>s = &quot;([])&quot;</code> → 输出：<code>true</code></li>
+<li>素材图里通常有一大片空白、装饰线、水印，这些也会被切成图块；</li>
+<li>真正要用的图块可能不是 16×16，比如一棵树是 2×2 格。</li>
 </ul>
-<hr>
-<h2 id="第一次错误代码">第一次错误代码</h2>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">isValid</span><span class="params">(string s)</span> </span>&#123;</span><br><span class="line">        stack&lt;<span class="type">char</span>&gt; input;</span><br><span class="line">        <span class="keyword">for</span>(<span class="type">char</span> a : s)&#123;</span><br><span class="line">            input.<span class="built_in">push</span>(a);</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">for</span>(<span class="type">char</span> b : s)&#123;</span><br><span class="line">            <span class="keyword">if</span>(b != input.<span class="built_in">top</span>())&#123;</span><br><span class="line">                <span class="keyword">return</span> <span class="literal">false</span>;</span><br><span class="line">            &#125;</span><br><span class="line">            input.<span class="built_in">pop</span>();</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">return</span> <span class="literal">true</span>;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
-<h3 id="❌-错误分析">❌ 错误分析</h3>
-<p><strong>理解错题目逻辑</strong>：这段代码实现的是<strong>判断回文字符串</strong>，不是括号匹配。<br>
-逻辑：把所有字符一次性压栈，再从头遍历原字符串，和栈顶对比。<br>
-例如 <code>&quot;()&quot;</code>：栈内是 <code>'('</code> <code>')'</code>，第一轮比较 <code>b='('</code> 和栈顶 <code>')'</code>，直接返回 false，但 <code>&quot;()&quot;</code> 应该是 true。</p>
-<hr>
-<h2 id="第二次错误代码">第二次错误代码</h2>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">isValid</span><span class="params">(string s)</span> </span>&#123;</span><br><span class="line">        stack&lt;<span class="type">char</span>&gt; input;</span><br><span class="line">        <span class="keyword">for</span>(<span class="type">char</span> a : s)&#123;</span><br><span class="line">            <span class="keyword">if</span>(a==<span class="string">&#x27;[&#x27;</span>||a==<span class="string">&#x27;&#123;&#x27;</span>||a==<span class="string">&#x27;(&#x27;</span>)&#123;</span><br><span class="line">                input.<span class="built_in">push</span>(a);</span><br><span class="line">            &#125;</span><br><span class="line">            <span class="keyword">if</span>(a==<span class="string">&#x27;]&#x27;</span>)&#123;</span><br><span class="line">                <span class="keyword">if</span>(input.<span class="built_in">top</span>()!=<span class="string">&#x27;[&#x27;</span>)&#123;</span><br><span class="line">                    <span class="keyword">return</span> <span class="literal">false</span>;</span><br><span class="line">                &#125;</span><br><span class="line">            &#125;</span><br><span class="line">            <span class="keyword">if</span>(a==<span class="string">&#x27;)&#x27;</span>)&#123;</span><br><span class="line">                <span class="keyword">if</span>(input.<span class="built_in">top</span>()!=<span class="string">&#x27;(&#x27;</span>)&#123;</span><br><span class="line">                    <span class="keyword">return</span> <span class="literal">false</span>;</span><br><span class="line">                &#125;</span><br><span class="line">            &#125;</span><br><span class="line">            <span class="keyword">if</span>(a==<span class="string">&#x27;&#125;&#x27;</span>)&#123;</span><br><span class="line">                <span class="keyword">if</span>(input.<span class="built_in">top</span>()!=<span class="string">&#x27;&#123;&#x27;</span>)&#123;</span><br><span class="line">                    <span class="keyword">return</span> <span class="literal">false</span>;</span><br><span class="line">                &#125;</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">return</span> <span class="literal">true</span>;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
-<h3 id="❌-3个致命问题">❌ 3个致命问题</h3>
+<p>所以先把自动切分全部清掉，改成自己划。</p>
 <ol>
-<li>
-<p><strong>匹配成功没有 pop()</strong><br>
-匹配成功后没有弹出栈顶，栈里的左括号会一直保留，后续比对错乱。<br>
-比如 <code>&quot;()&quot;</code>，读到 <code>)</code> 判断匹配成功，但不弹出，栈内一直留有 <code>(</code>。</p>
-</li>
-<li>
-<p><strong>访问 top() 前没有判断栈是否为空</strong><br>
-如果第一个字符就是右括号，栈是空栈，调用 <code>input.top()</code> 会直接程序崩溃（未定义行为）。<br>
-例：输入 <code>s=&quot;)&quot;</code> 会报错。</p>
-</li>
-<li>
-<p><strong>循环结束没有检查栈是否为空</strong><br>
-如果输入 <code>&quot;(&quot;</code>，左括号入栈，循环结束栈不为空（存在没有匹配的左括号），应该返回false，但是代码直接return true。</p>
-</li>
+<li>在 TileSet 面板的工具栏里选中<strong>橡皮擦</strong>（<code>Setup</code>、<code>Select</code>、<code>Paint</code> 右边那个橡皮图标）。</li>
+<li>在右侧网格上按住左键划过去，把默认的图块全部擦掉。</li>
 </ol>
-<hr>
-<h2 id="✅-正确C-代码">✅ 正确C++代码</h2>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;stack&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;string&gt;</span></span></span><br><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">isValid</span><span class="params">(string s)</span> </span>&#123;</span><br><span class="line">        stack&lt;<span class="type">char</span>&gt; input;</span><br><span class="line">        <span class="keyword">for</span>(<span class="type">char</span> a : s)&#123;</span><br><span class="line">            <span class="comment">// 左括号，入栈</span></span><br><span class="line">            <span class="keyword">if</span>(a==<span class="string">&#x27;[&#x27;</span>||a==<span class="string">&#x27;&#123;&#x27;</span>||a==<span class="string">&#x27;(&#x27;</span>)&#123;</span><br><span class="line">                input.<span class="built_in">push</span>(a);</span><br><span class="line">            &#125;</span><br><span class="line">            <span class="keyword">else</span> <span class="keyword">if</span>(a==<span class="string">&#x27;]&#x27;</span>)&#123;</span><br><span class="line">                <span class="comment">// 右括号：栈空 或者 栈顶不匹配，返回false</span></span><br><span class="line">                <span class="keyword">if</span>(input.<span class="built_in">empty</span>() || input.<span class="built_in">top</span>()!=<span class="string">&#x27;[&#x27;</span>)&#123;</span><br><span class="line">                    <span class="keyword">return</span> <span class="literal">false</span>;</span><br><span class="line">                &#125;</span><br><span class="line">                input.<span class="built_in">pop</span>(); <span class="comment">// 匹配成功，弹出栈顶</span></span><br><span class="line">            &#125;</span><br><span class="line">            <span class="keyword">else</span> <span class="keyword">if</span>(a==<span class="string">&#x27;)&#x27;</span>)&#123;</span><br><span class="line">                <span class="keyword">if</span>(input.<span class="built_in">empty</span>() || input.<span class="built_in">top</span>()!=<span class="string">&#x27;(&#x27;</span>)&#123;</span><br><span class="line">                    <span class="keyword">return</span> <span class="literal">false</span>;</span><br><span class="line">                &#125;</span><br><span class="line">                input.<span class="built_in">pop</span>();</span><br><span class="line">            &#125;</span><br><span class="line">            <span class="keyword">else</span> <span class="keyword">if</span>(a==<span class="string">&#x27;&#125;&#x27;</span>)&#123;</span><br><span class="line">                <span class="keyword">if</span>(input.<span class="built_in">empty</span>() || input.<span class="built_in">top</span>()!=<span class="string">&#x27;&#123;&#x27;</span>)&#123;</span><br><span class="line">                    <span class="keyword">return</span> <span class="literal">false</span>;</span><br><span class="line">                &#125;</span><br><span class="line">                input.<span class="built_in">pop</span>();</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="comment">// 遍历结束，栈必须为空，代表所有左括号都匹配完毕</span></span><br><span class="line">        <span class="keyword">return</span> input.<span class="built_in">empty</span>();</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
-<h2 id="💡-核心思路">💡 核心思路</h2>
-<p>栈：<strong>后进先出</strong>，刚好满足括号就近匹配规则</p>
-<ol>
-<li>遇到<strong>左括号</strong>：压入栈</li>
-<li>遇到<strong>右括号</strong>
+<p><img src="/images/godot03/step4-erase-default.png" alt="用橡皮擦去掉默认切分的图块"></p>
+<p>擦完之后网格还在，只是格子不再是&quot;图块&quot;。这一步的意义是：<strong>图块不是切开就有的，而是由你主动登记出来的</strong>，登记时才决定它占多大、带什么属性。</p>
+<h2 id="第五步：手动划出需要的图块">第五步：手动划出需要的图块</h2>
+<p>还是 <code>Setup</code> 模式，在右侧的图片网格上按需要创建图块：</p>
 <ul>
-<li>栈为空：没有左括号和它匹配 → false</li>
-<li>栈顶不是对应的左括号 → false</li>
-<li>匹配成功：弹出栈顶元素</li>
+<li><strong>单击</strong>一个格子 → 创建一个 1×1 的小图块；</li>
+<li><strong>按住 Ctrl 连续点击</strong> → 一次登记多个小图块；</li>
+<li><strong>按住 Shift 拖拽框选</strong> → 把框住的若干格合并成<strong>一个大图块</strong>，比如 2×2 的树、3×2 的石头。</li>
 </ul>
-</li>
-<li>遍历完字符串，<strong>栈必须是空</strong>。如果栈里面还有元素，说明存在多余左括号，返回false</li>
-</ol>
-<h2 id="⚠️-做题必记坑点">⚠️ 做题必记坑点</h2>
-<ol>
-<li>空栈不能调用 <code>.top()</code>，必须先 <code>empty()</code> 判断</li>
-<li>右括号匹配成功一定要 <code>.pop()</code></li>
-<li>最后一定要 return <code>栈.empty()</code></li>
-<li>不要一次性把所有字符全部压栈再比对（回文思路是错的）</li>
-</ol>
-<hr>
-<p>要不要我帮你再加一个<strong>手动模拟栈</strong>的例子（比如 <code>s=&quot;([])&quot;</code>）放到笔记里？</p>
-
-      
-    </div>
-    <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/15/%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97-%E6%A0%88%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8%E5%A4%84-%E6%8B%AC%E5%8F%B7%E5%90%88%E6%B3%95/" data-id="cmy9r1gda002dtgmahreb9h84" data-title="栈与队列:栈有什么用处:括号合法" class="article-share-link"><span class="fa fa-share">分享</span></a>
-      
-      
-      
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" rel="tag">栈和队列</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" rel="tag">算法感悟</a></li></ul>
-
-    </footer>
-  </div>
-  
-</article>
-
-
-
-  
-    <article id="post-SDL学习笔记02" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
-  <div class="article-meta">
-    <a href="/2026/10/13/SDL%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B002/" class="article-date">
-  <time class="dt-published" datetime="2026-10-13T10:39:03.000Z" itemprop="datePublished">2026-10-13</time>
-</a>
-    
-  </div>
-  <div class="article-inner">
-    
-    
-      <header class="article-header">
-        
-  
-    <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/13/SDL%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B002/">SDL学习笔记02</a>
-    </h1>
-  
-
-      </header>
-    
-    <div class="e-content article-entry" itemprop="articleBody">
-      
-        
-      
-    </div>
-    <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/13/SDL%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B002/" data-id="cmy9r1gct0019tgmaelie71or" data-title="SDL学习笔记02" class="article-share-link"><span class="fa fa-share">分享</span></a>
-      
-      
-      
-    </footer>
-  </div>
-  
-</article>
-
-
-
-  
-    <article id="post-SDL学习笔记01" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
-  <div class="article-meta">
-    <a href="/2026/10/12/SDL%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B001/" class="article-date">
-  <time class="dt-published" datetime="2026-10-11T16:50:17.000Z" itemprop="datePublished">2026-10-12</time>
-</a>
-    
-  </div>
-  <div class="article-inner">
-    
-    
-      <header class="article-header">
-        
-  
-    <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/12/SDL%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B001/">SDL学习笔记01</a>
-    </h1>
-  
-
-      </header>
-    
-    <div class="e-content article-entry" itemprop="articleBody">
-      
-        <figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">/* 这是一个简单的 SDL3 程序,用来学习和测试 </span></span><br><span class="line"><span class="comment">,主要功能是一个会动的黄色矩形</span></span><br><span class="line"><span class="comment">实现WASD移动空格跳跃*/</span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;SDL3/SDL.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">(<span class="type">int</span> argc, <span class="type">char</span>* argv[])</span> </span></span><br><span class="line"><span class="function"></span>&#123;</span><br><span class="line"></span><br><span class="line">    <span class="comment">//常量(窗口大小,方块大小,移动速度)</span></span><br><span class="line">    <span class="type">const</span> <span class="type">int</span>   WINDOW_W  = <span class="number">800</span>;      <span class="comment">// the window&#x27;s width in pixels</span></span><br><span class="line">    <span class="type">const</span> <span class="type">int</span>   WINDOW_H  = <span class="number">600</span>;      <span class="comment">// the window&#x27;s height in pixels</span></span><br><span class="line">    <span class="type">const</span> <span class="type">float</span> SQUARE_SZ = <span class="number">80.0f</span>;    <span class="comment">// the length of each side of the square</span></span><br><span class="line">    <span class="type">const</span> <span class="type">float</span> SPEED     = <span class="number">300.0f</span>;   <span class="comment">// the square&#x27;s speed, in pixels per second</span></span><br><span class="line"></span><br><span class="line">    <span class="comment">//初始化SDL (注意: SDL3 返回 bool, true=成功, false=失败)</span></span><br><span class="line">    <span class="keyword">if</span> (!<span class="built_in">SDL_Init</span>(SDL_INIT_VIDEO)) </span><br><span class="line">    &#123;</span><br><span class="line">        <span class="built_in">SDL_Log</span>(<span class="string">&quot;SDL_Init Error: %s&quot;</span>, <span class="built_in">SDL_GetError</span>());</span><br><span class="line">        <span class="keyword">return</span> <span class="number">1</span>;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">//创建窗口</span></span><br><span class="line">    SDL_Window* window = <span class="built_in">SDL_CreateWindow</span>(</span><br><span class="line">        <span class="string">&quot;SDL3 Moving Square&quot;</span>, <span class="comment">// window title</span></span><br><span class="line">        WINDOW_W, WINDOW_H, <span class="comment">// window size</span></span><br><span class="line">        <span class="number">0</span><span class="comment">//窗口不能被修改大小</span></span><br><span class="line">    );</span><br><span class="line">    <span class="keyword">if</span>(!window) </span><br><span class="line">    &#123;</span><br><span class="line">        <span class="built_in">SDL_Log</span>(<span class="string">&quot;SDL_CreateWindow Error: %s&quot;</span>, <span class="built_in">SDL_GetError</span>());</span><br><span class="line">        <span class="built_in">SDL_Quit</span>();</span><br><span class="line">        <span class="keyword">return</span> <span class="number">1</span>;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">//创建渲染器</span></span><br><span class="line">    SDL_Renderer* renderer = <span class="built_in">SDL_CreateRenderer</span>(window, <span class="literal">nullptr</span>);</span><br><span class="line">    <span class="keyword">if</span>(!renderer) </span><br><span class="line">    &#123;</span><br><span class="line">        <span class="built_in">SDL_Log</span>(<span class="string">&quot;SDL_CreateRenderer Error: %s&quot;</span>, <span class="built_in">SDL_GetError</span>());</span><br><span class="line">        <span class="built_in">SDL_DestroyWindow</span>(window);</span><br><span class="line">        <span class="built_in">SDL_Quit</span>();</span><br><span class="line">        <span class="keyword">return</span> <span class="number">1</span>;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">//启用垂直同步</span></span><br><span class="line">    <span class="built_in">SDL_SetRenderVSync</span>(renderer, <span class="number">1</span>); <span class="comment">//启用垂直同步:只有当一帧画面渲染好了再显示,防止画面撕裂</span></span><br><span class="line"></span><br><span class="line">    <span class="comment">/*************上面是SDL的初始化代码,下面是游戏逻辑 ************************/</span></span><br><span class="line">    <span class="type">float</span> squareX = (WINDOW_W - SQUARE_SZ) / <span class="number">2.0f</span>; <span class="comment">//方块的初始位置(居中)</span></span><br><span class="line">    <span class="type">float</span> squareY = (WINDOW_H - SQUARE_SZ) / <span class="number">2.0f</span>; <span class="comment">//方块的初始位置(居中)</span></span><br><span class="line"></span><br><span class="line">    <span class="comment">// The time at the last frame, in milliseconds</span></span><br><span class="line">    Uint64 lastTime = <span class="built_in">SDL_GetTicks</span>();<span class="comment">//Uint64无符号64位整数,SDL_GetTicks()返回自SDL初始化以来的毫秒数</span></span><br><span class="line">    <span class="comment">//也就是说,lastTime记录了上一次渲染的时间,用于计算每一帧的时间间隔,从而实现平滑移动</span></span><br><span class="line">    <span class="comment">//lastTime最大值为2^64-1,大约为584.5亿年,所以一个应该不会溢出</span></span><br><span class="line"></span><br><span class="line">    <span class="type">bool</span> running = <span class="literal">true</span>; <span class="comment">//游戏是否运行</span></span><br><span class="line">    SDL_Event event; <span class="comment">//事件</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">while</span> (running)</span><br><span class="line">    &#123;</span><br><span class="line">        <span class="keyword">while</span> (<span class="built_in">SDL_PollEvent</span>(&amp;event)) <span class="comment">//处理事件</span></span><br><span class="line">        &#123;</span><br><span class="line">            <span class="keyword">if</span> (event.type == SDL_EVENT_QUIT) <span class="comment">//退出事件</span></span><br><span class="line">            &#123;</span><br><span class="line">                running = <span class="literal">false</span>;</span><br><span class="line">            &#125;</span><br><span class="line">            <span class="keyword">if</span> (event.type == SDL_EVENT_KEY_DOWN) <span class="comment">//按键按下事件</span></span><br><span class="line">            &#123;</span><br><span class="line">                <span class="keyword">if</span> (event.key.key == SDLK_ESCAPE) <span class="comment">//按下ESC键退出</span></span><br><span class="line">                &#123;</span><br><span class="line">                    running = <span class="literal">false</span>;</span><br><span class="line">                &#125;</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="comment">//计算deltaTime(时间间隔)</span></span><br><span class="line">        Uint64 currentTime = <span class="built_in">SDL_GetTicks</span>(); <span class="comment">//获取当前时间</span></span><br><span class="line">        <span class="type">float</span> deltaTime = (currentTime - lastTime) / <span class="number">1000.0f</span>; <span class="comment">//计算时间间隔,单位为秒</span></span><br><span class="line">        lastTime = currentTime; <span class="comment">//更新lastTime</span></span><br><span class="line"></span><br><span class="line">        <span class="comment">//处理键盘输入</span></span><br><span class="line">        <span class="type">const</span> <span class="type">bool</span>* state = <span class="built_in">SDL_GetKeyboardState</span>(<span class="literal">nullptr</span>); <span class="comment">//获取键盘状态</span></span><br><span class="line">        <span class="keyword">if</span> (state[SDL_SCANCODE_W]) <span class="comment">//按下W键</span></span><br><span class="line">        &#123;</span><br><span class="line">            squareY -= SPEED * deltaTime; <span class="comment">//向上移动</span></span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">if</span> (state[SDL_SCANCODE_S]) <span class="comment">//按下S键</span></span><br><span class="line">        &#123;</span><br><span class="line">            squareY += SPEED * deltaTime; <span class="comment">//向下移动</span></span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">if</span> (state[SDL_SCANCODE_A]) <span class="comment">//按下A键</span></span><br><span class="line">        &#123;</span><br><span class="line">            squareX -= SPEED * deltaTime; <span class="comment">//向左移动</span></span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">if</span> (state[SDL_SCANCODE_D]) <span class="comment">//按下D键</span></span><br><span class="line">        &#123;</span><br><span class="line">            squareX += SPEED * deltaTime; <span class="comment">//向右移动</span></span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="comment">//限制方块在窗口内移动</span></span><br><span class="line">        squareX = <span class="built_in">SDL_clamp</span>(squareX, <span class="number">0.0f</span>, WINDOW_W - SQUARE_SZ); <span class="comment">//限制方块的x坐标在窗口内</span></span><br><span class="line">        squareY = <span class="built_in">SDL_clamp</span>(squareY, <span class="number">0.0f</span>, WINDOW_H - SQUARE_SZ); <span class="comment">//限制方块的y坐标在窗口内</span></span><br><span class="line"></span><br><span class="line">        <span class="built_in">SDL_SetRenderDrawColor</span>(renderer, <span class="number">30</span>, <span class="number">30</span>, <span class="number">30</span>, <span class="number">255</span>); <span class="comment">//设置渲染器颜色为灰色</span></span><br><span class="line">        <span class="built_in">SDL_RenderClear</span>(renderer); <span class="comment">//清空渲染器</span></span><br><span class="line">        <span class="built_in">SDL_SetRenderDrawColor</span>(renderer, <span class="number">255</span>, <span class="number">144</span>, <span class="number">0</span>, <span class="number">255</span>); <span class="comment">//设置渲染器颜色为黄色</span></span><br><span class="line">        SDL_FRect squareRect = &#123; squareX, squareY, SQUARE_SZ, SQUARE_SZ &#125;; <span class="comment">//创建一个矩形&#123;矩形的x坐标,矩形的y坐标,矩形的宽度,矩形的高度&#125;</span></span><br><span class="line">        <span class="built_in">SDL_RenderFillRect</span>(renderer, &amp;squareRect); <span class="comment">//绘制矩形</span></span><br><span class="line">        <span class="built_in">SDL_RenderPresent</span>(renderer); <span class="comment">//显示渲染器内容</span></span><br><span class="line">        <span class="comment">/*前后缓冲区:</span></span><br><span class="line"><span class="comment">        屏幕渲染的过程其实是将画面渲染到后缓冲区,然后将后缓冲区的内容复制到前缓冲区显示</span></span><br><span class="line"><span class="comment">        而不是直接渲染到前缓冲区,这样可以避免画面撕裂和闪烁</span></span><br><span class="line"><span class="comment">        */</span></span><br><span class="line">    &#125;</span><br><span class="line">    </span><br><span class="line">    <span class="built_in">SDL_DestroyRenderer</span>(renderer); <span class="comment">//销毁渲染器</span></span><br><span class="line">    <span class="built_in">SDL_DestroyWindow</span>(window); <span class="comment">//销毁窗口</span></span><br><span class="line">    <span class="built_in">SDL_Quit</span>(); <span class="comment">//退出SDL</span></span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">&#125;</span><br><span class="line"></span><br></pre></td></tr></table></figure>
-      
-    </div>
-    <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/12/SDL%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B001/" data-id="cmy9r1gcr0017tgmafrc3gq9z" data-title="SDL学习笔记01" class="article-share-link"><span class="fa fa-share">分享</span></a>
-      
-      
-      
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" rel="tag">C++学习笔记</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/SDL/" rel="tag">SDL</a></li></ul>
-
-    </footer>
-  </div>
-  
-</article>
-
-
-
-  
-    <article id="post-ffmpeg-cheatsheet" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
-  <div class="article-meta">
-    <a href="/2026/10/12/ffmpeg-cheatsheet/" class="article-date">
-  <time class="dt-published" datetime="2026-10-11T16:50:17.000Z" itemprop="datePublished">2026-10-12</time>
-</a>
-    
-  </div>
-  <div class="article-inner">
-    
-    
-      <header class="article-header">
-        
-  
-    <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/12/ffmpeg-cheatsheet/">ffmpeg:快速的视屏编辑命令</a>
-    </h1>
-  
-
-      </header>
-    
-    <div class="e-content article-entry" itemprop="articleBody">
-      
-        <h1>ffmpeg 速查表</h1>
+<p><img src="/images/godot03/step5-create-tiles.png" alt="小图块用单击或 Ctrl 连续创建，大图块用 Shift 拖选"></p>
+<p>截图里 <code>ID 2</code> 对应 <code>objects.png</code>：左上角那些 1×1 的杂物是小图块，中间那棵树框住了 2×2 的范围，就是一个大图块。</p>
+<p>大图块虽然占多格，但在 TileMap 里仍然是一个整体：选一次、画一次就摆好一棵树，不用拼四块，碰撞也能按整棵树的形状设置。</p>
 <blockquote>
-<p>版本：<strong>9.0.2 完整版（full build）<strong>｜安装日期：2026-10-12<br>
-位置：已由 winget 安装并</strong>加入系统 PATH</strong>，任意终端直接调用 <code>ffmpeg</code> / <code>ffprobe</code> / <code>ffplay</code><br>
-命令确认可用：<code>ffmpeg -version</code></p>
+<p><strong>Setup 不是作画的地方。</strong> 底部 <code>TileSet</code> 和 <code>TileMap</code> 是两个页签，<code>Setup</code> 只存在于 <code>TileSet</code> 页签里：右侧网格是选图块的地方，左侧 Atlas 参数（<code>ID</code>、<code>Texture Region</code> 等）是选中图块后调属性的地方。要真正把图块画进场景，必须切到 <code>TileMap</code> 页签，在 <code>Setup</code> 里怎么点都不会往地图上放东西。</p>
 </blockquote>
-<hr>
-<h2 id="核心理念">核心理念</h2>
-<p>ffmpeg 有两种处理方式，选错了会白白损失画质：</p>
+<p><img src="/images/godot03/step5b-setup-vs-paint.png" alt="Setup 只负责定图块，作画要切到 TileMap 页签"></p>
+<h2 id="第六步：选图块，把地图画出来">第六步：选图块，把地图画出来</h2>
+<p>图块划好了，把底部切到 <strong>TileMap</strong> 页签，开始铺地图。</p>
+<ol>
+<li>切到底部 <strong>TileMap</strong> 面板，左侧选中 <code>objects.png</code> 这个图源。</li>
+<li>点工具栏最左边的<strong>选择工具</strong>，在右侧图块列表里点选要用的图案；按住 <strong>Shift</strong> 可以多选。</li>
+<li>换成<strong>画笔</strong>（铅笔图标），回到画布按住左键拖动，图块就画上去了。</li>
+<li>画错了用<strong>右键</strong>擦除（右键就是临时橡皮擦，不用先切工具），或者 <code>Ctrl+Z</code> 撤销。</li>
+</ol>
+<p><img src="/images/godot03/step6-paint-map.png" alt="选择图块后用画笔在场景里绘制"></p>
+<p>截图里那四棵树是同一个 2×2 大图块画了四次。大图块落笔时以鼠标所在的格子为左上角，画一次就摆好整棵，不用拼四块。</p>
+<p>画布上的橙色网格就是格子边界，右侧那两个网格图标分别控制网格显示和当前图块高亮，对不准位置时可以打开看一眼。</p>
+<p>工具栏其余几个也常用：</p>
 <table>
 <thead>
 <tr>
-<th>模式</th>
-<th>参数</th>
-<th>速度</th>
-<th>画质</th>
-<th>什么时候用</th>
+<th>工具</th>
+<th>作用</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>流拷贝</strong></td>
-<td><code>-c copy</code></td>
-<td>极快（千倍速）</td>
-<td><strong>无损</strong></td>
-<td>封装/合流、格式转换、提取轨道</td>
+<td>直线 / 矩形</td>
+<td>拖一条线或一个矩形，一次铺一排、一片图块，铺地面很快</td>
 </tr>
 <tr>
-<td><strong>重新编码</strong></td>
-<td><code>-c:v libx264</code></td>
-<td>慢（实时~倍速）</td>
-<td>有损</td>
-<td>剪辑、压缩、剪辑参数调整</td>
+<td>吸管</td>
+<td>点画布上已有的图块，把它变成当前选中的图块</td>
+</tr>
+<tr>
+<td>旋转 / 镜像</td>
+<td>落笔前调整图块朝向，同一张素材能复用出更多变化</td>
+</tr>
+<tr>
+<td><code>Layer0</code> 下拉</td>
+<td>切换当前画在哪一层（层是在 TileSet 的 <code>Layers</code> 里定义的）</td>
 </tr>
 </tbody>
 </table>
-<p><strong>核心原则：能不编码就不编码。</strong> 绝大多数“合并/转格式/提取”的需求用 <code>-c copy</code> 就能完成，画质零损失。</p>
-<hr>
-<h2 id="通用命令骨架">通用命令骨架</h2>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ffmpeg -i 输入文件 [参数] 输出文件</span><br></pre></td></tr></table></figure>
-<ul>
-<li><code>-i</code> 写在<strong>前面</strong>，纯粹是读取信息用，输出文件名永远在<strong>最后</strong></li>
-<li>看不到输出文件？大概率是忘了 <code>-i</code>，或者输出名写错扩展名</li>
-<li>看到 <code>Press [q] to stop, [?]</code> 说明正在处理，等它跑完</li>
-</ul>
-<hr>
-<h2 id="音视频（你最常用的场景）">音视频（你最常用的场景）</h2>
-<h3 id="合并音视频（两个独立轨道合成一个）">合并音视频（两个独立轨道合成一个）</h3>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ffmpeg -i 视频.mp4 -i 音频.mp4 -map 0:v:0 -map 1:a:0 -c copy -movflags +faststart 输出.mp4</span><br></pre></td></tr></table></figure>
-<ul>
-<li><code>-map 0:v:0</code> = 取第1个文件的视频轨；<code>-map 1:a:0</code> = 取第2个文件的音频轨</li>
-<li><code>-movflags +faststart</code> = 索引前置，网页播放/手机拖进度更流畅</li>
-<li>⚠️ 前提：两条轨道<strong>时长必须基本一致</strong>（差值 &lt; 0.5 秒）</li>
-</ul>
-<h3 id="只改封装格式，不重编码">只改封装格式，不重编码</h3>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ffmpeg -i 输入.mkv -c copy 输出.mp4</span><br></pre></td></tr></table></figure>
-<h3 id="提取音频">提取音频</h3>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">ffmpeg -i 输入.mp4 -vn -c:a copy 输出.m4a</span><br><span class="line">ffmpeg -i 输入.mp4 -vn -c:a libmp3lame -q:a 2 输出.mp3</span><br></pre></td></tr></table></figure>
-<p><code>-q:a 2</code> 是 MP3 的&quot;最高质量档&quot;（0 最差、10 最好），日常用 2 就够。</p>
-<h3 id="提取视频（去掉声音）">提取视频（去掉声音）</h3>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ffmpeg -i 输入.mp4 -an -c:v copy 输出.mp4</span><br></pre></td></tr></table></figure>
-<hr>
-<h2 id="格式兼容性问题">格式兼容性问题</h2>
-<p>你这次遇到的文件视频轨是 <strong>AV1</strong> 编码——压缩率高画质好，但老播放器不认。转成通用格式：</p>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ffmpeg -i 输入.mp4 -c:v libx264 -crf 23 -preset medium -c:a copy 输出.mp4</span><br></pre></td></tr></table></figure>
-<ul>
-<li><code>-crf</code> 画质档位：<strong>18 接近无损 / 23 默认 / 28 明显变差</strong>（数字越小越好）</li>
-<li><code>-preset</code> 速度档：<code>ultrafast</code> 最快 → <code>slow</code> 最慢（体积更小）</li>
-<li><code>-c:a copy</code> = 音频直接复制不重编码</li>
-</ul>
-<hr>
-<h2 id="剪辑">剪辑</h2>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 精确截取：不重新编码（快，关键帧对齐可能有偏移）</span></span><br><span class="line">ffmpeg -ss 00:01:30 -i 输入.mp4 -t 00:00:30 -c copy 输出.mp4</span><br><span class="line"></span><br><span class="line"><span class="comment"># 精确截取：重新编码（帧级准确）</span></span><br><span class="line">ffmpeg -ss 00:01:30 -i 输入.mp4 -t 00:00:30 -c:v libx264 -crf 23 -c:a aac 输出.mp4</span><br><span class="line"></span><br><span class="line"><span class="comment"># 截取区间（两个时间点）</span></span><br><span class="line">ffmpeg -ss 00:01:30 -to 00:05:00 -i 输入.mp4 -c copy 输出.mp4</span><br></pre></td></tr></table></figure>
-<ul>
-<li><code>-ss</code> = 起始时间，<code>-t</code> = <strong>持续时长</strong>（不是结束时间！），<code>-to</code> = 结束时间</li>
-<li><code>-ss</code> 放在 <code>-i</code> <strong>前面</strong>是快速定位（更快），放后面是逐帧精确但慢</li>
-</ul>
-<hr>
-<h2 id="缩放与裁剪">缩放与裁剪</h2>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 缩放到 1280 宽，保持比例（-2 表示高度自动为偶数）</span></span><br><span class="line">ffmpeg -i 输入.mp4 -vf <span class="string">&quot;scale=1280:-2&quot;</span> -c:a copy 输出.mp4</span><br><span class="line"></span><br><span class="line"><span class="comment"># 裁剪画面（从左上角切出 640x360）</span></span><br><span class="line">ffmpeg -i 输入.mp4 -vf <span class="string">&quot;crop=640:360:0:0&quot;</span> -c:a copy 输出.mp4</span><br><span class="line"></span><br><span class="line"><span class="comment"># 加黑边填满 16:9</span></span><br><span class="line">ffmpeg -i 输入.mp4 -vf <span class="string">&quot;scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2&quot;</span> 输出.mp4</span><br></pre></td></tr></table></figure>
-<hr>
-<h2 id="常见报错速查">常见报错速查</h2>
+<p>按住 Shift 多选图块还有个用处：配合随机化（randomization），落笔会在选中的几个图块里随机挑一个。铺草地、碎石这类要自然散开的地面时，选三五种变体一起画，比手动一个个摆快得多。</p>
+<h3 id="图层：重命名、新建，还有-Y-Sort">图层：重命名、新建，还有 Y Sort</h3>
+<p>画完会发现地面和树混在同一个 <code>Layer0</code> 里，想单独藏起树来调地面就做不到。图层在 Inspector 里管理——选中 <code>TileMap</code>，最下面的 <code>Layers</code> 就是图层列表。</p>
+<p><img src="/images/godot03/step7-tilemap-layers.png" alt="重命名图层、新建图层与 Y Sort 设置"></p>
+<ol>
+<li><strong>重命名</strong>：点 <code>Name</code> 那一列，把 <code>Layer0</code> 改成看得懂的名字，比如 <code>ground</code>、<code>objects</code>。底部 <code>TileMap</code> 面板的层下拉会同步更新。</li>
+<li><strong>新建图层</strong>：点最下面的 <strong>+ Add Element</strong> 追加一层。建议地面一层、树和石头一层，方便分别隐藏、分别设碰撞。</li>
+<li><strong>Enabled</strong>：取消勾选可以临时隐藏这一层，对着地形摆装饰时很好用。</li>
+<li><strong>Y Sort Enabled</strong>：打开后这一层里的图块按 Y 坐标排序，站在树后面时树的下半部分会盖住角色的一部分，走到树前面角色又能盖住树。<code>Y Sort Origin</code> 是排序基准点，大图块（比如 2×2 的树）排序位置不对时调它。</li>
+</ol>
+<p><strong>图层顺序就是绘制顺序</strong>：列表越靠下越晚画、越靠上。所以地面放第一层，树、房子这类要挡住角色的放后面；角色能不能被树挡住，还要配合父节点的 Y 排序，这里先留个印象。</p>
+<h3 id="三个概念别搞混">三个概念别搞混</h3>
 <table>
 <thead>
 <tr>
-<th>报错</th>
-<th>原因与解法</th>
+<th>名词</th>
+<th>是什么</th>
+<th>在哪看</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>Invalid data found when processing input</code></td>
-<td>文件不是真视频，或扩展名骗人。用 <code>-i</code> 看能否读出信息</td>
+<td>Tile Source（Atlas）</td>
+<td>一张 png 素材在图集里的注册，带自己的 <code>ID</code></td>
+<td>TileSet 面板左侧列表</td>
 </tr>
 <tr>
-<td><code>No such file or directory</code></td>
-<td>路径含空格/中文 → 用引号包起来 <code>ffmpeg -i &quot;C:\我的 文件.mp4&quot;</code></td>
+<td>Tile（图块）</td>
+<td>从图源里划出的一个矩形区域，可带碰撞、地形、偏移</td>
+<td>Setup 模式在网格上划出来</td>
 </tr>
 <tr>
-<td><code>Unknown encoder 'libx264'</code></td>
-<td>build 不含该编码器，换 <code>-c:v copy</code> 或换完整 build</td>
-</tr>
-<tr>
-<td><code>At least one output file must be specified</code></td>
-<td>忘了写输出文件名（它在最后）</td>
-</tr>
-<tr>
-<td>输出文件 0 字节</td>
-<td>输出路径不存在，先 <code>mkdir</code></td>
-</tr>
-<tr>
-<td><code>Permission denied</code></td>
-<td>文件被其他程序占用（如播放器正在打开它）</td>
+<td>TileSet</td>
+<td>以上所有图块的集合，是一个资源文件</td>
+<td>Inspector 的 <code>Tile Set</code> 属性</td>
 </tr>
 </tbody>
 </table>
+<p>画地图时选中的就是某个 Tile Source 下的某个 Tile（按 <code>ID</code> 定位），所以图块一旦划错位置，地图上已经画好的部分也会跟着错位。</p>
+<h2 id="附：以后新项目改用-TileMapLayer">附：以后新项目改用 TileMapLayer</h2>
+<p>Godot 4.3 之后 <code>TileMap</code> 被 <code>TileMapLayer</code> 取代，核心区别只有一个：<strong>一个图层就是一个节点</strong>。以前所有层都在同一个 <code>TileMap</code> 里、只能在 Inspector 的 <code>Layers</code> 里改；现在每层单独一个节点，可见性、<code>modulate</code>、碰撞层、Y 排序都能分开设，用时把节点摆好就行。</p>
+<p>操作对照：</p>
+<table>
+<thead>
+<tr>
+<th>要做的事</th>
+<th><code>TileMap</code>（本文写法）</th>
+<th><code>TileMapLayer</code>（新写法）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>建节点</td>
+<td>一个 <code>TileMap</code>，所有层塞在里面</td>
+<td>每层一个 <code>TileMapLayer</code> 节点</td>
+</tr>
+<tr>
+<td>切换当前层</td>
+<td>底部 <code>TileMap</code> 面板的 <code>Layer0</code> 下拉</td>
+<td>直接在场景面板里选中对应节点</td>
+</tr>
+<tr>
+<td>设置图块表</td>
+<td>Inspector → <code>Tile Set</code></td>
+<td>同样 Inspector → <code>Tile Set</code></td>
+</tr>
+<tr>
+<td>划图块</td>
+<td>底部 <code>TileSet</code> → <code>Setup</code></td>
+<td>完全相同</td>
+</tr>
+<tr>
+<td>画地图</td>
+<td>底部 <code>TileMap</code> → 画笔</td>
+<td>完全相同</td>
+</tr>
+</tbody>
+</table>
+<p>如果手上是旧项目，可以一键转换：选中 <code>TileMap</code> 节点，打开底部 <code>TileMap</code> 面板，点右上角的工具箱图标，选 <strong>Extract TileMap layers as individual TileMapLayer nodes</strong>，原来的每层都会变成单独的 <code>TileMapLayer</code> 节点。</p>
 <hr>
-<h2 id="查看信息">查看信息</h2>
-<p>三个工具分工不同：</p>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># ffmpeg -i：最常用。不带输出文件、只给 -i，就是让它只读信息不处理，</span></span><br><span class="line"><span class="comment"># 最后报&quot;缺少输出文件&quot;是正常行为</span></span><br><span class="line">ffmpeg -i 输入.mp4</span><br><span class="line"></span><br><span class="line"><span class="comment"># ffprobe：输出结构化信息，适合脚本处理</span></span><br><span class="line">ffprobe -v error -show_format -show_streams 输入.mp4</span><br><span class="line"></span><br><span class="line"><span class="comment"># 只要某几项信息的简洁输出</span></span><br><span class="line">ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate -of default=noprint_wrappers=1 输入.mp4</span><br></pre></td></tr></table></figure>
-<p><code>ffplay</code> 是简易播放器，可直接播放视频：<code>ffplay 输入.mp4</code>（适合临时检查画面/声音）。</p>
-<hr>
-<h2 id="一句话原则">一句话原则</h2>
-<blockquote>
-<p><strong>优先 <code>-c copy</code>，实在不行才重新编码；输出文件名永远写在最后。</strong></p>
-</blockquote>
-<p>需要针对你的具体文件做点什么，直接告诉我需求，我帮你写命令。</p>
+<p>上一篇：<a href="/2026/10/25/Godot02-%E8%A7%92%E8%89%B2%E7%A7%BB%E5%8A%A8%E8%84%9A%E6%9C%AC/">Godot02：角色移动脚本（GDScript 语法复习）</a></p>
 
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/12/ffmpeg-cheatsheet/" data-id="cmy9r1gcw001ftgma1e60bbmf" data-title="ffmpeg:快速的视屏编辑命令" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/26/Godot03-%E5%88%B6%E4%BD%9C%E7%93%A6%E7%89%87%E5%9C%B0%E5%9B%BE/" data-id="cmyb4y3gj000mn8maatmrb0qp" data-title="Godot03:制作瓦片地图（TileMap 与 TileSet）" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E5%BF%AB%E9%80%9F/" rel="tag">快速</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" rel="tag">脚本开发</a></li></ul>
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Godot/" rel="tag">Godot</a></li></ul>
+
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
+    <article id="post-二叉树遍历和递归" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86%E5%92%8C%E9%80%92%E5%BD%92/" class="article-date">
+  <time class="dt-published" datetime="2026-10-26T07:14:57.000Z" itemprop="datePublished">2026-10-26</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86%E5%92%8C%E9%80%92%E5%BD%92/">二叉树遍历和递归</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <h1>二叉树的前中后三种遍历方式</h1>
+<p>如果只看题目上的二叉树和其三种遍历的结果肯定会一头雾水，特别是对于初学者来说，不知所云。</p>
+<p>但是结合代码来看就十分清楚了。</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">/**</span></span><br><span class="line"><span class="comment"> * Definition for a binary tree node.</span></span><br><span class="line"><span class="comment"> * struct TreeNode &#123;</span></span><br><span class="line"><span class="comment"> *     int val;</span></span><br><span class="line"><span class="comment"> *     TreeNode *left;</span></span><br><span class="line"><span class="comment"> *     TreeNode *right;</span></span><br><span class="line"><span class="comment"> *     TreeNode() : val(0), left(nullptr), right(nullptr) &#123;&#125;</span></span><br><span class="line"><span class="comment"> *     TreeNode(int x) : val(x), left(nullptr), right(nullptr) &#123;&#125;</span></span><br><span class="line"><span class="comment"> *     TreeNode(int x, TreeNode *left, TreeNode *right) : val(x), left(left), right(right) &#123;&#125;</span></span><br><span class="line"><span class="comment"> * &#125;;</span></span><br><span class="line"><span class="comment"> */</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line"><span class="keyword">private</span>:</span><br><span class="line">    <span class="function"><span class="type">void</span> <span class="title">tar</span><span class="params">(TreeNode* cur,vector&lt;<span class="type">int</span>&gt;&amp; res)</span></span>&#123;</span><br><span class="line">        <span class="keyword">if</span>(cur == <span class="literal">nullptr</span>) <span class="keyword">return</span>;</span><br><span class="line">        <span class="comment">//以下三行决定前中后</span></span><br><span class="line">        res.<span class="built_in">push_back</span>(cur-&gt;val);</span><br><span class="line">        <span class="built_in">tar</span>(cur-&gt;left,res);</span><br><span class="line">        <span class="built_in">tar</span>(cur-&gt;right,res);</span><br><span class="line">    &#125;</span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">preorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">        vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">        <span class="built_in">tar</span>(root,res);</span><br><span class="line">        <span class="keyword">return</span> res;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+<p>从代码就能看出来所谓的前中后遍历代表的只是访问节点的语句和两个遍历语句的相对位置。</p>
+<h2 id="三行代码换个位置，就是三种遍历">三行代码换个位置，就是三种遍历</h2>
+<p>既然「前中后」只取决于那三行的顺序，那么把 <code>push_back</code> 挪一下，同一个函数骨架就能变成另外两种遍历：</p>
+<table>
+<thead>
+<tr>
+<th>遍历</th>
+<th>三行的顺序</th>
+<th>访问中间节点的时机</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>前序</td>
+<td>中 → 左 → 右</td>
+<td>一进来就访问</td>
+</tr>
+<tr>
+<td>中序</td>
+<td>左 → 中 → 右</td>
+<td>左边全部处理完才访问</td>
+</tr>
+<tr>
+<td>后序</td>
+<td>左 → 右 → 中</td>
+<td>两个孩子都处理完才访问</td>
+</tr>
+</tbody>
+</table>
+<p>中序只需要把 <code>push_back</code> 挪到两次递归中间：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">tar</span><span class="params">(TreeNode* cur, vector&lt;<span class="type">int</span>&gt;&amp; res)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">if</span> (cur == <span class="literal">nullptr</span>) <span class="keyword">return</span>;</span><br><span class="line">    <span class="built_in">tar</span>(cur-&gt;left, res);</span><br><span class="line">    res.<span class="built_in">push_back</span>(cur-&gt;val);   <span class="comment">// 中：左边走完才轮到自己</span></span><br><span class="line">    <span class="built_in">tar</span>(cur-&gt;right, res);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>后序挪到最后：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">tar</span><span class="params">(TreeNode* cur, vector&lt;<span class="type">int</span>&gt;&amp; res)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">if</span> (cur == <span class="literal">nullptr</span>) <span class="keyword">return</span>;</span><br><span class="line">    <span class="built_in">tar</span>(cur-&gt;left, res);</span><br><span class="line">    <span class="built_in">tar</span>(cur-&gt;right, res);</span><br><span class="line">    res.<span class="built_in">push_back</span>(cur-&gt;val);   <span class="comment">// 中：最后才轮到自己</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>三个函数<strong>除了那一行的位置，一个字都没变</strong>。所以不要去背「前序是中左右」这种口诀，要背的是「访问动作插在哪两个递归调用之间」——前者是结论，后者是原因，记住原因就不会记混。</p>
+<blockquote>
+<p>顺带说一个判断方法：如果一道题让你输出序列，先问自己「<strong>我是在进入节点时就知道答案了，还是要等孩子都告诉我答案之后才知道？</strong>」前者前序，后者后序。至于中序，它几乎是二叉搜索树的专属——因为中序遍历出来的就是升序序列。</p>
+</blockquote>
+<h2 id="手工跑一遍，看清递归的过程">手工跑一遍，看清递归的过程</h2>
+<p>递归之所以难，是因为它在纸面上是「静态」的，但实际执行是「动态」的。拿这棵树跑一遍前序：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">    1</span><br><span class="line">   / \</span><br><span class="line">  2   3</span><br><span class="line"> / \</span><br><span class="line">4   5</span><br></pre></td></tr></table></figure>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>当前调用</th>
+<th>发生了什么</th>
+<th><code>res</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>tar(1)</code></td>
+<td>访问 1，然后往左</td>
+<td><code>[1]</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>tar(1)</code> → <code>tar(2)</code></td>
+<td>访问 2，然后往左</td>
+<td><code>[1,2]</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>tar(1)</code> → <code>tar(2)</code> → <code>tar(4)</code></td>
+<td>访问 4，然后往左</td>
+<td><code>[1,2,4]</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>tar(4)</code> 的左孩子</td>
+<td>是 <code>nullptr</code>，立即 <code>return</code></td>
+<td><code>[1,2,4]</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>tar(4)</code> 的右孩子</td>
+<td>是 <code>nullptr</code>，立即 <code>return</code></td>
+<td><code>[1,2,4]</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>tar(4)</code> 结束，回到 <code>tar(2)</code> 的右孩子</td>
+<td>调用 <code>tar(5)</code>，访问 5</td>
+<td><code>[1,2,4,5]</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>tar(5)</code> 的左右孩子</td>
+<td>两次 <code>return</code>，<code>tar(5)</code> 结束</td>
+<td><code>[1,2,4,5]</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>tar(2)</code> 结束，回到 <code>tar(1)</code> 的右孩子</td>
+<td>调用 <code>tar(3)</code>，访问 3</td>
+<td><code>[1,2,4,5,3]</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>tar(3)</code> 的左右孩子</td>
+<td>两次 <code>return</code>，全部结束</td>
+<td><code>[1,2,4,5,3]</code></td>
+</tr>
+</tbody>
+</table>
+<p>从这张表能读出三件事：</p>
+<ol>
+<li><strong>执行路线是一条「一路向左钻到底，撞到空才回头」的折线</strong>，不是按层走的，也不是按序列顺序走的。这就是「深度优先」四个字的字面意思。</li>
+<li><code>res</code> 里元素的先后顺序，等于<strong>每个节点被访问的那一瞬间</strong>的先后顺序。前序把访问放在函数第一行，所以「第一次到达节点」就记下来；后序放在最后一行，所以是「离开节点」才记下来。</li>
+<li>那些 <code>return</code> 不是可有可无的兜底，它们是递归能停下、能回头的<strong>唯一机制</strong>。去掉 <code>if (cur == nullptr) return;</code> 这行，程序会在 <code>nullptr</code> 上继续取 <code>-&gt;left</code>，直接段错误。</li>
+</ol>
+<h2 id="一个容易忽略的细节：vector-int">一个容易忽略的细节：<code>vector&lt;int&gt;&amp;</code></h2>
+<p>上面代码里 <code>res</code> 前面那个 <code>&amp;</code> 不是可有可无的装饰。如果写成 <code>void tar(TreeNode* cur, vector&lt;int&gt; res)</code>（不带 <code>&amp;</code>）：</p>
+<ul>
+<li>每次递归调用都会<strong>复制一份 <code>vector</code></strong> 传给下一层；</li>
+<li>子层往自己的副本里 <code>push_back</code>，父层完全看不到；</li>
+<li>结果就是只有最外层那一层真的写进了东西，返回的序列几乎是空的；</li>
+<li>而且每层复制一次，总拷贝量是 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>O</mi><mo>(</mo><msup><mi>n</mi><mn>2</mn></msup><mo>)</mo></mrow><annotation encoding="application/x-tex">O(n^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="strut" style="height:0.8141079999999999em;"></span><span class="strut bottom" style="height:1.064108em;vertical-align:-0.25em;"></span><span class="base textstyle uncramped"><span class="mord mathit" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathit">n</span><span class="vlist"><span style="top:-0.363em;margin-right:0.05em;"><span class="fontsize-ensurer reset-size5 size5"><span style="font-size:0em;">​</span></span><span class="reset-textstyle scriptstyle uncramped"><span class="mord mathrm">2</span></span></span><span class="baseline-fix"><span class="fontsize-ensurer reset-size5 size5"><span style="font-size:0em;">​</span></span>​</span></span></span><span class="mclose">)</span></span></span></span>，数据量大时直接超时。</li>
+</ul>
+<p>这是初学递归最容易踩的「玄学 bug」：代码看着对，结果不对，还找不到错在哪。<strong>症状是「结果缺元素或者只有几个」，第一反应就去看参数是不是该传引用。</strong></p>
+<blockquote>
+<p>另一种写法是让递归函数直接返回 <code>vector&lt;int&gt;</code>：</p>
+</blockquote>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">tar</span><span class="params">(TreeNode* cur)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">if</span> (cur == <span class="literal">nullptr</span>) <span class="keyword">return</span> &#123;&#125;;</span><br><span class="line">    vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">    res.<span class="built_in">push_back</span>(cur-&gt;val);</span><br><span class="line">    vector&lt;<span class="type">int</span>&gt; l = <span class="built_in">tar</span>(cur-&gt;left);</span><br><span class="line">    vector&lt;<span class="type">int</span>&gt; r = <span class="built_in">tar</span>(cur-&gt;right);</span><br><span class="line">    res.<span class="built_in">insert</span>(res.<span class="built_in">end</span>(), l.<span class="built_in">begin</span>(), l.<span class="built_in">end</span>());</span><br><span class="line">    res.<span class="built_in">insert</span>(res.<span class="built_in">end</span>(), r.<span class="built_in">begin</span>(), r.<span class="built_in">end</span>());</span><br><span class="line">    <span class="keyword">return</span> res;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<blockquote>
+<p>这种写法逻辑更「纯」，但每一层都在新建和拼接 vector，复杂度退化成 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>O</mi><mo>(</mo><msup><mi>n</mi><mn>2</mn></msup><mo>)</mo></mrow><annotation encoding="application/x-tex">O(n^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="strut" style="height:0.8141079999999999em;"></span><span class="strut bottom" style="height:1.064108em;vertical-align:-0.25em;"></span><span class="base textstyle uncramped"><span class="mord mathit" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathit">n</span><span class="vlist"><span style="top:-0.363em;margin-right:0.05em;"><span class="fontsize-ensurer reset-size5 size5"><span style="font-size:0em;">​</span></span><span class="reset-textstyle scriptstyle uncramped"><span class="mord mathrm">2</span></span></span><span class="baseline-fix"><span class="fontsize-ensurer reset-size5 size5"><span style="font-size:0em;">​</span></span>​</span></span></span><span class="mclose">)</span></span></span></span>（或者需要额外的移动语义优化）。所以遍历类的题一律用「<strong>引用参数收集结果</strong>」的写法，这也是 LeetCode 上一贯的风格。</p>
+</blockquote>
+<hr>
+<h1>关于递归</h1>
+<p>从最简单的二叉树遍历就能看出来二叉树的使用和递归息息相关，因为二叉树不像先前的数组、栈和队列是一维的数据结构，没法简单得顺序遍历。</p>
+<p>这句话值得再往前推一步，因为它才是理解递归的入口。</p>
+<h2 id="为什么顺序遍历在树上失效了">为什么顺序遍历在树上失效了</h2>
+<p>链表只有一个 <code>next</code>：「下一个是谁」永远是确定的，所以一个 <code>while</code> 循环就能走完。二叉树的每个节点却有两个孩子，走到左子树的叶子之后，<strong>要回到父节点才能去右子树</strong>——可你手里只有一个 <code>TreeNode* cur</code>，它没有 <code>parent</code> 指针，回不去。</p>
+<p>于是问题变成：<strong>我要记住来时的路。</strong></p>
+<ul>
+<li>用<strong>系统帮你维护的栈</strong>来记 → 这就是递归；</li>
+<li>用<strong>自己开的 <code>stack</code> 来记</strong> → 这就是迭代；</li>
+<li>用<strong>叶子节点的空指针</strong>硬存「回程票」→ 这就是 Morris 遍历。</li>
+</ul>
+<p>三种做法的本质是同一件事：<strong>在一维的、只能往下走的指针世界里，强行保存一棵二维的树的行走路径。</strong> 递归之所以看起来「自然」，只是因为这个栈由编译器帮你管了，你看不见它。</p>
+<h2 id="树是「用自己定义自己」的结构">树是「用自己定义自己」的结构</h2>
+<p>回想二叉树的定义：</p>
+<blockquote>
+<p>二叉树是空树，或者由一个根节点加上<strong>两棵二叉树</strong>（左子树和右子树）组成。</p>
+</blockquote>
+<p>这段话本身就是一个递归。结构的定义是递归的，那么处理它的代码也是递归的——这不是巧合，而是最省力的选择。</p>
+<p>打个比方：递归解决问题的思路不是「把大问题切成小问题」，而是「<strong>把问题换成同一个问题，只是规模小一号</strong>」。你不需要知道怎么遍历一棵有 100 万个节点的树，你只需要知道：</p>
+<ul>
+<li>怎么访问当前这个节点；</li>
+<li>剩下的，交给「遍历左子树」和「遍历右子树」去做——并假设它们<strong>一定是对的</strong>。</li>
+</ul>
+<p>这种「假设子问题已经解决」的信任，就是数学归纳法。写不出递归的人，通常不是不会写代码，而是不敢信任这一步。</p>
+<h2 id="递归三要素（拿刚才的代码对号入座）">递归三要素（拿刚才的代码对号入座）</h2>
+<p>任何一道树题，写之前先回答三个问题，缺一个就写不出来：</p>
+<table>
+<thead>
+<tr>
+<th>要素</th>
+<th>问题</th>
+<th>对应到遍历代码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>参数与返回值</strong></td>
+<td>我需要什么信息？我要把什么信息带出去？</td>
+<td><code>TreeNode* cur</code> 是「当前处理谁」，<code>vector&lt;int&gt;&amp; res</code> 是「结果往哪放」</td>
+</tr>
+<tr>
+<td><strong>终止条件</strong></td>
+<td>什么时候可以直接返回？</td>
+<td><code>cur == nullptr</code></td>
+</tr>
+<tr>
+<td><strong>单层逻辑</strong></td>
+<td>当前这一层，我具体做什么？</td>
+<td>访问 <code>cur</code>，然后递归左右</td>
+</tr>
+</tbody>
+</table>
+<p>很多人卡在第一步：参数到底要不要带 <code>res</code>？要不要返回值？判断标准很简单——<strong>信息是往下传，还是往上传？</strong></p>
+<ul>
+<li>往下传（比如「当前路径和」「当前深度」）→ 加参数，前序用得多。</li>
+<li>往上传（比如「这棵子树的高度」「这棵子树是否平衡」）→ 用返回值，后序用得多。</li>
+</ul>
+<h2 id="终止条件为什么是「空节点」而不是「叶子节点」">终止条件为什么是「空节点」而不是「叶子节点」</h2>
+<p>新手常写：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (cur-&gt;left == <span class="literal">nullptr</span> &amp;&amp; cur-&gt;right == <span class="literal">nullptr</span>) <span class="keyword">return</span>;   <span class="comment">// 判叶子</span></span><br></pre></td></tr></table></figure>
+<p>这个写法的问题在于：<strong>叶子节点自己被漏掉了</strong>。你在递归之前就得先把叶子访问掉，于是每个分支都要单独处理「孩子是不是叶子」，代码会迅速膨胀成一堆特判。</p>
+<p>而写成 <code>cur == nullptr</code>，等于是把判断推到了「<strong>下一层</strong>」：</p>
+<ul>
+<li>叶子节点正常进入函数、正常被访问；</li>
+<li>它的两个孩子是 <code>nullptr</code>，各自进入函数后立刻返回。</li>
+</ul>
+<p>这样<strong>所有节点走的是同一条代码路径</strong>，没有特判。这是递归写法的一个通用美学：<strong>把终止条件设在「越过边界之后」，而不是「站在边界上」</strong>。数组题里 <code>if (l &gt; r) return;</code> 是同一个道理，递归到区间为空才停，而不是在区间只有一个元素时特判。</p>
+<h2 id="递归的两个时刻：进入与回溯">递归的两个时刻：进入与回溯</h2>
+<p>这是我认为最有价值的一条：<strong>同一个递归函数，在「进入」和「回溯」两个时刻各能做一次事。</strong></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">tar(cur) 被调用</span><br><span class="line">    │</span><br><span class="line">    ├── ① 进入时刻  ← 这里做的事，构成「前序」</span><br><span class="line">    │</span><br><span class="line">    ├── tar(cur-&gt;left)</span><br><span class="line">    │</span><br><span class="line">    ├── ② 中间时刻  ← 这里做的事，构成「中序」</span><br><span class="line">    │</span><br><span class="line">    ├── tar(cur-&gt;right)</span><br><span class="line">    │</span><br><span class="line">    └── ③ 离开时刻  ← 这里做的事，构成「后序」</span><br></pre></td></tr></table></figure>
+<table>
+<thead>
+<tr>
+<th>时刻</th>
+<th>信息流方向</th>
+<th>适合干的事</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① 进入</td>
+<td>自顶向下（父 → 子）</td>
+<td>传参、打印、记录路径、判断当前深度</td>
+</tr>
+<tr>
+<td>② 中间</td>
+<td>左子树已完成</td>
+<td>利用 BST 有序性、找第 k 小</td>
+</tr>
+<tr>
+<td>③ 离开</td>
+<td>自底向上（子 → 父）</td>
+<td>汇总子树结果、求高度、判断平衡、删除节点</td>
+</tr>
+</tbody>
+</table>
+<p>所以「选哪种遍历」不是一个记忆题，而是一个<strong>信息流方向</strong>的问题：</p>
+<blockquote>
+<p>父节点决定子节点 → 前序；子树结果汇总给父节点 → 后序；靠左右有序性 → 中序。</p>
+</blockquote>
+<h2 id="把递归拆开：用自己开的栈写一遍">把递归拆开：用自己开的栈写一遍</h2>
+<p>理解递归最直接的方法，是<strong>手动把系统栈拆出来</strong>。写一遍迭代版，你就再也不会觉得递归是黑魔法了。</p>
+<h3 id="前序的迭代版">前序的迭代版</h3>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">preorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">    vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>) <span class="keyword">return</span> res;</span><br><span class="line"></span><br><span class="line">    stack&lt;TreeNode*&gt; st;</span><br><span class="line">    st.<span class="built_in">push</span>(root);</span><br><span class="line">    <span class="keyword">while</span> (!st.<span class="built_in">empty</span>()) &#123;</span><br><span class="line">        TreeNode* cur = st.<span class="built_in">top</span>();</span><br><span class="line">        st.<span class="built_in">pop</span>();</span><br><span class="line">        res.<span class="built_in">push_back</span>(cur-&gt;val);          <span class="comment">// 访问</span></span><br><span class="line">        <span class="keyword">if</span> (cur-&gt;right) st.<span class="built_in">push</span>(cur-&gt;right);   <span class="comment">// 注意：先压右</span></span><br><span class="line">        <span class="keyword">if</span> (cur-&gt;left)  st.<span class="built_in">push</span>(cur-&gt;left);    <span class="comment">// 再压左</span></span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> res;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>注意压栈顺序是<strong>先右后左</strong>。因为栈是后进先出，后压进去的左孩子会先出来——这样出栈顺序才是「中左右」。压反了得到的就是「中右左」，正好是镜像。</p>
+<h3 id="中序的迭代版（最不好写的一个）">中序的迭代版（最不好写的一个）</h3>
+<p>前序可以照抄递归，中序不行。原因是中序要在「左子树全部处理完」之后才访问根，所以<strong>必须先沿着左链一路把祖先压栈，走不动了再弹出来访问</strong>：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">inorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">    vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">    stack&lt;TreeNode*&gt; st;</span><br><span class="line">    TreeNode* cur = root;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">while</span> (cur != <span class="literal">nullptr</span> || !st.<span class="built_in">empty</span>()) &#123;</span><br><span class="line">        <span class="keyword">while</span> (cur != <span class="literal">nullptr</span>) &#123;      <span class="comment">// 一路向左，把沿途节点全部压栈</span></span><br><span class="line">            st.<span class="built_in">push</span>(cur);</span><br><span class="line">            cur = cur-&gt;left;</span><br><span class="line">        &#125;</span><br><span class="line">        cur = st.<span class="built_in">top</span>();               <span class="comment">// 左边到底了，弹出最左的祖先</span></span><br><span class="line">        st.<span class="built_in">pop</span>();</span><br><span class="line">        res.<span class="built_in">push_back</span>(cur-&gt;val);      <span class="comment">// 访问（此时左子树已处理完）</span></span><br><span class="line">        cur = cur-&gt;right;             <span class="comment">// 再去处理右子树</span></span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> res;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>这个 <code>while (cur != nullptr || !st.empty())</code> 里的两个条件都不能少：<code>cur</code> 非空代表「还有路可以往下走」，栈非空代表「还有祖先等着被访问」。</p>
+<h3 id="后序的偷懒版">后序的偷懒版</h3>
+<p>后序是「左右中」，而把前序的压栈顺序改成「先左后右」，得到的是「中右左」——<strong>正好是后序的完全逆序</strong>。所以：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">postorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">    vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>) <span class="keyword">return</span> res;</span><br><span class="line"></span><br><span class="line">    stack&lt;TreeNode*&gt; st;</span><br><span class="line">    st.<span class="built_in">push</span>(root);</span><br><span class="line">    <span class="keyword">while</span> (!st.<span class="built_in">empty</span>()) &#123;</span><br><span class="line">        TreeNode* cur = st.<span class="built_in">top</span>(); st.<span class="built_in">pop</span>();</span><br><span class="line">        res.<span class="built_in">push_back</span>(cur-&gt;val);</span><br><span class="line">        <span class="keyword">if</span> (cur-&gt;left)  st.<span class="built_in">push</span>(cur-&gt;left);    <span class="comment">// 注意：这次先压左</span></span><br><span class="line">        <span class="keyword">if</span> (cur-&gt;right) st.<span class="built_in">push</span>(cur-&gt;right);   <span class="comment">// 再压右 → 出栈顺序是「中右左」</span></span><br><span class="line">    &#125;</span><br><span class="line">    <span class="built_in">reverse</span>(res.<span class="built_in">begin</span>(), res.<span class="built_in">end</span>());           <span class="comment">// 反转即「左右中」</span></span><br><span class="line">    <span class="keyword">return</span> res;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>面试时如果被要求「不用反转」，就得老老实实记录上一个访问过的节点来区分「第一次回到某个节点」和「右子树已经处理完了」，代码会长一截，但思路还是那一句：<strong>栈里存的是「还没处理完的祖先」</strong>。</p>
+<h3 id="更进一步：Morris-遍历（不用栈、不递归）">更进一步：Morris 遍历（不用栈、不递归）</h3>
+<p>既然递归和迭代都只是在维护「来时的路」，那能不能把这条路直接存在树里？可以——用叶子节点那些<strong>空着的右指针</strong>当「回程票」临时指回祖先，用完再拆掉。这样空间复杂度压到 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>O</mi><mo>(</mo><mn>1</mn><mo>)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="strut" style="height:0.75em;"></span><span class="strut bottom" style="height:1em;vertical-align:-0.25em;"></span><span class="base textstyle uncramped"><span class="mord mathit" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord mathrm">1</span><span class="mclose">)</span></span></span></span>：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">inorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">    vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">    TreeNode* cur = root;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">while</span> (cur != <span class="literal">nullptr</span>) &#123;</span><br><span class="line">        <span class="keyword">if</span> (cur-&gt;left == <span class="literal">nullptr</span>) &#123;</span><br><span class="line">            res.<span class="built_in">push_back</span>(cur-&gt;val);       <span class="comment">// 没有左子树，直接访问并向右</span></span><br><span class="line">            cur = cur-&gt;right;</span><br><span class="line">        &#125; <span class="keyword">else</span> &#123;</span><br><span class="line">            <span class="comment">// 找到左子树里的最右节点（中序下 cur 的前驱）</span></span><br><span class="line">            TreeNode* pre = cur-&gt;left;</span><br><span class="line">            <span class="keyword">while</span> (pre-&gt;right != <span class="literal">nullptr</span> &amp;&amp; pre-&gt;right != cur) pre = pre-&gt;right;</span><br><span class="line"></span><br><span class="line">            <span class="keyword">if</span> (pre-&gt;right == <span class="literal">nullptr</span>) &#123;   <span class="comment">// 第一次来：搭桥，然后深入左子树</span></span><br><span class="line">                pre-&gt;right = cur;</span><br><span class="line">                cur = cur-&gt;left;</span><br><span class="line">            &#125; <span class="keyword">else</span> &#123;                       <span class="comment">// 第二次来：说明左子树走完了，拆桥并访问</span></span><br><span class="line">                pre-&gt;right = <span class="literal">nullptr</span>;</span><br><span class="line">                res.<span class="built_in">push_back</span>(cur-&gt;val);</span><br><span class="line">                cur = cur-&gt;right;</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> res;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>Morris 会修改树的结构（虽然事后会还原），多线程环境下不安全，实际工程里几乎不用，但它能让你彻底明白：<strong><code>O(h)</code> 的栈空间到底在存什么。</strong> 知道了这一点，递归就从一个「玄学」变成了一个「实现细节」。</p>
+<h2 id="第四种遍历：层序（BFS-队列）">第四种遍历：层序（BFS + 队列）</h2>
+<p>前中后序都是深度优先，走的是一条道走到黑。还有一种完全不同的走法——一层一层来，这叫层序遍历，用的容器是<strong>队列</strong>：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line">vector&lt;vector&lt;<span class="type">int</span>&gt;&gt; <span class="built_in">levelOrder</span>(TreeNode* root) &#123;</span><br><span class="line">    vector&lt;vector&lt;<span class="type">int</span>&gt;&gt; res;</span><br><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>) <span class="keyword">return</span> res;</span><br><span class="line"></span><br><span class="line">    queue&lt;TreeNode*&gt; q;</span><br><span class="line">    q.<span class="built_in">push</span>(root);</span><br><span class="line">    <span class="keyword">while</span> (!q.<span class="built_in">empty</span>()) &#123;</span><br><span class="line">        <span class="type">int</span> size = q.<span class="built_in">size</span>();          <span class="comment">// 关键：先记下这一层的节点数</span></span><br><span class="line">        vector&lt;<span class="type">int</span>&gt; level;</span><br><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; size; i++) &#123;</span><br><span class="line">            TreeNode* cur = q.<span class="built_in">front</span>();</span><br><span class="line">            q.<span class="built_in">pop</span>();</span><br><span class="line">            level.<span class="built_in">push_back</span>(cur-&gt;val);</span><br><span class="line">            <span class="keyword">if</span> (cur-&gt;left)  q.<span class="built_in">push</span>(cur-&gt;left);</span><br><span class="line">            <span class="keyword">if</span> (cur-&gt;right) q.<span class="built_in">push</span>(cur-&gt;right);</span><br><span class="line">        &#125;</span><br><span class="line">        res.<span class="built_in">push_back</span>(level);</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> res;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p><code>int size = q.size();</code> 这一行是全场重点。不先记下来，<code>while</code> 里一边出队一边入队，<code>q.size()</code> 会不断变大，<strong>下一层的节点就会混进当前层</strong>，输出直接错位。这个坑几乎每个人都踩过一次。</p>
+<p>层序的价值在于「按层」这个语义本身：</p>
+<ul>
+<li>求最小深度（碰到第一个叶子就停，比 DFS 快）；</li>
+<li>按层打印 / 锯齿形遍历 / 右视图；</li>
+<li>判断完全二叉树（层序里出现的第一个 <code>nullptr</code> 之后不该再有节点）。</li>
+</ul>
+<h2 id="复杂度：为什么树题几乎都是-O-n">复杂度：为什么树题几乎都是 O(n)</h2>
+<ul>
+<li><strong>时间</strong>：每个节点被进入一次、访问一次，所以是 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>O</mi><mo>(</mo><mi>n</mi><mo>)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="strut" style="height:0.75em;"></span><span class="strut bottom" style="height:1em;vertical-align:-0.25em;"></span><span class="base textstyle uncramped"><span class="mord mathit" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord mathit">n</span><span class="mclose">)</span></span></span></span>。哪怕代码里嵌套了两个递归调用，总的调用次数也只是 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>2</mn><mi>n</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">2n+1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="strut" style="height:0.64444em;"></span><span class="strut bottom" style="height:0.72777em;vertical-align:-0.08333em;"></span><span class="base textstyle uncramped"><span class="mord mathrm">2</span><span class="mord mathit">n</span><span class="mbin">+</span><span class="mord mathrm">1</span></span></span></span> 级别，不要因为「调用看起来很吓人」就以为是指数级。</li>
+<li><strong>空间</strong>：递归栈的深度等于树高 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>h</mi></mrow><annotation encoding="application/x-tex">h</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="strut" style="height:0.69444em;"></span><span class="strut bottom" style="height:0.69444em;vertical-align:0em;"></span><span class="base textstyle uncramped"><span class="mord mathit">h</span></span></span></span>。平衡树 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>h</mi><mo>=</mo><mi>O</mi><mo>(</mo><mi>log</mi><mi>n</mi><mo>)</mo></mrow><annotation encoding="application/x-tex">h = O(\log n)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="strut" style="height:0.75em;"></span><span class="strut bottom" style="height:1em;vertical-align:-0.25em;"></span><span class="base textstyle uncramped"><span class="mord mathit">h</span><span class="mrel">=</span><span class="mord mathit" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mop">lo<span style="margin-right:0.01389em;">g</span></span><span class="mord mathit">n</span><span class="mclose">)</span></span></span></span>，退化成链的树 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>h</mi><mo>=</mo><mi>O</mi><mo>(</mo><mi>n</mi><mo>)</mo></mrow><annotation encoding="application/x-tex">h = O(n)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="strut" style="height:0.75em;"></span><span class="strut bottom" style="height:1em;vertical-align:-0.25em;"></span><span class="base textstyle uncramped"><span class="mord mathit">h</span><span class="mrel">=</span><span class="mord mathit" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord mathit">n</span><span class="mclose">)</span></span></span></span>。</li>
+</ul>
+<p>这里有个实际的坑：<strong>如果一个「树」实际上是 10 万个节点的单链（某些测试用例专门这么构造），递归会栈溢出。</strong> 表现为程序直接崩溃（<code>stack overflow</code> / 段错误），不是答案错误，很难和逻辑错误区分开。所以当你看到「递归写法过不了，但思路是对的」，先怀疑深度，换迭代。</p>
+<p>这也解释了为什么工程代码里遍历一棵很深的树，往往用迭代而不是递归——不是不喜欢递归，是怕栈。</p>
+<h2 id="踩坑清单">踩坑清单</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>坑</th>
+<th>正确做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>参数忘了写 <code>&amp;</code>，结果缺元素</td>
+<td>收集结果的容器一律传引用</td>
+</tr>
+<tr>
+<td>2</td>
+<td>终止条件判叶子，叶子自己被漏掉</td>
+<td>判 <code>nullptr</code>，让判断发生在「越过边界后」</td>
+</tr>
+<tr>
+<td>3</td>
+<td>前序迭代压栈顺序写反</td>
+<td>先压右再压左，出栈才是「中左右」</td>
+</tr>
+<tr>
+<td>4</td>
+<td>层序不记录 <code>size</code></td>
+<td>每层开头 <code>int size = q.size()</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>中序迭代照抄前序</td>
+<td>必须先沿左链压栈到底</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>root</code> 可能是空树，忘了判</td>
+<td>函数第一行判 <code>root == nullptr</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>递归里对同一个子树调用两次</td>
+<td>树天然不重复，重复调用一定是逻辑写错了</td>
+</tr>
+<tr>
+<td>8</td>
+<td>树极深导致栈溢出</td>
+<td>深度可能到 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>1</mn><msup><mn>0</mn><mn>5</mn></msup></mrow><annotation encoding="application/x-tex">10^5</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="strut" style="height:0.8141079999999999em;"></span><span class="strut bottom" style="height:0.8141079999999999em;vertical-align:0em;"></span><span class="base textstyle uncramped"><span class="mord mathrm">1</span><span class="mord"><span class="mord mathrm">0</span><span class="vlist"><span style="top:-0.363em;margin-right:0.05em;"><span class="fontsize-ensurer reset-size5 size5"><span style="font-size:0em;">​</span></span><span class="reset-textstyle scriptstyle uncramped"><span class="mord mathrm">5</span></span></span><span class="baseline-fix"><span class="fontsize-ensurer reset-size5 size5"><span style="font-size:0em;">​</span></span>​</span></span></span></span></span></span> 时改用迭代</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h1>从「会遍历」到「会解题」</h1>
+<p>到这里，遍历本身已经没什么难的了。但真实的题目不会问你「输出前序序列」，而是会问「这棵树的深度是多少」「翻转它」「路径和等于目标值的路径有几条」。</p>
+<p>好消息是：<strong>这些题和遍历用的是同一副骨架，差别只在「单层逻辑」那一行填什么。</strong></p>
+<p>遍历是骨架，题目是血肉。骨架永远是「终止条件 + 递归左右」，血肉是中间那几行。</p>
+<h2 id="例-1：最大深度（后序，靠返回值汇总）">例 1：最大深度（后序，靠返回值汇总）</h2>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">int</span> <span class="title">maxDepth</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>) <span class="keyword">return</span> <span class="number">0</span>;                          <span class="comment">// 终止条件</span></span><br><span class="line">    <span class="type">int</span> left  = <span class="built_in">maxDepth</span>(root-&gt;left);                       <span class="comment">// 左子树多深？</span></span><br><span class="line">    <span class="type">int</span> right = <span class="built_in">maxDepth</span>(root-&gt;right);                      <span class="comment">// 右子树多深？</span></span><br><span class="line">    <span class="keyword">return</span> <span class="built_in">max</span>(left, right) + <span class="number">1</span>;                            <span class="comment">// 单层逻辑：取大的那个 + 自己</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>这里返回值承担了「子树把答案告诉父节点」的职责，所以是典型的<strong>后序</strong>思路。写成一行就是 <code>return max(maxDepth(root-&gt;left), maxDepth(root-&gt;right)) + 1;</code></p>
+<p>注意 <code>+ 1</code> 的位置：它加的是「自己这一层」，这就是递归里那一层自增的来源。</p>
+<h2 id="例-2：翻转二叉树（前序，交换左右）">例 2：翻转二叉树（前序，交换左右）</h2>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">TreeNode* <span class="title">invertTree</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>) <span class="keyword">return</span> <span class="literal">nullptr</span>;</span><br><span class="line">    <span class="built_in">swap</span>(root-&gt;left, root-&gt;right);      <span class="comment">// 单层逻辑：交换自己的孩子</span></span><br><span class="line">    <span class="built_in">invertTree</span>(root-&gt;left);             <span class="comment">// 左子树自己也要翻</span></span><br><span class="line">    <span class="built_in">invertTree</span>(root-&gt;right);            <span class="comment">// 右子树自己也要翻</span></span><br><span class="line">    <span class="keyword">return</span> root;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>这题前序、后序都能过，<strong>唯独中序不行</strong>——这是个经典陷阱，值得单独说。</p>
+<p>中序的顺序是「左 → 中 → 右」，如果写成：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">invertTree</span>(root-&gt;left);              <span class="comment">// 先把左子树翻转好</span></span><br><span class="line"><span class="built_in">swap</span>(root-&gt;left, root-&gt;right);       <span class="comment">// 然后交换 —— 此时右孩子变成了「已经翻过的左子树」</span></span><br><span class="line"><span class="built_in">invertTree</span>(root-&gt;right);             <span class="comment">// 再去翻右子树 —— 实际翻的是刚才那个左子树</span></span><br></pre></td></tr></table></figure>
+<p>结果就是<strong>原来那棵左子树被翻转了两次（等于没翻），原来的右子树一次都没翻</strong>。要改成中序写法，第二次递归必须也走 <code>left</code>：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">invertTree</span>(root-&gt;left);</span><br><span class="line"><span class="built_in">swap</span>(root-&gt;left, root-&gt;right);</span><br><span class="line"><span class="built_in">invertTree</span>(root-&gt;left);              <span class="comment">// 注意：还是 left</span></span><br></pre></td></tr></table></figure>
+<p>这个例子说明：<strong>「这题用哪种遍历都行」很多时候是错觉</strong>，顺序一换，语义就变了。</p>
+<h2 id="例-3：路径总和（前序，靠参数往下传）">例 3：路径总和（前序，靠参数往下传）</h2>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">bool</span> <span class="title">hasPathSum</span><span class="params">(TreeNode* root, <span class="type">int</span> targetSum)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>) <span class="keyword">return</span> <span class="literal">false</span>;</span><br><span class="line">    <span class="comment">// 是叶子，且剩下的目标值刚好被自己吃掉</span></span><br><span class="line">    <span class="keyword">if</span> (root-&gt;left == <span class="literal">nullptr</span> &amp;&amp; root-&gt;right == <span class="literal">nullptr</span>) &#123;</span><br><span class="line">        <span class="keyword">return</span> targetSum == root-&gt;val;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> <span class="built_in">hasPathSum</span>(root-&gt;left,  targetSum - root-&gt;val)</span><br><span class="line">        || <span class="built_in">hasPathSum</span>(root-&gt;right, targetSum - root-&gt;val);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>两个值得抄下来的技巧：</p>
+<ol>
+<li><strong>用减法代替「维护一个路径和变量」</strong>。每往下走一层，就把当前节点的值从目标里扣掉，走到叶子时只需判断「剩下的目标值是不是正好等于叶子」。这样完全不用管「回溯时把值加回来」这件事——因为参数是按值传递的，每层天然有自己的副本。这是「往下传信息」型递归最常用的写法。</li>
+<li><strong><code>||</code> 短路</strong>。左子树找到答案了，右子树就不用再走了，这一行本身就带剪枝。</li>
+</ol>
+<p>如果题目改成「收集所有路径」，就得真的维护路径数组，那时候才需要 <code>push_back</code> + <code>pop_back</code> 手动回溯——<strong>回溯就是「进入时做选择，离开时撤销选择」</strong>，仍然是那两个时刻的用法。</p>
+<h2 id="递归的心法">递归的心法</h2>
+<p>最后几条，是写完上面这些之后我自己总结的：</p>
+<ol>
+<li><strong>不要试图在脑子里展开整棵树。</strong> 人脑能同时记住的层级大概就 5～7 层，而递归的展开是二维的。你越用力去「模拟」，越容易乱。真正该做的是验证「当前这一层」是否正确。</li>
+<li><strong>相信子问题已经解决。</strong> 写 <code>maxDepth(root-&gt;left)</code> 的时候，就当它一定返回了左子树的正确深度。这不是偷懒，这是递归的定义。</li>
+<li><strong>先用最小的例子验证单层逻辑。</strong> 一个节点的树、两个节点的树、只有左孩子的树——这三棵树能把 90% 的边界错误暴露出来。</li>
+<li><strong>递归写不出来时，回到三要素。</strong> 参数够不够？终止条件是什么？<strong>这一层</strong>要做什么？绝大多数「写不出来」都是因为这三条里有一条没想清楚，而不是因为不会递归。</li>
+<li><strong>「一看就会，一写就废」是正常的。</strong> 递归是一种需要手感的技能，看懂的瞬间和写对的瞬间之间隔着几十道题。这也是为什么我在<a href="/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86%E6%80%BB%E7%BB%93/">二叉树基础知识总结</a>那篇里给自己的最后一句提醒是「回到具体题目上手写」。</li>
+</ol>
+<hr>
+<blockquote>
+<p>小结：前中后序只是「同一副骨架里，访问动作插在不同位置」；树和递归之所以绑定，是因为树的定义本身就是递归的，而递归的栈正好替我们保存了「二维结构在一维指针世界里丢失的来路」。想明白这两句话，二叉树的题目就从「背模板」变成了「填骨架」。</p>
+</blockquote>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://lanxone.github.io/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86%E5%92%8C%E9%80%92%E5%BD%92/" data-id="cmyb4y3gt001mn8magh3057n4" data-title="二叉树遍历和递归" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" rel="tag">二叉树</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" rel="tag">算法感悟</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E9%80%92%E5%BD%92/" rel="tag">递归</a></li></ul>
+
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
+    <article id="post-二叉树基础知识总结" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86%E6%80%BB%E7%BB%93/" class="article-date">
+  <time class="dt-published" datetime="2026-10-26T07:13:04.000Z" itemprop="datePublished">2026-10-26</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86%E6%80%BB%E7%BB%93/">二叉树基础</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <h1>二叉树基础知识 · 复习速览</h1>
+<blockquote>
+<p>依据 <strong>代码随想录《二叉树理论基础篇》</strong> 整理 ｜ 只保留骨架、公式与易错点<br>
+适用：面试前 10 分钟扫读、刷题前找定位</p>
+</blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol>
+<li><a href="#%E4%B8%80%E5%8F%A5%E8%AF%9D%E9%A2%98%E7%BA%B2">一句话题纲</a></li>
+<li><a href="#%E4%B8%80%E5%9B%9B%E7%A7%8D%E6%A0%91">四种树</a></li>
+<li><a href="#%E4%BA%8C%E4%B8%A4%E7%A7%8D%E5%AD%98%E5%82%A8%E6%96%B9%E5%BC%8F">两种存储方式</a></li>
+<li><a href="#%E4%B8%89%E9%81%8D%E5%8E%86%E6%96%B9%E5%BC%8F">遍历方式</a></li>
+<li><a href="#%E5%9B%9B%E8%8A%82%E7%82%B9%E5%AE%9A%E4%B9%89">节点定义</a></li>
+<li><a href="#%E4%BA%94%E6%98%93%E9%94%99%E7%82%B9%E6%B1%87%E6%80%BB">易错点汇总</a></li>
+<li><a href="#%E5%85%AD%E8%80%83%E5%89%8D-60-%E7%A7%92%E8%87%AA%E6%9F%A5">考前 60 秒自查</a></li>
+</ol>
+<hr>
+<h2 id="一句话题纲">一句话题纲</h2>
+<p>二叉树的全部基础，其实就四个问题：<strong>有哪几种树</strong>、<strong>怎么存</strong>、<strong>怎么遍历</strong>、<strong>怎么定义节点</strong>。刷题时的六条主线，都挂在这四根柱子上。</p>
+<table>
+<thead>
+<tr>
+<th>刷题主线</th>
+<th>核心考点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>遍历方式</td>
+<td>前中后序（递归 / 迭代）、层序</td>
+</tr>
+<tr>
+<td>树的属性</td>
+<td>深度、节点数、是否平衡、路径、左叶子之和</td>
+</tr>
+<tr>
+<td>修改与构造</td>
+<td>翻转、合并、按序列构造、删除节点</td>
+</tr>
+<tr>
+<td>BST 的属性</td>
+<td>有序性、验证、众数、区间和</td>
+</tr>
+<tr>
+<td>公共祖先</td>
+<td>普通二叉树 LCA、BST 的 LCA</td>
+</tr>
+<tr>
+<td>BST 的修改</td>
+<td>插入、删除、修剪、构造</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="一、四种树">一、四种树</h2>
+<p>解题中最常打交道的是前两种（没有数值要求），理解后两种（有数值、有序）。</p>
+<table>
+<thead>
+<tr>
+<th>种类</th>
+<th>定义要点</th>
+<th>关键结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>满二叉树</strong></td>
+<td>只有度为 0 和度为 2 的结点，叶子全部<strong>在同一层</strong></td>
+<td>深度 k ⇒ 共 <strong>2^k − 1</strong> 个节点</td>
+</tr>
+<tr>
+<td><strong>完全二叉树</strong></td>
+<td>除最底层外每层填满，最底层节点<strong>自左向右连续集中在最左</strong></td>
+<td>底层为第 h 层 ⇒ 该层有 <strong>1 ~ 2^(h−1)</strong> 个节点</td>
+</tr>
+<tr>
+<td><strong>二叉搜索树</strong></td>
+<td>左子树全部 &lt; 根 &lt; 右子树全部，且左右子树也是 BST</td>
+<td><strong>中序遍历 = 单调递增</strong></td>
+</tr>
+<tr>
+<td><strong>平衡二叉搜索树</strong></td>
+<td>空树，或左右子树高度差绝对值 <strong>≤ 1</strong>，且左右子树也各自平衡</td>
+<td>增删查稳定 <strong>O(log n)</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="完全二叉树的正确形状">完全二叉树的正确形状</h3>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">     1</span><br><span class="line">   /   \</span><br><span class="line">  2     3</span><br><span class="line"> / \   /</span><br><span class="line">4   5 6        ← 底层 4、5、6 自左向右连续填满，是完全二叉树</span><br></pre></td></tr></table></figure>
+<h3 id="完全二叉树的典型陷阱">完全二叉树的典型陷阱</h3>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">   1</span><br><span class="line"> /   \</span><br><span class="line">2     3</span><br><span class="line"> \   /</span><br><span class="line">  5 6        ← 左空右有，不是完全二叉树</span><br></pre></td></tr></table></figure>
+<blockquote>
+<p><strong>易错 1</strong>：只要出现「左边空、右边有」的错位，或某层没填满却已进入下一层，就<strong>不是</strong>完全二叉树。判定标准只有一条：<strong>自左向右连续填满</strong>。</p>
+</blockquote>
+<blockquote>
+<p><strong>易错 2</strong>：<strong>堆（优先级队列）是一种完全二叉树</strong>，只是额外保证了父子节点的大小顺序；所以堆既不是满二叉树，也不一定是 BST。</p>
+</blockquote>
+<blockquote>
+<p><strong>容器底层要知道</strong>：<code>map / set / multimap / multiset</code> 底层是<strong>平衡二叉搜索树（红黑树）</strong>，增删查 O(log n)；而 <code>unordered_map / unordered_set</code> 底层是<strong>哈希表</strong>，平均 O(1)。分析复杂度时不能混。</p>
+</blockquote>
+<hr>
+<h2 id="二、两种存储方式">二、两种存储方式</h2>
+<p><strong>链式存储</strong>用指针把散落各处的节点串起来（主流、好理解）；<strong>顺序存储</strong>用数组，元素在内存中连续分布。</p>
+<h3 id="数组存储的寻址公式（父节点下标为-i）">数组存储的寻址公式（父节点下标为 i）</h3>
+<table>
+<thead>
+<tr>
+<th>关系</th>
+<th>下标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>左孩子</td>
+<td><strong>i × 2 + 1</strong></td>
+</tr>
+<tr>
+<td>右孩子</td>
+<td><strong>i × 2 + 2</strong></td>
+</tr>
+</tbody>
+</table>
+<p>示例：下标 <code>1</code> 的左右孩子是 <code>3</code>、<code>4</code>；下标 <code>2</code> 的左右孩子是 <code>5</code>、<code>6</code>。</p>
+<table>
+<thead>
+<tr>
+<th>下标</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>值</td>
+<td>1</td>
+<td>2</td>
+<td>3</td>
+<td>4</td>
+<td>5</td>
+<td>6</td>
+<td>7</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>记住结论</strong>：用数组<strong>依然可以</strong>表示二叉树（完全二叉树用数组最省空间，堆就是这么做的）；但链式存储更直观，一般实现都用链式。</p>
+</blockquote>
+<hr>
+<h2 id="三、遍历方式">三、遍历方式</h2>
+<p>先分两大类，再往下展开 —— 这样遍历就不是零散的知识点，而是一棵树。</p>
+<table>
+<thead>
+<tr>
+<th>大类</th>
+<th>具体方式</th>
+<th>实现结构</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>深度优先 DFS</strong><br>一条路走到叶子再回退</td>
+<td>前序 中左右<br>中序 左中右<br>后序 左右中</td>
+<td>递归（默认）<br>或显式栈迭代</td>
+<td>三种顺序只是<strong>访问中间节点的时机</strong>不同，代码骨架完全一样</td>
+</tr>
+<tr>
+<td><strong>广度优先 BFS</strong><br>一层一层往外扩</td>
+<td>层序遍历</td>
+<td>队列 queue</td>
+<td>先进先出，天然保证「逐层」；只能迭代</td>
+</tr>
+</tbody>
+</table>
+<h3 id="一句话记住前中后">一句话记住前中后</h3>
+<blockquote>
+<p>前、中、后指的是<strong>中间那个节点在遍历序列里的位置</strong>。<br>
+中间节点先访问 → 前序；夹在左右之间 → 中序；最后访问 → 后序。</p>
+</blockquote>
+<h3 id="用同一棵树核对（检查自己是否真的分清）">用同一棵树核对（检查自己是否真的分清）</h3>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">     1</span><br><span class="line">   /   \</span><br><span class="line">  2     3</span><br><span class="line"> / \   / \</span><br><span class="line">4   5 6   7</span><br></pre></td></tr></table></figure>
+<table>
+<thead>
+<tr>
+<th>遍历</th>
+<th>序列</th>
+<th>记忆</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>前序</td>
+<td><code>1 2 4 5 3 6 7</code></td>
+<td>先根，再左，再右</td>
+</tr>
+<tr>
+<td>中序</td>
+<td><code>4 2 5 1 6 3 7</code></td>
+<td>左 → 根 → 右（BST 上就是升序）</td>
+</tr>
+<tr>
+<td>后序</td>
+<td><code>4 5 2 6 7 3 1</code></td>
+<td>最后才是根（适合自底向上收集信息）</td>
+</tr>
+<tr>
+<td>层序</td>
+<td><code>1 2 3 4 5 6 7</code></td>
+<td>逐层从左到右</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>易错 3</strong>：DFS 用<strong>栈</strong>（递归本身就是系统栈），BFS 必须用<strong>队列</strong>。选错容器，遍历逻辑不可能对。</p>
+</blockquote>
+<h3 id="遍历方式怎么选">遍历方式怎么选</h3>
+<table>
+<thead>
+<tr>
+<th>需求</th>
+<th>选</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>父节点决定子节点（自上而下传参）</td>
+<td>前序</td>
+</tr>
+<tr>
+<td>子树结果汇总成父节点（自下而上返值）</td>
+<td>后序</td>
+</tr>
+<tr>
+<td>利用 BST 的有序性</td>
+<td>中序</td>
+</tr>
+<tr>
+<td>按层处理 / 求最浅深度</td>
+<td>层序</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="四、节点定义">四、节点定义</h2>
+<p>和链表节点几乎一样，只多了<strong>一个</strong>指向孩子的指针。面试常要求<strong>白纸手写</strong>，不能只「看懂」。</p>
+<p><strong>C++</strong></p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">struct</span> <span class="title class_">TreeNode</span> &#123;</span><br><span class="line">    <span class="type">int</span> val;</span><br><span class="line">    TreeNode *left;</span><br><span class="line">    TreeNode *right;</span><br><span class="line">    <span class="built_in">TreeNode</span>(<span class="type">int</span> x) : <span class="built_in">val</span>(x), <span class="built_in">left</span>(<span class="literal">NULL</span>), <span class="built_in">right</span>(<span class="literal">NULL</span>) &#123;&#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+<p><strong>Java</strong></p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">TreeNode</span> &#123;</span><br><span class="line">    <span class="type">int</span> val;</span><br><span class="line">    TreeNode left;</span><br><span class="line">    TreeNode right;</span><br><span class="line"></span><br><span class="line">    TreeNode() &#123;&#125;</span><br><span class="line">    TreeNode(<span class="type">int</span> val) &#123; <span class="built_in">this</span>.val = val; &#125;</span><br><span class="line">    TreeNode(<span class="type">int</span> val, TreeNode left, TreeNode right) &#123;</span><br><span class="line">        <span class="built_in">this</span>.val = val;</span><br><span class="line">        <span class="built_in">this</span>.left = left;</span><br><span class="line">        <span class="built_in">this</span>.right = right;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p><strong>Python</strong></p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">TreeNode</span>:</span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, val, left=<span class="literal">None</span>, right=<span class="literal">None</span></span>):</span><br><span class="line">        <span class="variable language_">self</span>.val = val</span><br><span class="line">        <span class="variable language_">self</span>.left = left</span><br><span class="line">        <span class="variable language_">self</span>.right = right</span><br></pre></td></tr></table></figure>
+<hr>
+<h2 id="五、易错点汇总">五、易错点汇总</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>易错点</th>
+<th>正确认知</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>完全二叉树判定</td>
+<td>必须<strong>自左向右连续填满</strong>，左空右有即错</td>
+</tr>
+<tr>
+<td>2</td>
+<td>堆的性质</td>
+<td>堆 = <strong>完全二叉树</strong> + 父子顺序，不是「满二叉树」</td>
+</tr>
+<tr>
+<td>3</td>
+<td>容器底层</td>
+<td><code>map/set</code> = 平衡 BST；<code>unordered_*</code> = 哈希表</td>
+</tr>
+<tr>
+<td>4</td>
+<td>DFS/BFS 容器</td>
+<td>DFS 配<strong>栈</strong>（递归），BFS 配<strong>队列</strong></td>
+</tr>
+<tr>
+<td>5</td>
+<td>前中后序混淆</td>
+<td>只看<strong>中间节点</strong>排第几</td>
+</tr>
+<tr>
+<td>6</td>
+<td>数组下标</td>
+<td><code>2i+1</code> / <code>2i+2</code>（0 起）；若从 1 开始编号则是 <code>2i</code> / <code>2i+1</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="六、考前-60-秒自查">六、考前 60 秒自查</h2>
+<ul>
+<li>[ ] 满二叉树节点数公式是 <strong>2^k − 1</strong>，能立刻画出深度 3 的满二叉树</li>
+<li>[ ] 能一眼判断「这不是完全二叉树」：<strong>最底层没有自左向右连续填满</strong></li>
+<li>[ ] 说得出<strong>堆 = 完全二叉树</strong>、<strong>map/set 底层 = 平衡 BST</strong></li>
+<li>[ ] 数组存储：父 <code>i</code> → 左 <code>2i+1</code>、右 <code>2i+2</code></li>
+<li>[ ] 前中后序 = 中间节点在序列中的位置；DFS 配栈，BFS 配队列</li>
+<li>[ ] 默写节点结构体：一个值 + 两个指针 + 构造函数</li>
+<li>[ ] BST 的中序遍历是<strong>升序</strong>，平衡 BST 的增删查是 <strong>O(log n)</strong></li>
+</ul>
+<blockquote>
+<p><strong>最后提醒</strong>：二叉树题的难点不在概念，而在<strong>递归</strong>——「一看就会，一写就废」。复习完基础，务必回到具体题目上手写递归三要素：<strong>参数与返回值、终止条件、单层逻辑</strong>。</p>
+</blockquote>
+<hr>
+<p>整理自 代码随想录《二叉树理论基础篇》 · 仅用于个人复习</p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://lanxone.github.io/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86%E6%80%BB%E7%BB%93/" data-id="cmyb4y3gr001hn8ma7p2w4265" data-title="二叉树基础" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" rel="tag">算法感悟</a></li></ul>
+
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
+    <article id="post-Godot02-角色移动脚本" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2026/10/25/Godot02-%E8%A7%92%E8%89%B2%E7%A7%BB%E5%8A%A8%E8%84%9A%E6%9C%AC/" class="article-date">
+  <time class="dt-published" datetime="2026-10-25T11:24:04.000Z" itemprop="datePublished">2026-10-25</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/2026/10/25/Godot02-%E8%A7%92%E8%89%B2%E7%A7%BB%E5%8A%A8%E8%84%9A%E6%9C%AC/">Godot02:角色移动脚本（GDScript 语法复习）</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <p>上一篇 <a href="/2026/10/24/Godot01-%E5%88%9B%E5%BB%BA%E4%B8%80%E4%B8%AA%E8%83%BD%E5%8A%A8%E7%9A%84%E8%A7%92%E8%89%B2/">Godot01：创建一个能动的角色</a> 搭好了节点和动画，这一篇把 <code>player.gd</code> 按注释逐段拆开，方便以后快速复习 GDScript 的写法和这段移动逻辑。</p>
+<h2 id="完整代码">完整代码</h2>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">##这是一个Godot脚本文件,有大量的注释帮助我快速回忆GDScript的语法和用法</span></span><br><span class="line"><span class="comment">##这里包含extends、const、var、func、if、else、elif、while、for等语法</span></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">extends</span> <span class="class">CharacterBody2D</span></span><br><span class="line"><span class="comment">##这是类似于Unity中的Rigidbody2D的东西，继承了这个类就可以使用move_and_slide()方法来移动角色</span></span><br><span class="line"><span class="comment">##extends就类似C++里的#include &quot;CharacterBody2D.h&quot;</span></span><br><span class="line"><span class="comment">##这个语言很像Python，继承类的语法是extends，</span></span><br><span class="line"><span class="comment">##函数定义是func，变量定义是var，类型标注是:类型名</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> <span class="constant">SPEED</span> = <span class="number">100.0</span></span><br><span class="line"><span class="comment">###定义一个常量SPEED，表示角色的移动速度</span></span><br><span class="line"><span class="keyword">var</span> current_direction = <span class="string">&quot;none&quot;</span></span><br><span class="line"><span class="comment">###定义一个变量current_direction，表示角色当前的移动方向，初始值为&quot;none&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">_ready</span>():</span><br><span class="line">	<span class="comment">##_ready()是Godot中节点准备就绪时调用的函数，类似于Unity中的Start()函数</span></span><br><span class="line">	<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;front_idle&quot;</span>)</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="comment">##_physics_process是Godot中每帧调用的函数，delta是上一帧到这一帧的时间间隔</span></span><br><span class="line">	<span class="comment">##_下划线开头的函数是Godot的内置函数，类似于Unity中的Update()函数</span></span><br><span class="line">	<span class="comment">##pass这个是一个占位符，表示这个函数暂时没有实现任何功能</span></span><br><span class="line">	<span class="function">player_movement</span>(delta)</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">player_movement</span>(delta):</span><br><span class="line">	<span class="keyword">if</span> <span class="class">Input</span>.<span class="function">is_action_pressed</span>(<span class="string">&quot;ui_right&quot;</span>):</span><br><span class="line">		<span class="comment">##Input是Godot中处理输入的类，is_action_pressed是判断某个输入动作是否被按下</span></span><br><span class="line">		<span class="comment">##&quot;ui_right&quot;是Godot中默认的向右移动的输入动作，可以在项目设置中修改</span></span><br><span class="line">		<span class="function">play_animation</span>(<span class="number">1</span>)<span class="comment">##调用play_animation()函数来播放角色的动画</span></span><br><span class="line">		velocity.x = <span class="constant">SPEED</span></span><br><span class="line">		current_direction = <span class="string">&quot;right&quot;</span></span><br><span class="line">		<span class="comment">##velocity是CharacterBody2D类的一个属性，表示角色的速度</span></span><br><span class="line">		velocity.y = <span class="number">0</span></span><br><span class="line">	<span class="keyword">elif</span> <span class="class">Input</span>.<span class="function">is_action_pressed</span>(<span class="string">&quot;ui_left&quot;</span>):</span><br><span class="line">		<span class="function">play_animation</span>(<span class="number">1</span>)<span class="comment">##调用play_animation()函数来播放角色的动画</span></span><br><span class="line">		velocity.x = -<span class="constant">SPEED</span></span><br><span class="line">		current_direction = <span class="string">&quot;left&quot;</span></span><br><span class="line">		velocity.y = <span class="number">0</span></span><br><span class="line">	<span class="keyword">elif</span> <span class="class">Input</span>.<span class="function">is_action_pressed</span>(<span class="string">&quot;ui_down&quot;</span>):</span><br><span class="line">		<span class="function">play_animation</span>(<span class="number">1</span>)<span class="comment">##调用play_animation()函数来播放角色的动画</span></span><br><span class="line">		velocity.y = <span class="constant">SPEED</span></span><br><span class="line">		current_direction = <span class="string">&quot;down&quot;</span></span><br><span class="line">		velocity.x = <span class="number">0</span></span><br><span class="line">	<span class="keyword">elif</span> <span class="class">Input</span>.<span class="function">is_action_pressed</span>(<span class="string">&quot;ui_up&quot;</span>):</span><br><span class="line">		<span class="function">play_animation</span>(<span class="number">1</span>)<span class="comment">##调用play_animation()函数来播放角色的动画</span></span><br><span class="line">		velocity.y = -<span class="constant">SPEED</span></span><br><span class="line">		current_direction = <span class="string">&quot;up&quot;</span></span><br><span class="line">		velocity.x = <span class="number">0</span></span><br><span class="line">	<span class="keyword">else</span>:</span><br><span class="line">		<span class="function">play_animation</span>(<span class="number">0</span>)<span class="comment">##调用play_animation()函数来播放角色的动画</span></span><br><span class="line">		velocity.x = <span class="number">0</span></span><br><span class="line">		velocity.y = <span class="number">0</span></span><br><span class="line"></span><br><span class="line">	<span class="function">move_and_slide</span>()<span class="comment">##这个方法是CharacterBody2D类的一个方法，用于移动角色并处理碰撞</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">play_animation</span>(movement):</span><br><span class="line">	<span class="comment">##这个函数是用来播放角色的动画的</span></span><br><span class="line">	<span class="keyword">var</span> anim = <span class="variable">$AnimatedSprite2D</span><span class="comment">##$AnimatedSprite2D是Godot中获取节点的语法，表示获取当前节点下的AnimatedSprite2D节点</span></span><br><span class="line"></span><br><span class="line">	<span class="keyword">if</span> current_direction == <span class="string">&quot;right&quot;</span>:</span><br><span class="line">		anim.flip_h = <span class="literal">false</span></span><br><span class="line">		<span class="comment">##anim.flip_h是AnimatedSprite2D类的一个属性，</span></span><br><span class="line">		<span class="comment">##表示是否水平翻转动画,</span></span><br><span class="line">		<span class="comment">##因为我们只有一个左右通用的动画</span></span><br><span class="line">		<span class="keyword">if</span> movement == <span class="number">1</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;side_walk&quot;</span>)</span><br><span class="line">			<span class="comment">##anim.play()是AnimatedSprite2D类的一个方法，用于播放动画，参数是动画的名称</span></span><br><span class="line">		<span class="keyword">elif</span> movement == <span class="number">0</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;side_idle&quot;</span>)</span><br><span class="line">	<span class="keyword">elif</span> current_direction == <span class="string">&quot;left&quot;</span>:</span><br><span class="line">		anim.flip_h = <span class="literal">true</span></span><br><span class="line">		<span class="keyword">if</span> movement == <span class="number">1</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;side_walk&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> movement == <span class="number">0</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;side_idle&quot;</span>)</span><br><span class="line">	<span class="keyword">elif</span> current_direction == <span class="string">&quot;down&quot;</span>:</span><br><span class="line">		<span class="keyword">if</span> movement == <span class="number">1</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;front_walk&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> movement == <span class="number">0</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;front_idle&quot;</span>)</span><br><span class="line">	<span class="keyword">elif</span> current_direction == <span class="string">&quot;up&quot;</span>:</span><br><span class="line">		<span class="keyword">if</span> movement == <span class="number">1</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;back_walk&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> movement == <span class="number">0</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;back_idle&quot;</span>)</span><br><span class="line">	<span class="keyword">else</span>:</span><br><span class="line">		<span class="keyword">if</span> current_direction == <span class="string">&quot;none&quot;</span> || current_direction == <span class="string">&quot;up&quot;</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;back_idle&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> current_direction == <span class="string">&quot;down&quot;</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;front_idle&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> current_direction == <span class="string">&quot;left&quot;</span> || current_direction == <span class="string">&quot;right&quot;</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;side_idle&quot;</span>)</span><br></pre></td></tr></table></figure>
+<h2 id="语法速记">语法速记</h2>
+<ul>
+<li><code>extends CharacterBody2D</code>：继承节点类型，作用类似 Unity 里的 <code>Rigidbody2D</code>，继承后才有 <code>move_and_slide()</code>；可以类比 C++ 的 <code>#include &quot;CharacterBody2D.h&quot;</code>。</li>
+<li>GDScript 像 Python：继承用 <code>extends</code>，函数用 <code>func</code>，变量用 <code>var</code>，常量用 <code>const</code>，类型标注写成 <code>变量名:类型名</code>。</li>
+<li><code>$AnimatedSprite2D</code>：获取当前节点下的子节点，等价于 <code>get_node(&quot;AnimatedSprite2D&quot;)</code>。</li>
+<li><code>_</code> 开头的函数是 Godot 的内置回调：<code>_ready()</code> 对应 Unity 的 <code>Start()</code>，<code>_physics_process(delta)</code> 对应 <code>Update()</code>，<code>delta</code> 是上一帧到这一帧的时间间隔。</li>
+<li><code>pass</code> 是占位符，表示函数暂时不实现任何功能。</li>
+</ul>
+<h2 id="逻辑说明">逻辑说明</h2>
+<h3 id="常量与状态">常量与状态</h3>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> <span class="constant">SPEED</span> = <span class="number">100.0</span></span><br><span class="line"><span class="keyword">var</span> current_direction = <span class="string">&quot;none&quot;</span></span><br></pre></td></tr></table></figure>
+<p><code>SPEED</code> 是移动速度常量；<code>current_direction</code> 记录当前朝向，初始为 <code>&quot;none&quot;</code>，供动画播放时判断用哪个方向的动画。</p>
+<h3 id="ready-：初始动画"><code>_ready()</code>：初始动画</h3>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_ready</span>():</span><br><span class="line">	<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;front_idle&quot;</span>)</span><br></pre></td></tr></table></figure>
+<p>节点准备就绪时先播放正面待机动画。</p>
+<h3 id="player-movement-delta-：读取输入并设置速度"><code>player_movement(delta)</code>：读取输入并设置速度</h3>
+<p>用 <code>Input.is_action_pressed(&quot;ui_right&quot;)</code> 这类方法判断输入动作是否按下，<code>ui_right</code> 等是 Godot 默认的输入动作，可以在项目设置里改。</p>
+<ul>
+<li>方向判断用 <code>if / elif</code> 链，所以同时按多个键时只有一个方向生效，优先级是：右 → 左 → 下 → 上。</li>
+<li>有输入时把 <code>velocity</code> 对应轴设为 <code>±SPEED</code>，另一轴清零；没有输入时两轴都清零，并播放待机动画（<code>play_animation(0)</code>）。</li>
+<li><code>velocity</code> 是 <code>CharacterBody2D</code> 的属性，表示角色速度。</li>
+<li>最后统一调用 <code>move_and_slide()</code>，让角色按速度移动并处理碰撞。</li>
+</ul>
+<h3 id="play-animation-movement-：按朝向和状态选动画"><code>play_animation(movement)</code>：按朝向和状态选动画</h3>
+<p>参数 <code>movement</code> 表示状态：<code>1</code> 是移动，<code>0</code> 是静止。<code>anim.flip_h</code> 控制水平翻转，因为左右共用同一套动画。</p>
+<table>
+<thead>
+<tr>
+<th>朝向</th>
+<th>移动</th>
+<th>静止</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>right</code></td>
+<td><code>side_walk</code>（<code>flip_h = false</code>）</td>
+<td><code>side_idle</code></td>
+</tr>
+<tr>
+<td><code>left</code></td>
+<td><code>side_walk</code>（<code>flip_h = true</code>）</td>
+<td><code>side_idle</code></td>
+</tr>
+<tr>
+<td><code>down</code></td>
+<td><code>front_walk</code></td>
+<td><code>front_idle</code></td>
+</tr>
+<tr>
+<td><code>up</code></td>
+<td><code>back_walk</code></td>
+<td><code>back_idle</code></td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>—</td>
+<td><code>back_idle</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>anim.play()</code> 的参数就是动画名称，要和 <code>SpriteFrames</code> 里的命名一致。</p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://lanxone.github.io/2026/10/25/Godot02-%E8%A7%92%E8%89%B2%E7%A7%BB%E5%8A%A8%E8%84%9A%E6%9C%AC/" data-id="cmyb4y3gi000kn8ma3qhogdqq" data-title="Godot02:角色移动脚本（GDScript 语法复习）" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Godot/" rel="tag">Godot</a></li></ul>
 
     </footer>
   </div>
@@ -710,7 +1342,7 @@
 
   <nav id="page-nav">
     
-    <a class="extend prev" rel="prev" href="/page/4/">&laquo; 上一页</a><a class="page-number" href="/">1</a><span class="space">&hellip;</span><a class="page-number" href="/page/3/">3</a><a class="page-number" href="/page/4/">4</a><span class="page-number current">5</span><a class="page-number" href="/page/6/">6</a><a class="page-number" href="/page/7/">7</a><span class="space">&hellip;</span><a class="page-number" href="/page/11/">11</a><a class="extend next" rel="next" href="/page/6/">下一页 &raquo;</a>
+    <a class="extend prev" rel="prev" href="/page/4/">&laquo; 上一页</a><a class="page-number" href="/">1</a><span class="space">&hellip;</span><a class="page-number" href="/page/3/">3</a><a class="page-number" href="/page/4/">4</a><span class="page-number current">5</span><a class="page-number" href="/page/6/">6</a><a class="page-number" href="/page/7/">7</a><span class="space">&hellip;</span><a class="page-number" href="/page/12/">12</a><a class="extend next" rel="next" href="/page/6/">下一页 &raquo;</a>
   </nav>
 
 </section>
@@ -724,7 +1356,7 @@
   <div class="widget-wrap">
     <h3 class="widget-title">标签云</h3>
     <div class="widget tagcloud">
-      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.67px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.67px;">C++开发笔记</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.33px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 11.67px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 10px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.33px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.67px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 10px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.33px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 13.33px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 11.67px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E5%BC%80%E5%8F%91%E6%97%A5%E5%BF%97/" style="font-size: 10px;">游戏开发日志</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 11.67px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 10px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a>
+      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.43px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 17.14px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.57px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.86px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.43px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 14.29px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.43px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.43px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 14.29px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.86px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.86px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.86px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15.71px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 18.57px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.43px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a>
     </div>
   </div>
 
@@ -746,23 +1378,23 @@
       <ul>
         
           <li>
-            <a href="/2026/12/30/%E5%9B%9E%E5%90%88%E5%88%B6%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F-%E7%AC%AC%E4%B8%80%E6%AD%A5%E4%B8%8D%E6%98%AF%E5%86%99%E4%BB%A3%E7%A0%81/">回合制战斗系统：第一步不是写代码</a>
+            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E4%B8%8E%E6%99%BA%E8%83%BD%E5%B0%8F%E8%BD%A6/">嵌入式学习与智能小车：系列目录</a>
           </li>
         
           <li>
-            <a href="/2026/12/26/%E4%BB%8EBigWalk%E5%88%B0%E7%94%B5%E9%94%AF%E4%BA%BA-%E6%88%91%E6%83%B3%E5%81%9A%E7%9A%84%E6%AD%A6%E4%BE%A0%E6%B8%B8%E6%88%8F/">从 Big Walk 到电锯人：我想做的武侠游戏</a>
+            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-OpenGL%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE/">OpenGL 环境配置：系列目录</a>
           </li>
         
           <li>
-            <a href="/2026/11/05/116-%E5%A1%AB%E5%85%85%E6%AF%8F%E4%B8%AA%E8%8A%82%E7%82%B9%E7%9A%84%E4%B8%8B%E4%B8%80%E4%B8%AA%E5%8F%B3%E4%BE%A7%E8%8A%82%E7%82%B9%E6%8C%87%E9%92%88/">116. 填充每个节点的下一个右侧节点指针</a>
+            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-CSAPP%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/">CSAPP 读书笔记：系列目录</a>
           </li>
         
           <li>
-            <a href="/2026/11/04/EDA01-%E6%96%B0%E5%BB%BA%E5%85%83%E4%BB%B6%E5%BA%93%E4%B8%8E%E7%AC%AC%E4%B8%80%E4%B8%AA%E5%99%A8%E4%BB%B6/">EDA01:立创EDA入门——新建元件库与第一个器件</a>
+            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F-%E4%BA%8C%E5%8F%89%E6%A0%91/">算法感悟·二叉树：系列目录</a>
           </li>
         
           <li>
-            <a href="/2026/11/03/GitHub%E5%A4%9A%E4%BA%BA%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91%E6%B5%81%E7%A8%8B/">GitHub 多人协作开发流程：分支、同步、变基与 PR</a>
+            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F-%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97/">算法感悟·栈与队列：系列目录</a>
           </li>
         
       </ul>
@@ -3479,7 +4111,7 @@ body.lanx-todo-active .article-inner > *:not(.article-entry) { display: none !im
 }
 </style>
 <script src="/js/todolist-app.js"></script>
-
+<script src="/js/visitor.js?v=23e542bf" defer></script>
 <!-- ======= 全局样式:Toast + Twikoo 美化 + 留言板特殊化 ======= -->
 <style>
   /* --- Toast 提示 --- */
@@ -3720,5 +4352,5 @@ body.lanx-todo-active .article-inner > *:not(.article-entry) { display: none !im
   if (isGuestbook) { initTwikooBody(); window.__twikooInited__ = true; }
 })();
 </script>
-  <script src="/js/visitor.js?v=23e542bf" defer></script><!-- hexo injector body_end end --></body>
+  <!-- hexo injector body_end end --></body>
 </html>

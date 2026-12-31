@@ -84,10 +84,10 @@
       <div class="outer">
         <section id="main">
   
-    <article id="post-Godot02-角色移动脚本" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+    <article id="post-非递归的二叉树遍历" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
-    <a href="/2026/10/25/Godot02-%E8%A7%92%E8%89%B2%E7%A7%BB%E5%8A%A8%E8%84%9A%E6%9C%AC/" class="article-date">
-  <time class="dt-published" datetime="2026-10-25T11:24:04.000Z" itemprop="datePublished">2026-10-25</time>
+    <a href="/2026/10/29/%E9%9D%9E%E9%80%92%E5%BD%92%E7%9A%84%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86/" class="article-date">
+  <time class="dt-published" datetime="2026-10-29T01:25:03.000Z" itemprop="datePublished">2026-10-29</time>
 </a>
     
   </div>
@@ -98,7 +98,7 @@
         
   
     <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/25/Godot02-%E8%A7%92%E8%89%B2%E7%A7%BB%E5%8A%A8%E8%84%9A%E6%9C%AC/">Godot02:角色移动脚本（GDScript 语法复习）</a>
+      <a class="p-name article-title" href="/2026/10/29/%E9%9D%9E%E9%80%92%E5%BD%92%E7%9A%84%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86/">非递归的二叉树遍历</a>
     </h1>
   
 
@@ -106,309 +106,200 @@
     
     <div class="e-content article-entry" itemprop="articleBody">
       
-        <p>上一篇 <a href="/2026/10/24/Godot01-%E5%88%9B%E5%BB%BA%E4%B8%80%E4%B8%AA%E8%83%BD%E5%8A%A8%E7%9A%84%E8%A7%92%E8%89%B2/">Godot01：创建一个能动的角色</a> 搭好了节点和动画，这一篇把 <code>player.gd</code> 按注释逐段拆开，方便以后快速复习 GDScript 的写法和这段移动逻辑。</p>
-<h2 id="完整代码">完整代码</h2>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">##这是一个Godot脚本文件,有大量的注释帮助我快速回忆GDScript的语法和用法</span></span><br><span class="line"><span class="comment">##这里包含extends、const、var、func、if、else、elif、while、for等语法</span></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">extends</span> <span class="class">CharacterBody2D</span></span><br><span class="line"><span class="comment">##这是类似于Unity中的Rigidbody2D的东西，继承了这个类就可以使用move_and_slide()方法来移动角色</span></span><br><span class="line"><span class="comment">##extends就类似C++里的#include &quot;CharacterBody2D.h&quot;</span></span><br><span class="line"><span class="comment">##这个语言很像Python，继承类的语法是extends，</span></span><br><span class="line"><span class="comment">##函数定义是func，变量定义是var，类型标注是:类型名</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> <span class="constant">SPEED</span> = <span class="number">100.0</span></span><br><span class="line"><span class="comment">###定义一个常量SPEED，表示角色的移动速度</span></span><br><span class="line"><span class="keyword">var</span> current_direction = <span class="string">&quot;none&quot;</span></span><br><span class="line"><span class="comment">###定义一个变量current_direction，表示角色当前的移动方向，初始值为&quot;none&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">_ready</span>():</span><br><span class="line">	<span class="comment">##_ready()是Godot中节点准备就绪时调用的函数，类似于Unity中的Start()函数</span></span><br><span class="line">	<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;front_idle&quot;</span>)</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="comment">##_physics_process是Godot中每帧调用的函数，delta是上一帧到这一帧的时间间隔</span></span><br><span class="line">	<span class="comment">##_下划线开头的函数是Godot的内置函数，类似于Unity中的Update()函数</span></span><br><span class="line">	<span class="comment">##pass这个是一个占位符，表示这个函数暂时没有实现任何功能</span></span><br><span class="line">	<span class="function">player_movement</span>(delta)</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">player_movement</span>(delta):</span><br><span class="line">	<span class="keyword">if</span> <span class="class">Input</span>.<span class="function">is_action_pressed</span>(<span class="string">&quot;ui_right&quot;</span>):</span><br><span class="line">		<span class="comment">##Input是Godot中处理输入的类，is_action_pressed是判断某个输入动作是否被按下</span></span><br><span class="line">		<span class="comment">##&quot;ui_right&quot;是Godot中默认的向右移动的输入动作，可以在项目设置中修改</span></span><br><span class="line">		<span class="function">play_animation</span>(<span class="number">1</span>)<span class="comment">##调用play_animation()函数来播放角色的动画</span></span><br><span class="line">		velocity.x = <span class="constant">SPEED</span></span><br><span class="line">		current_direction = <span class="string">&quot;right&quot;</span></span><br><span class="line">		<span class="comment">##velocity是CharacterBody2D类的一个属性，表示角色的速度</span></span><br><span class="line">		velocity.y = <span class="number">0</span></span><br><span class="line">	<span class="keyword">elif</span> <span class="class">Input</span>.<span class="function">is_action_pressed</span>(<span class="string">&quot;ui_left&quot;</span>):</span><br><span class="line">		<span class="function">play_animation</span>(<span class="number">1</span>)<span class="comment">##调用play_animation()函数来播放角色的动画</span></span><br><span class="line">		velocity.x = -<span class="constant">SPEED</span></span><br><span class="line">		current_direction = <span class="string">&quot;left&quot;</span></span><br><span class="line">		velocity.y = <span class="number">0</span></span><br><span class="line">	<span class="keyword">elif</span> <span class="class">Input</span>.<span class="function">is_action_pressed</span>(<span class="string">&quot;ui_down&quot;</span>):</span><br><span class="line">		<span class="function">play_animation</span>(<span class="number">1</span>)<span class="comment">##调用play_animation()函数来播放角色的动画</span></span><br><span class="line">		velocity.y = <span class="constant">SPEED</span></span><br><span class="line">		current_direction = <span class="string">&quot;down&quot;</span></span><br><span class="line">		velocity.x = <span class="number">0</span></span><br><span class="line">	<span class="keyword">elif</span> <span class="class">Input</span>.<span class="function">is_action_pressed</span>(<span class="string">&quot;ui_up&quot;</span>):</span><br><span class="line">		<span class="function">play_animation</span>(<span class="number">1</span>)<span class="comment">##调用play_animation()函数来播放角色的动画</span></span><br><span class="line">		velocity.y = -<span class="constant">SPEED</span></span><br><span class="line">		current_direction = <span class="string">&quot;up&quot;</span></span><br><span class="line">		velocity.x = <span class="number">0</span></span><br><span class="line">	<span class="keyword">else</span>:</span><br><span class="line">		<span class="function">play_animation</span>(<span class="number">0</span>)<span class="comment">##调用play_animation()函数来播放角色的动画</span></span><br><span class="line">		velocity.x = <span class="number">0</span></span><br><span class="line">		velocity.y = <span class="number">0</span></span><br><span class="line"></span><br><span class="line">	<span class="function">move_and_slide</span>()<span class="comment">##这个方法是CharacterBody2D类的一个方法，用于移动角色并处理碰撞</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">play_animation</span>(movement):</span><br><span class="line">	<span class="comment">##这个函数是用来播放角色的动画的</span></span><br><span class="line">	<span class="keyword">var</span> anim = <span class="variable">$AnimatedSprite2D</span><span class="comment">##$AnimatedSprite2D是Godot中获取节点的语法，表示获取当前节点下的AnimatedSprite2D节点</span></span><br><span class="line"></span><br><span class="line">	<span class="keyword">if</span> current_direction == <span class="string">&quot;right&quot;</span>:</span><br><span class="line">		anim.flip_h = <span class="literal">false</span></span><br><span class="line">		<span class="comment">##anim.flip_h是AnimatedSprite2D类的一个属性，</span></span><br><span class="line">		<span class="comment">##表示是否水平翻转动画,</span></span><br><span class="line">		<span class="comment">##因为我们只有一个左右通用的动画</span></span><br><span class="line">		<span class="keyword">if</span> movement == <span class="number">1</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;side_walk&quot;</span>)</span><br><span class="line">			<span class="comment">##anim.play()是AnimatedSprite2D类的一个方法，用于播放动画，参数是动画的名称</span></span><br><span class="line">		<span class="keyword">elif</span> movement == <span class="number">0</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;side_idle&quot;</span>)</span><br><span class="line">	<span class="keyword">elif</span> current_direction == <span class="string">&quot;left&quot;</span>:</span><br><span class="line">		anim.flip_h = <span class="literal">true</span></span><br><span class="line">		<span class="keyword">if</span> movement == <span class="number">1</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;side_walk&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> movement == <span class="number">0</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;side_idle&quot;</span>)</span><br><span class="line">	<span class="keyword">elif</span> current_direction == <span class="string">&quot;down&quot;</span>:</span><br><span class="line">		<span class="keyword">if</span> movement == <span class="number">1</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;front_walk&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> movement == <span class="number">0</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;front_idle&quot;</span>)</span><br><span class="line">	<span class="keyword">elif</span> current_direction == <span class="string">&quot;up&quot;</span>:</span><br><span class="line">		<span class="keyword">if</span> movement == <span class="number">1</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;back_walk&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> movement == <span class="number">0</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;back_idle&quot;</span>)</span><br><span class="line">	<span class="keyword">else</span>:</span><br><span class="line">		<span class="keyword">if</span> current_direction == <span class="string">&quot;none&quot;</span> || current_direction == <span class="string">&quot;up&quot;</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;back_idle&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> current_direction == <span class="string">&quot;down&quot;</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;front_idle&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> current_direction == <span class="string">&quot;left&quot;</span> || current_direction == <span class="string">&quot;right&quot;</span>:</span><br><span class="line">			anim.<span class="function">play</span>(<span class="string">&quot;side_idle&quot;</span>)</span><br></pre></td></tr></table></figure>
-<h2 id="语法速记">语法速记</h2>
-<ul>
-<li><code>extends CharacterBody2D</code>：继承节点类型，作用类似 Unity 里的 <code>Rigidbody2D</code>，继承后才有 <code>move_and_slide()</code>；可以类比 C++ 的 <code>#include &quot;CharacterBody2D.h&quot;</code>。</li>
-<li>GDScript 像 Python：继承用 <code>extends</code>，函数用 <code>func</code>，变量用 <code>var</code>，常量用 <code>const</code>，类型标注写成 <code>变量名:类型名</code>。</li>
-<li><code>$AnimatedSprite2D</code>：获取当前节点下的子节点，等价于 <code>get_node(&quot;AnimatedSprite2D&quot;)</code>。</li>
-<li><code>_</code> 开头的函数是 Godot 的内置回调：<code>_ready()</code> 对应 Unity 的 <code>Start()</code>，<code>_physics_process(delta)</code> 对应 <code>Update()</code>，<code>delta</code> 是上一帧到这一帧的时间间隔。</li>
-<li><code>pass</code> 是占位符，表示函数暂时不实现任何功能。</li>
-</ul>
-<h2 id="逻辑说明">逻辑说明</h2>
-<h3 id="常量与状态">常量与状态</h3>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> <span class="constant">SPEED</span> = <span class="number">100.0</span></span><br><span class="line"><span class="keyword">var</span> current_direction = <span class="string">&quot;none&quot;</span></span><br></pre></td></tr></table></figure>
-<p><code>SPEED</code> 是移动速度常量；<code>current_direction</code> 记录当前朝向，初始为 <code>&quot;none&quot;</code>，供动画播放时判断用哪个方向的动画。</p>
-<h3 id="ready-：初始动画"><code>_ready()</code>：初始动画</h3>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_ready</span>():</span><br><span class="line">	<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;front_idle&quot;</span>)</span><br></pre></td></tr></table></figure>
-<p>节点准备就绪时先播放正面待机动画。</p>
-<h3 id="player-movement-delta-：读取输入并设置速度"><code>player_movement(delta)</code>：读取输入并设置速度</h3>
-<p>用 <code>Input.is_action_pressed(&quot;ui_right&quot;)</code> 这类方法判断输入动作是否按下，<code>ui_right</code> 等是 Godot 默认的输入动作，可以在项目设置里改。</p>
-<ul>
-<li>方向判断用 <code>if / elif</code> 链，所以同时按多个键时只有一个方向生效，优先级是：右 → 左 → 下 → 上。</li>
-<li>有输入时把 <code>velocity</code> 对应轴设为 <code>±SPEED</code>，另一轴清零；没有输入时两轴都清零，并播放待机动画（<code>play_animation(0)</code>）。</li>
-<li><code>velocity</code> 是 <code>CharacterBody2D</code> 的属性，表示角色速度。</li>
-<li>最后统一调用 <code>move_and_slide()</code>，让角色按速度移动并处理碰撞。</li>
-</ul>
-<h3 id="play-animation-movement-：按朝向和状态选动画"><code>play_animation(movement)</code>：按朝向和状态选动画</h3>
-<p>参数 <code>movement</code> 表示状态：<code>1</code> 是移动，<code>0</code> 是静止。<code>anim.flip_h</code> 控制水平翻转，因为左右共用同一套动画。</p>
+        <h1>感悟：递归的底层，就是一个栈</h1>
+<blockquote>
+<p>这篇先记想法，完整代码统一放在最后。复习时只读前半篇，哪一步想不通了再往下翻代码。</p>
+</blockquote>
+<h2 id="递归不是「魔法」，它只是把栈藏起来了">递归不是「魔法」，它只是把栈藏起来了</h2>
+<p>写递归遍历的时候，真正干活的只有三行：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">res.<span class="built_in">push_back</span>(cur-&gt;val);   <span class="comment">// 访问</span></span><br><span class="line"><span class="built_in">tar</span>(cur-&gt;left, res);       <span class="comment">// 进左</span></span><br><span class="line"><span class="built_in">tar</span>(cur-&gt;right, res);      <span class="comment">// 进右</span></span><br></pre></td></tr></table></figure>
+<p>这三行看起来一点「栈」的味道都没有，所以我一开始怎么也想不通：为什么说递归和迭代是一回事？</p>
+<p>后来想明白了——<strong>递归本来就在用栈，只不过那个栈是系统替你开的</strong>。每调用一次 <code>tar</code>，系统就把「当前这个节点的指针、局部变量、返回地址」打包压进调用栈；函数返回时再弹出来。所谓「回溯到父节点继续走右子树」，本质就是<strong>弹栈</strong>。</p>
+<p>所以「非递归遍历」并没有发明新东西，它只是把编译器偷偷做的事，自己写了一遍。</p>
+<h2 id="把递归拆出来的骨架">把递归拆出来的骨架</h2>
+<p>既然递归的栈是「一层一层往下走、走不动就弹回来」，那我自己开一个 <code>stack</code> 去模拟，就能写出这个骨架：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">while (栈不是空的) &#123;</span><br><span class="line">    node = 栈顶元素;</span><br><span class="line">    栈 pop();</span><br><span class="line">    res.push_back(node-&gt;val);           // 访问</span><br><span class="line">    if (node 有右节点) 右节点入栈;</span><br><span class="line">    if (node 有左节点) 左节点入栈;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>对照递归看，两者其实一一对应：</p>
 <table>
 <thead>
 <tr>
-<th>朝向</th>
-<th>移动</th>
-<th>静止</th>
+<th>递归里的动作</th>
+<th>迭代里对应的动作</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>right</code></td>
-<td><code>side_walk</code>（<code>flip_h = false</code>）</td>
-<td><code>side_idle</code></td>
+<td>调用 <code>tar(cur)</code>，进入当前节点</td>
+<td><code>st.top()</code> 拿到节点</td>
 </tr>
 <tr>
-<td><code>left</code></td>
-<td><code>side_walk</code>（<code>flip_h = true</code>）</td>
-<td><code>side_idle</code></td>
+<td>函数体开头 <code>push_back</code></td>
+<td>出栈后立刻 <code>push_back</code></td>
 </tr>
 <tr>
-<td><code>down</code></td>
-<td><code>front_walk</code></td>
-<td><code>front_idle</code></td>
+<td>递归 <code>tar(cur-&gt;left)</code></td>
+<td>左孩子入栈</td>
 </tr>
 <tr>
-<td><code>up</code></td>
-<td><code>back_walk</code></td>
-<td><code>back_idle</code></td>
+<td>递归 <code>tar(cur-&gt;right)</code></td>
+<td>右孩子入栈</td>
 </tr>
 <tr>
-<td><code>none</code></td>
-<td>—</td>
-<td><code>back_idle</code></td>
+<td>函数返回，回到上一层</td>
+<td><code>st.pop()</code> 回到栈顶的祖先</td>
 </tr>
 </tbody>
 </table>
-<p><code>anim.play()</code> 的参数就是动画名称，要和 <code>SpriteFrames</code> 里的命名一致。</p>
-
-      
-    </div>
-    <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/25/Godot02-%E8%A7%92%E8%89%B2%E7%A7%BB%E5%8A%A8%E8%84%9A%E6%9C%AC/" data-id="cmy9r1gcg000ntgma6vpqgwmo" data-title="Godot02:角色移动脚本（GDScript 语法复习）" class="article-share-link"><span class="fa fa-share">分享</span></a>
-      
-      
-      
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Godot/" rel="tag">Godot</a></li></ul>
-
-    </footer>
-  </div>
-  
-</article>
-
-
-
-  
-    <article id="post-栈与队列-章节总结" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
-  <div class="article-meta">
-    <a href="/2026/10/25/%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97-%E7%AB%A0%E8%8A%82%E6%80%BB%E7%BB%93/" class="article-date">
-  <time class="dt-published" datetime="2026-10-25T02:00:00.000Z" itemprop="datePublished">2026-10-25</time>
-</a>
-    
-  </div>
-  <div class="article-inner">
-    
-    
-      <header class="article-header">
-        
-  
-    <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/25/%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97-%E7%AB%A0%E8%8A%82%E6%80%BB%E7%BB%93/">栈与队列-章节总结</a>
-    </h1>
-  
-
-      </header>
-    
-    <div class="e-content article-entry" itemprop="articleBody">
-      
-        <h2 id="一、理论基础：先搞清-它们到底是什么">一、理论基础：先搞清&quot;它们到底是什么&quot;</h2>
-<p>C++ 里 <code>stack</code> 和 <code>queue</code> 都不是容器，而是<strong>容器适配器</strong>（container adaptor）：它们不自己管理内存，只是给底层容器套了一层受限的接口。</p>
+<p><strong>入栈 = 递归下去，出栈 = 递归返回。</strong> 记住这一句，迭代写起来就不会觉得是另一套东西了。</p>
+<p>至于为什么是「先压右、再压左」：栈是后进先出，后压进去的左孩子会先弹出来，出栈顺序才是「中 → 左 → 右」。压反了就变成「中 → 右 → 左」，正好是镜像。</p>
+<h2 id="「调一下顺序就能得到中序和后序」——这句话只对了一半">「调一下顺序就能得到中序和后序」——这句话只对了一半</h2>
+<p>我一开始的想法是：前中后序在递归里只是三行挪位置，那迭代里应该也只是<strong>调一下压栈顺序</strong>的事吧？</p>
+<p><strong>后序确实可以，中序不行。</strong> 这个坑值得单独记下来。</p>
+<p><strong>后序为什么可以</strong>：把压栈顺序改成「先左后右」，出栈就变成「中 → 右 → 左」，而这正好是后序「左 → 右 → 中」的<strong>完全倒序</strong>。所以最后 <code>reverse</code> 一下就是答案。骨架一个字都不用改。</p>
+<p><strong>中序为什么不行</strong>：因为在前序的骨架里，「出栈」和「访问」是<strong>同一个动作</strong>——节点一弹出就立刻 <code>push_back</code>。可中序要求根节点在<strong>整个左子树处理完之后</strong>才被访问，而前序骨架弹出根的时候，左子树还一个都没走。</p>
+<p>也就是说，无论怎么调整压栈顺序，都改不掉「先访问再进门」这个顺序。<strong>中序必须把「访问」从「出栈」里拆出来，晚一步再访问。</strong></p>
+<p>这就是三种遍历里中序最不好写的原因：它不是前序的变体，它是另一套时序。</p>
+<h2 id="中序缺的那一步：先把左链压到底">中序缺的那一步：先把左链压到底</h2>
+<p>既然「访问」要延后，那节点出栈之后就不能马上输出，得先确认「它的左子树已经完事了」。</p>
+<p>做法是：从当前节点开始<strong>一路向左，沿途全部压栈</strong>，直到走到 <code>nullptr</code>；这时栈顶就是整棵树里最左的节点，它的左子树必然是空的，可以放心访问；访问完再转向它的右子树，重复同一件事。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">while (cur 非空 || 栈非空) &#123;</span><br><span class="line">    while (cur 非空) &#123; 把 cur 压栈; cur = cur-&gt;left; &#125;   // 一路向左到底</span><br><span class="line">    cur = 栈顶; 栈 pop;</span><br><span class="line">    res.push_back(cur-&gt;val);                            // 此时左边已经走完了</span><br><span class="line">    cur = cur-&gt;right;                                   // 转去处理右子树</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>那个外层循环的两个条件都不能省：</p>
+<ul>
+<li><code>cur</code> 非空 → 表示「还有路可以往下走」（刚转向一棵右子树）；</li>
+<li>栈非空 → 表示「还有祖先压在里面等着被访问」。</li>
+</ul>
+<p>少写任何一个，循环都会提前结束，结果漏节点。</p>
+<h2 id="小结：三种遍历的「时序」区别">小结：三种遍历的「时序」区别</h2>
+<p>与其背模板，不如记住三种遍历各自在<strong>什么时候</strong>访问节点：</p>
 <table>
 <thead>
 <tr>
-<th></th>
-<th>stack</th>
-<th>queue</th>
+<th>遍历</th>
+<th>访问时机</th>
+<th>迭代怎么写</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>规则</td>
-<td>后进先出 LIFO</td>
-<td>先进先出 FIFO</td>
+<td>前序</td>
+<td>一碰到节点就访问</td>
+<td>出栈即访问，右左入栈</td>
 </tr>
 <tr>
-<td>默认底层</td>
-<td><code>deque</code></td>
-<td><code>deque</code></td>
+<td>后序</td>
+<td>左右都处理完之后</td>
+<td>前序骨架调压栈顺序，最后 <code>reverse</code></td>
 </tr>
 <tr>
-<td>常用操作</td>
-<td><code>push / pop / top / empty / size</code></td>
-<td><code>push / pop / front / back / empty / size</code></td>
-</tr>
-<tr>
-<td>迭代器</td>
-<td><strong>没有</strong></td>
-<td><strong>没有</strong></td>
+<td>中序</td>
+<td>左边全部处理完之后</td>
+<td>先沿左链压栈到底，出栈时才访问</td>
 </tr>
 </tbody>
 </table>
-<p>由此引出两个高频面试陷阱：</p>
-<ol>
-<li><strong>栈里的元素在内存中连续吗？</strong>——不一定。栈是适配器，换成 <code>vector</code> 就连续，换成 <code>deque</code> 就不连续。默认恰好是 <code>deque</code>，而 <code>deque</code> 是分段连续的。</li>
-<li><strong>能用 <code>for</code> 遍历 <code>stack</code> / <code>queue</code> 吗？</strong>——不能。它们不提供迭代器，想遍历只能一边 <code>pop</code> 一边取，或者换用底层容器。</li>
-</ol>
-<blockquote>
-<p>判断用哪个：<strong>&quot;就近匹配、嵌套、回退&quot;用栈</strong>；<strong>&quot;按序排队、窗口滑动、先进先出&quot;用队列</strong>。</p>
-</blockquote>
+<p><strong>前序和后序共用一副骨架，中序单独一副。</strong> 这一条比「中左右、左右中」的口诀有用得多。</p>
 <hr>
-<h2 id="二、栈的四类经典模型">二、栈的四类经典模型</h2>
-<h3 id="1-括号匹配（20）">1. 括号匹配（20）</h3>
-<p><strong>先枚举失败，再写代码</strong>。只有三种不匹配：</p>
-<ul>
-<li>左括号多余：遍历完栈里还有东西</li>
-<li>类型不匹配：栈顶和当前右括号不是一对</li>
-<li>右括号多余：栈空时来了右括号</li>
-</ul>
-<p>所以模板永远是三连：</p>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 遇左括号入栈；遇右括号：</span></span><br><span class="line"><span class="keyword">if</span> (st.<span class="built_in">empty</span>() || st.<span class="built_in">top</span>() != 期望的左括号) <span class="keyword">return</span> <span class="literal">false</span>; <span class="comment">// 判空 + 比对</span></span><br><span class="line">st.<span class="built_in">pop</span>();                                                 <span class="comment">// 匹配成功必须弹</span></span><br><span class="line"><span class="comment">// 循环结束：</span></span><br><span class="line"><span class="keyword">return</span> st.<span class="built_in">empty</span>();                                        <span class="comment">// 别忘了查残留</span></span><br></pre></td></tr></table></figure>
-<p><strong>优化技巧</strong>：遇到左括号时，把<strong>对应的右括号</strong>压栈。这样后面无论遇到什么字符，只要 <code>st.empty() || st.top() != c</code> 就失败，否则 <code>pop</code>。少写一整套 <code>if/else if</code>。</p>
-<h3 id="2-相邻消除-表达式求值（1047、150）">2. 相邻消除 / 表达式求值（1047、150）</h3>
-<ul>
-<li><strong>1047 删除相邻重复项</strong>：字符依次入栈，栈顶和当前字符相同就弹出，否则压入。</li>
-<li><strong>150 逆波兰表达式</strong>：数字入栈；遇运算符弹出两个数，算完再压回。</li>
-</ul>
-<p>两者本质相同：<strong>栈里存的是&quot;还没被结算的东西&quot;，栈顶是唯一的对手</strong>。能当场消掉的就当场消掉，不要留到后面。</p>
+<h1>代码</h1>
 <blockquote>
-<p>逆波兰的坑：先弹出的是<strong>右操作数</strong>。<code>a - b</code> 要写成 <code>int b = st.top(); st.pop(); int a = st.top(); st.pop();</code>。</p>
+<p>上面是想法的部分，下面是能直接跑的实现。复习时先看上面，写不出来再回来对代码。</p>
 </blockquote>
-<h3 id="3-栈在系统里的影子">3. 栈在系统里的影子</h3>
-<p>编译器词法分析处理括号、<code>cd a/b/c/../../</code> 的路径回退（LeetCode 71 简化路径）、<strong>递归调用栈</strong>，底层都是栈。数据结构往往藏在看不见的地方。</p>
-<h3 id="4-用栈实现队列（232）">4. 用栈实现队列（232）</h3>
-<p>两个栈：<code>in</code> 负责进，<code>out</code> 负责出。</p>
-<ul>
-<li><code>push</code>：只往 <code>in</code> 压</li>
-<li><code>pop / peek</code>：<strong><code>out</code> 为空时，才把 <code>in</code> 全部倒进 <code>out</code></strong>；<code>out</code> 不空就直接取</li>
-</ul>
-<p>&quot;一次全倒&quot;是关键。倒一半、或 <code>out</code> 非空还继续倒，顺序都会乱。均摊复杂度 O(1)。</p>
-<hr>
-<h2 id="三、队列的两种-加强版">三、队列的两种&quot;加强版&quot;</h2>
-<h3 id="1-单调队列（239-滑动窗口最大值）">1. 单调队列（239 滑动窗口最大值）</h3>
-<p>普通队列每个窗口重扫一遍是 O(n·k)，必然超时。单调队列只做一件事：<strong>丢弃永远不可能成为答案的元素</strong>。</p>
-<p>两条不变量：</p>
-<ol>
-<li><strong>单调</strong>：队头到队尾递减，<code>front()</code> 就是窗口最大值</li>
-<li><strong>时效</strong>：队内元素都还在当前窗口内</li>
-</ol>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">push</span><span class="params">(<span class="type">int</span> v)</span> </span>&#123; <span class="keyword">while</span> (!q.<span class="built_in">empty</span>() &amp;&amp; v &gt; q.<span class="built_in">back</span>()) q.<span class="built_in">pop_back</span>(); q.<span class="built_in">push_back</span>(v); &#125;</span><br><span class="line"><span class="function"><span class="type">void</span> <span class="title">pop</span><span class="params">(<span class="type">int</span> v)</span>  </span>&#123; <span class="keyword">if</span> (!q.<span class="built_in">empty</span>() &amp;&amp; v == q.<span class="built_in">front</span>()) q.<span class="built_in">pop_front</span>(); &#125;</span><br></pre></td></tr></table></figure>
-<ul>
-<li><code>push</code>：新元素比队尾大，队尾就永远没机会了（更小、还更早离开），直接弹掉</li>
-<li><code>pop</code>：<strong>不是无脑 <code>pop_front()</code></strong>，而是核对&quot;要离开的值是否恰好是队头&quot;。因为有些元素早在 <code>push</code> 时就被淘汰了，无脑弹会误伤当前最大值</li>
-</ul>
-<p>每个元素最多进一次、出一次，所以整体 <strong>O(n)</strong>。</p>
-<blockquote>
-<p>注意：它不是排序；它的 <code>push/pop</code> 规则只适用于本题。也可以存下标，用 <code>front() &lt;= i - k</code> 判断过期。</p>
-</blockquote>
-<h3 id="2-优先级队列（347-前-K-个高频元素）">2. 优先级队列（347 前 K 个高频元素）</h3>
-<p><strong>优先级队列就是披着队列外衣的堆</strong>，默认是大顶堆（底层 <code>vector</code> 实现的完全二叉树）。</p>
-<ul>
-<li>求<strong>前 K 大</strong>：用<strong>小顶堆</strong>，堆里只留 k 个候选，超了就弹堆顶（当前最小的）</li>
-<li>求<strong>前 K 小</strong>：用<strong>大顶堆</strong></li>
-<li>只对 k 个候选排序，复杂度 <strong>O(n log k)</strong>，而不是全排序 O(n log n)</li>
-</ul>
-<p>比较器方向是高频坑：<code>priority_queue</code> 的比较器返回 <code>true</code> 表示&quot;优先级更低&quot;，所以 <code>lhs.second &gt; rhs.second</code> 才是小顶堆。</p>
-<hr>
-<h2 id="四、常见陷阱清单">四、常见陷阱清单</h2>
+<h2 id="前序">前序</h2>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">preorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">        vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">        stack&lt;TreeNode*&gt; st;</span><br><span class="line">        <span class="keyword">if</span> (root != <span class="literal">NULL</span>) &#123;</span><br><span class="line">            st.<span class="built_in">push</span>(root);</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">while</span> (!st.<span class="built_in">empty</span>()) &#123;</span><br><span class="line">            TreeNode* node = st.<span class="built_in">top</span>();</span><br><span class="line">            st.<span class="built_in">pop</span>();</span><br><span class="line">            res.<span class="built_in">push_back</span>(node-&gt;val);                 <span class="comment">// 出栈即访问</span></span><br><span class="line">            <span class="keyword">if</span> (node-&gt;right != <span class="literal">NULL</span>) st.<span class="built_in">push</span>(node-&gt;right);   <span class="comment">// 先压右</span></span><br><span class="line">            <span class="keyword">if</span> (node-&gt;left != <span class="literal">NULL</span>) st.<span class="built_in">push</span>(node-&gt;left);     <span class="comment">// 再压左，左先出</span></span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">return</span> res;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+<p><code>if (root != NULL)</code> 这一句不能省：空树时栈是空的，<code>while</code> 一次都不进，直接返回空 <code>res</code> 也是对的；但如果不判就 <code>st.push(root)</code>，等于往栈里塞了一个 <code>nullptr</code>，下一轮立刻 <code>node-&gt;val</code> 解引用空指针。</p>
+<h2 id="后序">后序</h2>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">postorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">        vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">        stack&lt;TreeNode*&gt; st;</span><br><span class="line">        <span class="keyword">if</span> (root != <span class="literal">NULL</span>) &#123;</span><br><span class="line">            st.<span class="built_in">push</span>(root);</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">while</span> (!st.<span class="built_in">empty</span>()) &#123;</span><br><span class="line">            TreeNode* node = st.<span class="built_in">top</span>();</span><br><span class="line">            st.<span class="built_in">pop</span>();</span><br><span class="line">            res.<span class="built_in">push_back</span>(node-&gt;val);</span><br><span class="line">            <span class="keyword">if</span> (node-&gt;left != <span class="literal">NULL</span>) st.<span class="built_in">push</span>(node-&gt;left);     <span class="comment">// 和前序相比，这两行换了位置</span></span><br><span class="line">            <span class="keyword">if</span> (node-&gt;right != <span class="literal">NULL</span>) st.<span class="built_in">push</span>(node-&gt;right);   <span class="comment">// 出栈顺序变成「中右左」</span></span><br><span class="line">        &#125;</span><br><span class="line">        <span class="built_in">reverse</span>(res.<span class="built_in">begin</span>(), res.<span class="built_in">end</span>());                     <span class="comment">// 反转即「左右中」</span></span><br><span class="line">        <span class="keyword">return</span> res;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+<p>和前序<strong>只差压栈那两行的顺序</strong>，外加最后一句 <code>reverse</code>。这也是为什么我一直觉得后序是三种里最「便宜」的：它没有自己的时序，只是前序的倒影。</p>
+<h2 id="中序">中序</h2>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">inorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">        vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">        stack&lt;TreeNode*&gt; st;</span><br><span class="line">        TreeNode* cur = root;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">while</span> (cur != <span class="literal">NULL</span> || !st.<span class="built_in">empty</span>()) &#123;</span><br><span class="line">            <span class="keyword">while</span> (cur != <span class="literal">NULL</span>) &#123;          <span class="comment">// 一路向左，把沿途祖先全部压栈</span></span><br><span class="line">                st.<span class="built_in">push</span>(cur);</span><br><span class="line">                cur = cur-&gt;left;</span><br><span class="line">            &#125;</span><br><span class="line">            cur = st.<span class="built_in">top</span>();                <span class="comment">// 左边到底了，弹出最左的祖先</span></span><br><span class="line">            st.<span class="built_in">pop</span>();</span><br><span class="line">            res.<span class="built_in">push_back</span>(cur-&gt;val);       <span class="comment">// 此时它的左子树已经处理完，才访问</span></span><br><span class="line">            cur = cur-&gt;right;              <span class="comment">// 再去处理右子树</span></span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">return</span> res;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+<p>这里不用在开头判 <code>root == NULL</code>：<code>cur</code> 初值就是 <code>root</code>，空树时 <code>cur</code> 为空、栈也为空，外层 <code>while</code> 直接不进，返回空 <code>res</code>。</p>
+<h2 id="三版对照">三版对照</h2>
+<table>
+<thead>
+<tr>
+<th>遍历</th>
+<th>入口</th>
+<th>核心动作</th>
+<th>收尾</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>前序</td>
+<td><code>push(root)</code></td>
+<td>出栈即访问，压右→压左</td>
+<td>无</td>
+</tr>
+<tr>
+<td>后序</td>
+<td><code>push(root)</code></td>
+<td>出栈即访问，压左→压右</td>
+<td><code>reverse</code></td>
+</tr>
+<tr>
+<td>中序</td>
+<td><code>cur = root</code></td>
+<td>沿左链压栈到底，出栈后访问，转右</td>
+<td>无</td>
+</tr>
+</tbody>
+</table>
+<h2 id="几个容易踩的地方">几个容易踩的地方</h2>
 <table>
 <thead>
 <tr>
 <th>#</th>
-<th>陷阱</th>
-<th>后果</th>
+<th>坑</th>
+<th>正确做法</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>1</td>
-<td>空栈调用 <code>top()</code> / <code>pop()</code></td>
-<td>未定义行为，可能直接崩</td>
+<td>前序忘了判空就往栈里 <code>push(root)</code></td>
+<td>先 <code>if (root != NULL)</code></td>
 </tr>
 <tr>
 <td>2</td>
-<td>右括号匹配成功却忘了 <code>pop()</code></td>
-<td>栈内残留，后续比对全错</td>
+<td>前序压栈顺序写成「先左后右」</td>
+<td>先右后左，出栈才是中左右</td>
 </tr>
 <tr>
 <td>3</td>
-<td>循环结束不检查 <code>empty()</code></td>
-<td>多余的左括号被放过</td>
+<td>想着靠调压栈顺序得到中序</td>
+<td>中序要拆开「出栈」和「访问」，只能单独写</td>
 </tr>
 <tr>
 <td>4</td>
-<td>逆波兰先弹的数当左操作数</td>
-<td>减法和除法结果反了</td>
+<td>中序外层 <code>while</code> 只写 <code>!st.empty()</code></td>
+<td>两个条件都要，<code>cur</code> 非空代表还有路可走</td>
 </tr>
 <tr>
 <td>5</td>
-<td>用栈实现队列时只倒一半 / <code>out</code> 非空还倒</td>
-<td>顺序错乱</td>
+<td>后序忘了 <code>reverse</code></td>
+<td>那边得到的是「中右左」</td>
 </tr>
 <tr>
 <td>6</td>
-<td>单调队列 <code>pop</code> 直接 <code>pop_front()</code></td>
-<td>误删最大值</td>
-</tr>
-<tr>
-<td>7</td>
-<td>单调队列先 <code>push</code> 后 <code>pop</code>，或下标写成 <code>i-k±1</code></td>
-<td>窗口长度错、旧元素提前参与比较</td>
-</tr>
-<tr>
-<td>8</td>
-<td><code>priority_queue</code> 比较器方向写反</td>
-<td>该留的被弹掉</td>
-</tr>
-<tr>
-<td>9</td>
-<td>每个窗口重新扫描求最值</td>
-<td>O(n·k) TLE</td>
-</tr>
-<tr>
-<td>10</td>
-<td>用 <code>map[key]</code> 读一个&quot;本该存在&quot;的 key</td>
-<td>不存在时会插入并可能 rehash，迭代器失效</td>
+<td>把 <code>node-&gt;val</code> 写成 <code>node</code></td>
+<td><code>res</code> 是 <code>vector&lt;int&gt;</code>，装的是值不是指针</td>
 </tr>
 </tbody>
 </table>
-<hr>
-<h2 id="五、我踩过的坑与改法">五、我踩过的坑与改法</h2>
-<h3 id="坑-1：把-括号匹配-做成了-回文判断">坑 1：把&quot;括号匹配&quot;做成了&quot;回文判断&quot;</h3>
-<p>第一次写有效括号，我一次性把所有字符压栈，再从头和栈顶逐字比对。</p>
-<p><strong>根因</strong>：没先分析题目要校验的是什么。括号匹配校验的是<strong>结构嵌套</strong>，不是<strong>序列对称</strong>。<code>&quot;()&quot;</code> 在第一轮就会被我判错。</p>
-<p><strong>改法</strong>：写代码前先列出三种失败情形；栈里只放&quot;<strong>还没被匹配的左括号</strong>&quot;，只有遇到右括号才触发比对。</p>
-<h3 id="坑-2：方向对了，但三个细节全漏">坑 2：方向对了，但三个细节全漏</h3>
-<p>第二次已经会用栈了，却同时犯了三个错：匹配后不 <code>pop</code>、<code>top()</code> 前不判空、结尾不检查栈空。</p>
-<p><strong>根因</strong>：把栈当成了&quot;看一眼就行&quot;的结构，没有固定操作顺序。</p>
-<p><strong>改法</strong>：固化成一个模板，不再即兴发挥——</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">右括号 → 先判空 → 再比栈顶 → 匹配就 pop</span><br><span class="line">遍历结束 → return st.empty()</span><br></pre></td></tr></table></figure>
-<p>这三个检查不是&quot;额外的防御&quot;，而是算法本身的一部分。</p>
-<h3 id="坑-3：滑动窗口最大值，第一版-O-n·k-超时">坑 3：滑动窗口最大值，第一版 O(n·k) 超时</h3>
-<p>我的第一版用普通队列维护窗口，每个窗口都拷贝一份队列、从头扫一遍求最大值，初始值还写死成 <code>-99999</code>。</p>
-<p><strong>根因</strong>：把&quot;每滑一步就重新算&quot;当成了唯一做法，忽略了相邻窗口有 k-1 个元素重叠——最大值信息本来可以复用。</p>
-<p><strong>改法</strong>：换成单调队列，只保留&quot;还有可能成为最大值&quot;的候选，<code>front()</code> 直接 O(1) 取值，整体 O(n)。初始值改用 <code>INT_MIN</code> 或首元素。</p>
-<p><strong>教训</strong>：先问&quot;上一步算出的信息，这一步还能不能用&quot;。</p>
-<h3 id="坑-4：前-K-高频，手写扫描模拟堆，12722-ms">坑 4：前 K 高频，手写扫描模拟堆，12722 ms</h3>
-<p>我在循环里用 <code>getS()</code> 线性扫描 <code>res</code> 找频次最小的元素，而且一次循环调用两遍，最坏 O(n·k)。</p>
-<p><strong>根因</strong>：不是逻辑写错，而是<strong>用线性扫描手工实现了一个堆的 <code>top()</code></strong>。需要&quot;反复取最值&quot;时，我没有先想&quot;哪个容器能直接给我&quot;。</p>
-<p><strong>改法</strong>：改用 <code>priority_queue</code> 小顶堆，<code>push</code> 后 <code>if (size &gt; k) pop()</code>，由容器负责维护，实测 29 ms。</p>
-<p>附带改掉一个隐患：<code>getS</code> 里用 <code>hash[a[i]]</code> 读一个本该存在的 key，这次没炸只是因为数据恰好命中。改成参数 <code>const</code> + <code>at()</code>，让<strong>编译器</strong>帮我堵住这个坑，而不是靠记性。</p>
-<p><strong>教训</strong>：该用容器的地方不要手写；能交给类型系统检查的，不要交给记忆。</p>
-<h3 id="三条共性">三条共性</h3>
-<ol>
-<li><strong>先写不变量，再写代码</strong>——栈里只放什么、队列里只放什么、什么必须始终成立。</li>
-<li><strong>先估复杂度，再动手</strong>——O(n·k) 的直觉写法，在 1e5 数据下基本等于 TLE。</li>
-<li><strong>让语言帮我防错</strong>——<code>empty()</code> 模板、<code>const</code>、<code>at()</code>，比&quot;下次注意&quot;可靠。</li>
-</ol>
+<h2 id="和递归那篇的关系">和递归那篇的关系</h2>
+<p>这三段代码和我之前在<a href="/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86%E5%92%8C%E9%80%92%E5%BD%92/">二叉树遍历和递归</a>里写过的迭代版本是同一套东西，但那篇是从「递归怎么理解」出发的。这一篇记的是另一件事：</p>
+<blockquote>
+<p><strong>递归不是一种更高级的写法，它只是把栈交给了系统。</strong> 自己开一个栈，&quot;高级&quot;的部分就消失了，剩下的全是「什么时候压、什么时候弹、弹出来之后干什么」。</p>
+</blockquote>
+<p>想通这一句之后，再看后序的 Morris 遍历（不用栈、不递归，拿空指针当回程票）也不会觉得玄了——它只是把「来时的路」存到了别的地方而已。</p>
 
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/25/%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97-%E7%AB%A0%E8%8A%82%E6%80%BB%E7%BB%93/" data-id="cmy9r1gdb002ftgmac7ue72b6" data-title="栈与队列-章节总结" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/29/%E9%9D%9E%E9%80%92%E5%BD%92%E7%9A%84%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86/" data-id="cmyb4y3hw005zn8mac1ylcrsq" data-title="非递归的二叉树遍历" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" rel="tag">栈和队列</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" rel="tag">算法感悟</a></li></ul>
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" rel="tag">二叉树</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" rel="tag">算法感悟</a></li></ul>
 
     </footer>
   </div>
@@ -418,10 +309,10 @@
 
 
   
-    <article id="post-Godot01-创建一个能动的角色" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+    <article id="post-Godot06-简单战斗系统" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
-    <a href="/2026/10/24/Godot01-%E5%88%9B%E5%BB%BA%E4%B8%80%E4%B8%AA%E8%83%BD%E5%8A%A8%E7%9A%84%E8%A7%92%E8%89%B2/" class="article-date">
-  <time class="dt-published" datetime="2026-10-24T14:38:23.000Z" itemprop="datePublished">2026-10-24</time>
+    <a href="/2026/10/28/Godot06-%E7%AE%80%E5%8D%95%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F/" class="article-date">
+  <time class="dt-published" datetime="2026-10-28T13:10:00.000Z" itemprop="datePublished">2026-10-28</time>
 </a>
     
   </div>
@@ -432,7 +323,7 @@
         
   
     <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/24/Godot01-%E5%88%9B%E5%BB%BA%E4%B8%80%E4%B8%AA%E8%83%BD%E5%8A%A8%E7%9A%84%E8%A7%92%E8%89%B2/">Godot01:创建一个能动的角色</a>
+      <a class="p-name article-title" href="/2026/10/28/Godot06-%E7%AE%80%E5%8D%95%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F/">Godot06:简单的战斗系统（hitbox 与受伤判定）</a>
     </h1>
   
 
@@ -440,70 +331,106 @@
     
     <div class="e-content article-entry" itemprop="articleBody">
       
-        <h2 id="第一步：创建角色节点">第一步：创建角色节点</h2>
-<ol>
-<li>点击场景面板左上角的 <code>+</code>，添加新节点。</li>
-<li>在弹出窗口左侧选择 <strong>Other Node</strong>。</li>
-<li>搜索 <code>CharacterBody2D</code>，选中后点击 <strong>Create</strong>。</li>
-</ol>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot01-step1-add-node.png" alt="点击场景面板的 + 添加节点"></p>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot01-step1-characterbody2d.png" alt="选择 Other Node 并创建 CharacterBody2D"></p>
-<h2 id="第二步：添加-2D-精灵图">第二步：添加 2D 精灵图</h2>
-<ol>
-<li>点击场景面板左上角的 <code>+</code>，为角色节点添加子节点。</li>
-<li>新增 <code>AnimatedSprite2D</code> 节点。</li>
-<li>在右侧属性面板的 <code>Sprite Frames</code> 中选择 <code>&lt;empty&gt;</code> → <strong>New</strong> → <strong>SpriteFrames</strong>，新建动画资源。</li>
-<li>再添加一个 <code>CollisionShape2D</code> 节点，作为角色的碰撞体；在 <code>Shape</code> 属性里新建并调整碰撞形状。</li>
-</ol>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot01-step2-add-animatedsprite.png" alt="点击 + 添加 AnimatedSprite2D 节点"></p>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot01-step2-new-spriteframes.png" alt="在 Sprite Frames 中新建 SpriteFrames"></p>
-<h2 id="第三步：重命名动画并导入帧">第三步：重命名动画并导入帧</h2>
-<ol>
-<li>在底部 <code>SpriteFrames</code> 面板的 Animations 列表里，把 <code>default</code> 重命名为能让自己看懂的名字。</li>
-<li>点击 Animation Frames 工具栏的网格图标，从 png 精灵图导入动画帧。</li>
-</ol>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot01-step3-rename-import.png" alt="重命名动画并点击网格图标导入 png"></p>
-<h2 id="第四步：按素材切分并选择动画帧">第四步：按素材切分并选择动画帧</h2>
-<ol>
-<li>在 Select Frames 窗口中，按素材实际的排列设置 <code>Horizontal</code>（横向列数）和 <code>Vertical</code>（纵向行数）来切分 png。</li>
-<li>切分后按动画播放顺序依次点选需要的帧。</li>
-<li>选完后点击 <strong>Add N Frame(s)</strong> 确认导入。</li>
-</ol>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot01-step4-slice-grid.png" alt="按实际数量设置横向和纵向切分"></p>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot01-step4-select-frames.png" alt="按动画顺序点选帧并确认"></p>
-<h2 id="第五步：修复像素图模糊">第五步：修复像素图模糊</h2>
-<p>导入后会发现问题：图像模糊无比，和原素材根本不是一个清晰度。</p>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot01-step5-blurry.png" alt="导入后模糊的像素图"></p>
-<p>修复方式：</p>
-<ol>
-<li>菜单栏 <code>Project</code> → <strong>Project Settings...</strong></li>
-<li>左侧选择 <code>Rendering</code> → <code>Textures</code></li>
-<li>把 <code>Default Texture Filter</code> 从 <strong>Linear</strong> 改为 <strong>Nearest</strong></li>
-</ol>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot01-step5-project-menu.png" alt="打开 Project Settings"></p>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot01-step5-texture-filter.png" alt="把 Default Texture Filter 改为 Nearest"></p>
-<h3 id="原理：为什么-Linear-会把像素画糊掉">原理：为什么 Linear 会把像素画糊掉</h3>
-<p>纹理贴到屏幕上时，一个屏幕像素很少正好落在某个纹素（texel）的中心，通常落在几个 texel 之间。这时显卡要决定&quot;这个屏幕像素取什么颜色&quot;，纹理过滤就是这个取值规则：</p>
+        <p>史莱姆已经会追着玩家跑了，但追上来之后什么也不会发生：打不死它，它也不会咬人。这一篇把最基础的攻击做出来。</p>
+<h2 id="第一步：给玩家和史莱姆各加一个-hitbox">第一步：给玩家和史莱姆各加一个 hitbox</h2>
+<p><code>Godot05</code> 里给史莱姆加的 <code>Area2D</code> 是<strong>侦测区</strong>：它主动去发现&quot;有没有玩家靠近&quot;。这一篇要加的是 <strong>hitbox</strong>，职责正好反过来——它是<strong>被别人检测</strong>的那块区域。</p>
+<p>两者的分工：</p>
+<table>
+<thead>
+<tr>
+<th>节点</th>
+<th>谁检测谁</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>detection</code>（史莱姆已有）</td>
+<td>史莱姆 → 玩家</td>
+<td>判断要不要追</td>
+</tr>
+<tr>
+<td><code>Player_hitbox</code>（玩家新增）</td>
+<td>敌人 → 玩家</td>
+<td>判断有没有敌人贴到身上</td>
+</tr>
+<tr>
+<td><code>hurtbox</code>（史莱姆新增）</td>
+<td>史莱姆被刀砍</td>
+<td>判断有没有被砍中</td>
+</tr>
+</tbody>
+</table>
+<p>史莱姆的侦测区只服务她自己（决定追不追），玩家的 hitbox 也只服务玩家（决定掉不掉血）。两边各留一个布尔变量，谁也不用去问对方。</p>
+<p>具体做法就是 <a href="/2026/10/27/Godot05-%E5%88%9B%E5%BB%BA%E5%8F%B2%E8%8E%B1%E5%A7%86/">Godot05：创建史莱姆</a> 第二步和第三步那一套，不再赘述：给 <code>player</code> 加一个 <code>Area2D</code>，改名为 <code>Player_hitbox</code>，再在它下面挂一个 <code>CollisionShape2D</code>，新建 <code>RectangleShape2D</code> 把大小和位置调到<strong>角色身前</strong>。</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step1-player-hitbox.png" alt="给 player 添加 Area2D 以及它下面的 CollisionShape2D"></p>
+<p>图里新加的那个 <code>CollisionShape2D</code> 旁边有个<strong>黄色三角</strong>，和 <code>Godot05</code> 里的一样：<code>Shape</code> 还是 <code>&lt;empty&gt;</code>，形状没建好之前它检测不到任何东西。把形状建出来，三角就消失了。</p>
+<p>史莱姆那边再来一遍：她已经有 <code>Godot05</code> 留下的侦测用 <code>Area2D</code>，所以在它下面<strong>再加一个</strong> <code>Area2D</code> + <code>CollisionShape2D</code>，命名为 <code>hurtbox</code>，形状贴着身体框住即可（不要比身体大太多，否则隔着一段距离就&quot;被打到&quot;了）。</p>
+<p>玩家一侧的形状建议<strong>比精灵略大一点</strong>：判定宽松一些，手感才不会觉得明明砍到了却没伤害。</p>
+<h3 id="几个容易踩的点">几个容易踩的点</h3>
 <ul>
-<li><strong>Linear（双线性过滤）</strong>：取周围 4 个 texel 做加权平均。照片、高清贴图用它过渡自然，但像素画的色块边界是硬切的，平均之后会凭空混出中间色，放大后就成了糊成一团的效果。</li>
-<li><strong>Nearest（最近邻）</strong>：直接取离采样点最近的那个 texel，不做任何混合。每个 texel 放大后仍是纯色方块，边缘保持锐利，这才是像素素材想要的。</li>
+<li>新加的 <code>Area2D</code> 默认是 <code>player</code> 的<strong>子节点</strong>，位置跟着角色走，不用手动跟随。</li>
+<li>如果形状框在了角色脚下而不是身前，前后左右贴过来的敌人都算&quot;贴到身上&quot;——先按角色朝右时的方向摆好，脚本里再按翻转方向调整。</li>
+<li>记录&quot;敌人是否在范围内&quot;需要一个布尔变量（后面代码里的 <code>enemy_in_range</code>），在 <code>body_entered</code> 里置 <code>true</code>、<code>body_exited</code> 里置 <code>false</code>，和 <code>Godot05</code> 史莱姆那套一模一样。</li>
+<li>这三个 <code>Area2D</code>（史莱姆的侦测区、玩家的 <code>Player_hitbox</code>、史莱姆的 <code>hurtbox</code>）现在只有形状，还没配碰撞层和掩码，彼此之间看不见对方。这一步后面再补。</li>
 </ul>
-<p>所以像素风游戏要把默认过滤改成 Nearest。这个设置是项目级默认值，单个节点仍可以在 <code>CanvasItem</code> → <code>Texture</code> → <code>Filter</code> 里单独覆盖。</p>
-<h2 id="第六步：把其余动画全部加进去">第六步：把其余动画全部加进去</h2>
-<p>一个动作对应一个动画。在 Animations 面板点击 <strong>Add Animation</strong>（快捷键 <code>Ctrl+N</code>），输入动画名，然后重复第三步、第四步的流程，为它导入对应的帧。</p>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot01-step6-add-animation.png" alt="点击 Add Animation 新建动画"></p>
-<p>把所有动作（idle、run、jump 等）都按同样方式加完，<code>SpriteFrames</code> 里就有了完整的动画列表。</p>
-<h2 id="第七步：为角色挂上脚本">第七步：为角色挂上脚本</h2>
-<p>选中 <code>player</code> 节点，点击场景面板右上角的<strong>添加脚本</strong>按钮（脚本 + 绿色加号），创建并挂载脚本。</p>
-<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot01-step7-attach-script.png" alt="给 player 节点添加脚本"></p>
-<p>写代码时语法不熟，可以直接查官方的 GDScript 手册：<a target="_blank" rel="noopener" href="https://docs.godotengine.org/zh-cn/stable/tutorials/scripting/gdscript/index.html">GDScript 参考文档</a></p>
-<hr>
-<p>完整代码与逐段讲解见：<a href="/2026/10/25/Godot02-%E8%A7%92%E8%89%B2%E7%A7%BB%E5%8A%A8%E8%84%9A%E6%9C%AC/">Godot02：角色移动脚本（GDScript 语法复习）</a></p>
+<h2 id="第二步：给玩家加一个-Timer-做冷却">第二步：给玩家加一个 Timer 做冷却</h2>
+<p>敌人贴到身上时，如果接触判定每帧都生效，一秒钟就能扣掉几百点血，玩家还没反应过来就死了。冷却要做的事是：受到伤害之后锁一段时间，锁着的这段时间里再被碰也不掉血。</p>
+<p><code>Timer</code> 节点就是干这个的。选中 <code>player</code>，点 <code>+</code>，搜 <code>timer</code>，选 <strong><code>Timer</code></strong>，Create：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step2-player-timer.png" alt="给 player 添加 Timer 节点，作为冷却"></p>
+<p>图里它还是默认名字 <code>Timer</code>，建议改名成 <code>AttackCooldown</code>，场景里节点一多，<code>Timer</code> 这种名字根本看不出是干什么的。下面的代码按 <code>$AttackCooldown</code> 写，如果你不改名，就把代码里的名字换成 <code>$Timer</code>。</p>
+<h3 id="在-Inspector-里改冷却时间">在 Inspector 里改冷却时间</h3>
+<p>选中 Timer，Inspector 里能直接改冷却时长：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step4-timer-inspector.png" alt="Timer 的 Inspector，Wait Time 决定一次冷却多久"></p>
+<ul>
+<li><strong><code>Wait Time</code></strong>：一次冷却多长，图里是 <code>1.0</code> 秒。改这里等于改&quot;多久才能再挨一次打&quot;。</li>
+<li><strong><code>One Shot</code></strong>：图里关着，此时计时器到点会自己重新开始，<code>timeout</code> 会一直循环发。这个例子里回调只负责&quot;解锁&quot;，循环发也无害；只想触发一次就把它勾上。</li>
+<li><strong><code>Autostart</code></strong>：关着。它表示&quot;进场景就自动开始倒数&quot;，我们需要的是挨打时才启动。</li>
+</ul>
+<p><code>Wait Time</code> 不必全部写死在编辑器里，<code>start()</code> 可以临时传秒数覆盖它：<code>start(0.5)</code> 只这一次按 0.5 秒算，<code>Wait Time</code> 本身不变。</p>
+<h3 id="用起来：一个开关-一个计时器">用起来：一个开关 + 一个计时器</h3>
+<p>光有计时器不够，还得有个布尔变量记住&quot;现在能不能挨打&quot;：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step5-timer-usage.png" alt="计时器的基本用法：start() 启动，timeout 回调里解锁"></p>
+<p>两段代码各管一半：</p>
+<ul>
+<li>挨打时 <code>attack_cooldown</code> 为 <code>true</code>：扣血、立刻置 <code>false</code>，再 <code>$AttackCooldown.start(1)</code> 锁 1 秒；</li>
+<li>1 秒后 <code>timeout</code> 触发 <code>_on_attack_cooldown_timeout()</code>，把 <code>attack_cooldown</code> 设回 <code>true</code>，玩家重新可以被打。</li>
+</ul>
+<p><code>if enemy_in_range and attack_cooldown:</code> 两个条件缺一不可：前者保证敌人确实在旁边，后者保证不在无敌时间里。</p>
+<p>同一个 <code>Timer</code> 也能拿来管玩家自己的攻击冷却，但一个计时器只有一套时间，两边节奏不同就各挂一个。</p>
+<h3 id="连接-timeout-信号">连接 timeout 信号</h3>
+<p>选中 Timer，右侧切到 <strong><code>Signals</code></strong> 面板，能看到它只有几个信号，最上面的就是 <code>timeout()</code>：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step3-timer-timeout-signal.png" alt="Timer 节点 Signals 面板里的 timeout 信号"></p>
+<p>信号前面的图标会告诉你连没连过：橙色箭头是<strong>没连</strong>，连过之后会变成灰色。双击 <code>timeout()</code>（或者选中后点面板下方的 <code>Connect</code>），在弹窗里确认连接到 <code>player</code> 自己、方法名用默认的 <code>_on_attack_cooldown_timeout</code>，点 Connect 确认。</p>
+<p>这一步有个用 VSCode 写脚本才会遇到的坑：Godot 只会把连接记录写进 <code>.tscn</code>，<strong>不会</strong>再往你的 <code>.gd</code> 文件里自动补一个空函数。所以上面那个 <code>_on_attack_cooldown_timeout()</code> 得自己手写。</p>
+<p>函数名必须和 <code>.tscn</code> 里 <code>method=</code> 的名字一模一样（含大小写），否则运行时会报 <code>Invalid call. Nonexistent function</code>。想知道 Godot 记的名字是什么，在 VSCode 里打开场景文件搜 <code>connection</code> 就能看到。</p>
+<h2 id="第三步：创建全局脚本（Autoload）">第三步：创建全局脚本（Autoload）</h2>
+<p>血量、伤害这些数据放在 <code>player.gd</code> 里看着没问题，但一换场景就全没了，史莱姆那边也读不到玩家的血量。这类&quot;全场只有一份、谁都能访问&quot;的数据，需要一个所有场景之外的地方来放——Godot 里的做法叫 <strong>Autoload</strong>（单例）。</p>
+<p>先建脚本。切到顶部的 <code>Script</code> 工作区，<code>File</code> → <code>New Script...</code>：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step6-new-script-menu.png" alt="在 Script 工作区里新建脚本"></p>
+<p>弹出的对话框里，<code>Language</code> 选 <code>GDScript</code>，<code>Inherits</code> 保持 <code>Node</code>，<code>Path</code> 填 <code>res://scripts/global.gd</code>（图里输入框只露出文件名部分），然后点 <code>Create</code>：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step7-create-script-dialog.png" alt="Create Script 对话框，路径填 res://scripts/global.gd"></p>
+<p>脚本本身是空的、只有一个 <code>extends Node</code>，这很正常——全局脚本不需要继承什么特殊类型，<code>Node</code> 就够了，它不画东西也不参与物理。</p>
+<p>接下来把它注册成单例。打开 <code>Project</code> → <code>Project Settings...</code>：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step8-project-settings.png" alt="Project 菜单里的 Project Settings..."></p>
+<p>在弹窗顶部选中 <code>Globals</code>，再点下面的 <code>Autoload</code> 标签，会看到一张空列表，上方有三样东西：<code>Path</code>、<code>Node Name</code>、<code>Add</code>：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step9-autoload-panel.png" alt="Globals → Autoload 面板，列表还是空的"></p>
+<p><code>Path</code> 里填 <code>res://scripts/global.gd</code>（或者点右边的文件夹图标选文件），<code>Node Name</code> 填 <code>Global</code>，然后点 <code>Add</code>：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot06-step10-autoload-add.png" alt="填好脚本路径和节点名，点 Add"></p>
+<p>加成功后列表里会多出一行，带 <code>Name</code> / <code>Path</code> / <code>Global Variable</code> 三列。这三列的含义：</p>
+<ul>
+<li><code>Name</code> 就是你在代码里写的名字，登记成 <code>Global</code>，别处就写 <code>Global.health</code>；</li>
+<li><code>Path</code> 指向那个脚本文件，改名、挪目录都要回来同步，否则这里会变成红色的&quot;文件不存在&quot;；</li>
+<li><code>Global Variable</code> 勾上之后，其他脚本里可以直接写 <code>Global.xxx</code>，不用 <code>get_node(&quot;/root/Global&quot;).xxx</code>。Godot 4 默认就勾着。</li>
+</ul>
+<p>它的工作原理其实很朴素：游戏启动时，Godot 把这个脚本挂在根节点 <code>/root</code> 下面，节点名就是 <code>Node Name</code>；之后无论怎么切场景，它都不会被销毁。所以这里面的变量在整局游戏里只有一份，玩家改过的值，史莱姆那边读到的也是同一个。</p>
+<p>相应地，在 <code>global.gd</code> 里写的 <code>_ready()</code> 只会在游戏启动那一刻跑一次，那时主场景可能都还没建好，不要在里面去找场景里的节点。</p>
+<p>数据搬进来之后，之前写在玩家脚本里的 <code>health</code> 就可以换成 <code>Global.health</code>，扣血写成 <code>Global.health -= 10</code>，谁都能查、谁都能改。</p>
 
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/24/Godot01-%E5%88%9B%E5%BB%BA%E4%B8%80%E4%B8%AA%E8%83%BD%E5%8A%A8%E7%9A%84%E8%A7%92%E8%89%B2/" data-id="cmy9r1gcf000mtgma0d281xz7" data-title="Godot01:创建一个能动的角色" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/28/Godot06-%E7%AE%80%E5%8D%95%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F/" data-id="cmyb4y3gk000rn8macofzhr1e" data-title="Godot06:简单的战斗系统（hitbox 与受伤判定）" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -517,10 +444,10 @@
 
 
   
-    <article id="post-LeetCode347_前K个高频元素_复盘" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+    <article id="post-godot-blog-2026-11-21" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
-    <a href="/2026/10/20/LeetCode347_%E5%89%8DK%E4%B8%AA%E9%AB%98%E9%A2%91%E5%85%83%E7%B4%A0_%E5%A4%8D%E7%9B%98/" class="article-date">
-  <time class="dt-published" datetime="2026-10-20T15:33:52.000Z" itemprop="datePublished">2026-10-20</time>
+    <a href="/2026/10/28/godot-blog-2026-11-21/" class="article-date">
+  <time class="dt-published" datetime="2026-10-28T13:10:00.000Z" itemprop="datePublished">2026-10-28</time>
 </a>
     
   </div>
@@ -531,7 +458,7 @@
         
   
     <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/20/LeetCode347_%E5%89%8DK%E4%B8%AA%E9%AB%98%E9%A2%91%E5%85%83%E7%B4%A0_%E5%A4%8D%E7%9B%98/">哈希表:前k个高频元素</a>
+      <a class="p-name article-title" href="/2026/10/28/godot-blog-2026-11-21/">Godot2026-11-21完善的战斗</a>
     </h1>
   
 
@@ -539,69 +466,201 @@
     
     <div class="e-content article-entry" itemprop="articleBody">
       
-        <h1>LeetCode 347 复盘（按我原代码的注释）</h1>
-<p><strong>结论：三条注释里，两条判断是对的，一条（<code>[]</code> 会自动插入）自己写对了却没照做；真正让我 TLE 的不是 bug，是第一条注释背后那个&quot;每次扫一遍&quot;的实现。</strong></p>
-<hr>
-<h2 id="一、-传入res和hash，返回res中频次最小元素的下标">一、<code>// 传入res和hash，返回res中频次最小元素的下标</code></h2>
-<p><strong>注释本身没错</strong>，它准确地描述了这个函数在干什么。问题恰恰在这里：这句话记录的是一个&quot;每次都要从头找一个最小值&quot;的动作。</p>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">for</span>(<span class="type">int</span> i = <span class="number">0</span>; i &lt; a.<span class="built_in">size</span>(); i++)      <span class="comment">// 每次 O(k)</span></span><br><span class="line">    <span class="keyword">if</span>(hash[a[i]] &lt; minFreq) &#123; ... &#125;</span><br></pre></td></tr></table></figure>
-<p>它在循环里被调用了两次：</p>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span>(p.second &gt; hash[res[<span class="built_in">getS</span>(res,hash)]])   <span class="comment">// 第 1 次</span></span><br><span class="line">    res[<span class="built_in">getS</span>(res,hash)] = i;               <span class="comment">// 第 2 次</span></span><br></pre></td></tr></table></figure>
-<p>所以每处理一个元素就要扫 2×k 次，整体最坏 <code>O(n·k)</code>。<strong>根因不是 <code>getS</code> 写错了，而是我用线性扫描手工模拟了一个&quot;最小堆的 <code>top()</code>&quot;</strong> —— 堆存在的意义就是不必为了拿一个最小值遍历整个集合。</p>
-<p>答案的做法是把 <code>res</code> 换成 <code>priority_queue</code>：<code>top()</code> 就是最小值，O(1) 拿到；插入/弹出 O(log k) 维护。<code>push</code> 之后 <code>if(size &gt; k) pop()</code> 直接替掉了我&quot;先比较再替换&quot;的逻辑 —— 我不需要自己判断该不该换，塞进去、超了就弹最小的，天然正确。<strong>同一个决策，我手写了两遍扫描，它让容器代劳。</strong></p>
-<p>顺带一个易错点：比较器写 <code>lhs.second &gt; rhs.second</code> 才是小顶堆（<code>priority_queue</code> 的比较器返回 true 表示&quot;优先级更低&quot;，所以 top 是&quot;没人比它更低的&quot;）。写成 <code>&lt;</code> 就变成大顶堆，弹掉的会是频次最大的元素，直接错。</p>
-<hr>
-<h2 id="二、-不要使用数组-因为元素可能是负数">二、<code>//不要使用数组,因为元素可能是负数</code></h2>
-<p><strong>这条判断完全正确，无需修改。</strong> 而且理由比我写的还严重一点：负数不是&quot;下标不合理报错&quot;，而是 <code>vector</code> 的 <code>operator[]</code> 越界写，属于 UB——可能不崩、悄悄写坏别处的内存。</p>
-<p>答案里用的也是 <code>unordered_map</code> 统计频次，说明这个选择本来就是对的。这里唯一可以补的认知是：<code>unordered_map</code> 的代价是常数大（哈希 + 缓存不友好），所以它是&quot;必须用&quot;而不是&quot;零成本&quot;，别的地方能数组就别用 map。</p>
-<hr>
-<h2 id="三、-如果你访问一个不存在的-key，-会自动插入，值初始化为-0，不要用-if-hash-i-0">三、<code>//如果你访问一个不存在的 key，[] 会自动插入，值初始化为 0，不要用 if(hash[i]!=0)</code></h2>
-<p><strong>这条结论写得完全正确，但代码没有照做。</strong> 注意你只在统计频次那里避开了 <code>[]</code>，在 <code>getS</code> 里又用回去了：</p>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">int</span> <span class="title">getS</span><span class="params">(vector&lt;<span class="type">int</span>&gt;&amp; a, unordered_map&lt;<span class="type">int</span>,<span class="type">int</span>&gt;&amp; hash)</span></span>&#123;   <span class="comment">// 非 const，可写</span></span><br><span class="line">    ... <span class="keyword">if</span>(hash[a[i]] &lt; minFreq)                          <span class="comment">// 用 [] 读</span></span><br></pre></td></tr></table></figure>
-<p><strong>为什么现在没炸：</strong> <code>res</code> 里的元素全部来自 <code>hash</code> 的 key，所以 <code>[]</code> 一定命中已有元素，不会插入。</p>
-<p><strong>为什么仍然是隐患：</strong> 一旦真的插入（比如以后改了 <code>res</code> 的来源），<code>unordered_map</code> 会 rehash，外层 <code>for(auto &amp;p : hash)</code> 手里的迭代器立刻失效 → UB。这段代码的正确性依赖&quot;数据恰好如此&quot;，而不是逻辑保证。</p>
-<p><strong>改法要让编译器管，而不是靠记：</strong> 参数加 <code>const</code>，用 <code>at()</code> 读。</p>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">int</span> <span class="title">getS</span><span class="params">(<span class="type">const</span> vector&lt;<span class="type">int</span>&gt;&amp; a, <span class="type">const</span> unordered_map&lt;<span class="type">int</span>,<span class="type">int</span>&gt;&amp; freq)</span></span>&#123;</span><br><span class="line">    <span class="type">int</span> f = freq.<span class="built_in">at</span>(a[i]);   <span class="comment">// const 上 [] 根本编译不过，坑被语言层面堵死</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>这也正好说明答案里 <code>map[nums[i]]++</code> 为什么用 <code>[]</code> 是对的：那里<strong>确实想插入</strong>。判断标准就一条——<strong>这个 key 本来就该存在吗？该存在就 <code>at()</code>/<code>find</code>，该创建就用 <code>[]</code>。</strong></p>
-<hr>
-<h2 id="四、答案快在哪">四、答案快在哪</h2>
+        <h1>Godot 2D 踩坑记：史莱姆不追人、攻击动画播不完与 Autoload 用法</h1>
+<blockquote>
+<p>环境：Godot 4.6 / GDScript / 2D 俯视角 ARPG 练习项目<br>
+日期：2026-11-21</p>
+</blockquote>
+<p>今天在做一个俯视角 2D 小 Demo，实现「史莱姆追踪玩家 + 玩家挥刀攻击」时，连续踩了四个坑。这篇按「现象 → 排查 → 根因 → 解决」记录一下。</p>
+<h2 id="问题速查表">问题速查表</h2>
 <table>
 <thead>
 <tr>
-<th></th>
-<th>取最小值</th>
-<th>每元素</th>
-<th>总复杂度</th>
-<th>实测（n=1e5, k=5e4）</th>
+<th>现象</th>
+<th>根因</th>
+<th>解决</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>我的 <code>getS</code></td>
-<td>扫描 O(k)</td>
-<td>O(k)，扫两次</td>
-<td>最坏 <code>O(n·k)</code></td>
-<td>12722 ms</td>
+<td>史莱姆站着不动，不追玩家</td>
+<td>场景里连接信号的方法名和脚本里的函数名不一致</td>
+<td>统一命名，或在编辑器里重新连接信号</td>
 </tr>
 <tr>
-<td>答案的小顶堆</td>
-<td><code>top()</code> O(1)</td>
-<td>O(log k)</td>
-<td><code>O(n + d log k)</code></td>
-<td>29 ms</td>
+<td>攻击动画只闪一帧 / 播不完</td>
+<td>每帧的移动动画把攻击动画覆盖了</td>
+<td>用「攻击中」状态锁住 <code>player_movement()</code></td>
+</tr>
+<tr>
+<td>左/右攻击没反应</td>
+<td>代码里的动画名不存在（<code>side_attack</code> vs <code>side_walk_1</code>）</td>
+<td>在 SpriteFrames 里重命名动画</td>
+</tr>
+<tr>
+<td>攻击一直循环、回不到待机</td>
+<td>动画 <code>Loop</code> 是勾选状态，且没接 <code>animation_finished</code></td>
+<td>取消 Loop + 信号回调切回 idle</td>
+</tr>
+<tr>
+<td>写 <code>player_current_attack</code> 报红</td>
+<td>Autoload 变量不会进入当前脚本作用域</td>
+<td>写成 <code>Global.player_current_attack</code></td>
 </tr>
 </tbody>
 </table>
-<p>差距不在算法，而在容器选择：<strong>我这里每一步 O(k) 的&quot;找最小&quot;，答案里是 O(1) 的 <code>top()</code> + O(log k) 的维护。</strong></p>
+<hr>
+<h2 id="一、史莱姆不追玩家：信号名字对不上">一、史莱姆不追玩家：信号名字对不上</h2>
+<h3 id="现象">现象</h3>
+<p>玩家走进史莱姆旁边，史莱姆完全不动，既不移动也不切步行动画。</p>
+<h3 id="排查">排查</h3>
+<p>先看场景文件里 <code>Area2D</code> 的信号连接：</p>
+<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="section">[connection signal=&quot;body_entered&quot; from=&quot;Area2D&quot; to=&quot;.&quot; method=&quot;_on_area_2d_body_entered&quot;]</span></span><br><span class="line"><span class="section">[connection signal=&quot;body_exited&quot;  from=&quot;Area2D&quot; to=&quot;.&quot; method=&quot;_on_area_2d_body_exited&quot;]</span></span><br></pre></td></tr></table></figure>
+<p>再看脚本：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_on_detection_area_body_entered</span>(body):</span><br><span class="line">	player = body</span><br><span class="line">	chasing = <span class="literal">true</span></span><br></pre></td></tr></table></figure>
+<p>两边名字完全不同：场景连的是 <code>_on_area_2d_body_entered</code>，脚本写的是 <code>_on_detection_area_body_entered</code>。</p>
+<h3 id="根因">根因</h3>
+<p>Godot 在场景加载时按 <strong>方法名字符串</strong> 连接信号。方法不存在，连接直接失败（控制台会有 <code>Cannot connect signal ... to nonexistent method ...</code> 类似的报错，不同版本措辞略有差异）。</p>
+<p>结果就是 <code>_physics_process</code> 里 <code>chasing</code> 永远是 <code>false</code>，史莱姆当然不动。</p>
+<blockquote>
+<p>这个坑特别隐蔽：脚本本身没有任何语法错误，编辑器也不会把函数标红，只有控制台会报一行错。</p>
+</blockquote>
+<h3 id="解决">解决</h3>
+<p>两种方式任选：</p>
+<ol>
+<li>改脚本函数名，和场景里的连接对齐（推荐，最省事）；</li>
+<li>删掉场景里的 <code>[connection]</code>，在编辑器里选中 <code>Area2D</code> → 右侧「节点」面板 → 「信号」标签 → 双击 <code>body_entered</code> → 连接到 <code>slime</code> 根节点，让编辑器自动生成函数名。</li>
+</ol>
+<h3 id="顺手补的三个坑">顺手补的三个坑</h3>
+<p><strong>1. 检测范围比想象中小</strong></p>
+<p><code>Area2D</code> 下的 <code>CollisionShape2D</code> 是 <code>CircleShape2D</code>，<code>radius = 31</code>。玩家得走到 31 像素内才会触发。调试时先在回调里加一句：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">print</span>(<span class="string">&quot;entered: &quot;</span>, body.name)</span><br></pre></td></tr></table></figure>
+<p>确认信号到底有没有触发，比盯着画面猜快得多。</p>
+<p><strong>2. 碰撞层要匹配</strong></p>
+<p><code>Area2D</code> 的 <code>Collision Mask</code> 必须包含目标的 <code>Collision Layer</code>，否则物理上根本不会触发。本例中玩家 <code>collision_layer = 3</code>（第 1、2 层都占），史莱姆 <code>Area2D</code> 的 <code>collision_mask = 2</code>，能检测到；如果以后改了层级，记得回来检查。</p>
+<p><strong>3. 回调里别把任何 body 都当玩家</strong></p>
+<p><code>body_entered</code> 会收到所有进入范围的 <code>PhysicsBody2D</code>（别的怪、甚至石块）。更稳的写法是先过滤：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> body.<span class="function">is_in_group</span>(<span class="string">&quot;player&quot;</span>):</span><br><span class="line">	player = body</span><br><span class="line">	chasing = <span class="literal">true</span></span><br></pre></td></tr></table></figure>
+<p>同样，<code>body_exited</code> 里最好判断 <code>if body == player:</code> 再清空状态，避免「别的物体离开时把追逐状态误关掉」。</p>
+<h3 id="附带的移动写法问题">附带的移动写法问题</h3>
+<p>原始追人逻辑是：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">position += (player.position - position) / speed</span><br></pre></td></tr></table></figure>
+<p>这一行有三个问题：</p>
+<ul>
+<li><strong>方向错了</strong>：想按距离前进，应该乘速度、再乘 <code>delta</code>，写成除以速度会得到「离得越远越慢」的诡异手感；</li>
+<li><strong>绕过碰撞</strong>：直接改 <code>position</code> 不走物理系统，史莱姆会穿墙、穿树；</li>
+<li><strong>帧率相关</strong>：没有乘 <code>delta</code>，60 FPS 和 144 FPS 下的移动速度不一样。</li>
+</ul>
+<p>更标准的写法是使用 <code>velocity</code> + <code>move_and_slide()</code>：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="function">being_attacked</span>()</span><br><span class="line">	<span class="keyword">if</span> chasing <span class="keyword">and</span> <span class="function">is_instance_valid</span>(player):</span><br><span class="line">		<span class="keyword">var</span> dir = (player.global_position - global_position).<span class="function">normalized</span>()</span><br><span class="line">		velocity = dir * speed</span><br><span class="line">		<span class="function">move_and_slide</span>()</span><br><span class="line">		<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;walk&quot;</span>)</span><br><span class="line">		<span class="variable">$AnimatedSprite2D</span>.flip_h = player.position.x &lt; position.x</span><br><span class="line">	<span class="keyword">else</span>:</span><br><span class="line">		velocity = <span class="class">Vector2</span>.<span class="constant">ZERO</span></span><br><span class="line">		<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;idle&quot;</span>)</span><br></pre></td></tr></table></figure>
+<p><code>is_instance_valid(player)</code> 是为了防止玩家死亡被 <code>queue_free()</code> 后，脚本还在访问已释放的对象。</p>
+<hr>
+<h2 id="二、攻击动画播不完：五个原因叠在一起">二、攻击动画播不完：五个原因叠在一起</h2>
+<p>这个问题的麻烦之处在于：<strong>现象一样，原因有五个</strong>，只修一个还是会觉得「没生效」。</p>
+<h3 id="原因-1：current-direction-一直是-none">原因 1：<code>current_direction</code> 一直是 <code>&quot;none&quot;</code></h3>
+<p>排查动画时，我先把 <code>player_movement()</code> 注释掉，只留 <code>attack()</code>。但方向变量是这个函数里唯一被赋值的地方：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">var</span> current_direction = <span class="string">&quot;none&quot;</span>   <span class="comment"># 初始值</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">player_movement</span>(delta):</span><br><span class="line">	<span class="keyword">if</span> <span class="class">Input</span>.<span class="function">is_action_pressed</span>(<span class="string">&quot;ui_right&quot;</span>):</span><br><span class="line">		current_direction = <span class="string">&quot;right&quot;</span></span><br><span class="line">	...</span><br></pre></td></tr></table></figure>
+<p><code>attack()</code> 里只有 <code>right / left / down / up</code> 四个分支，<code>&quot;none&quot;</code> 一个都不匹配，所以按攻击键时 <strong><code>play()</code> 一次都没执行</strong>。</p>
+<p><strong>解决</strong>：给初始值一个有意义的默认方向（和 <code>_ready()</code> 里播的 <code>front_idle</code> 对应），或者加 <code>else</code> 兜底：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">elif</span> current_direction == <span class="string">&quot;down&quot;</span> <span class="keyword">or</span> current_direction == <span class="string">&quot;none&quot;</span>:</span><br><span class="line">	<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;front_attack&quot;</span>)</span><br></pre></td></tr></table></figure>
+<h3 id="原因-2：动画名字不存在">原因 2：动画名字不存在</h3>
+<p>代码里写的是 <code>play(&quot;side_attack&quot;)</code>，但 SpriteFrames 里的动画实际叫 <code>side_walk_1</code>（就是那张图里侧面挥刀的 4 帧）。</p>
+<p>Godot 会打印 <code>Animation not found: side_attack</code>，然后 <strong>保持当前动画不变</strong>——所以左/右攻击看起来「没反应」。</p>
+<p><strong>解决</strong>：在 <code>AnimatedSprite2D</code> → <code>SpriteFrames</code> 面板里给动画改名，或者改代码里的名字，两边保持一致。</p>
+<h3 id="原因-3：攻击动画-Loop-没关">原因 3：攻击动画 Loop 没关</h3>
+<p>SpriteFrames 里所有动画默认 <code>Loop</code> 是勾选的。攻击动画勾着 Loop，就会播完第 4 帧立刻回到第 1 帧，永远没有「播完」的瞬间，也就永远回不到待机。</p>
+<p><strong>解决</strong>：只给 <code>front_attack</code> / <code>back_attack</code> / <code>side_attack</code> 取消 Loop。</p>
+<p>取消位置有两个：</p>
+<ul>
+<li><strong>编辑器</strong>：选中 <code>AnimatedSprite2D</code> → 底部 <code>SpriteFrames</code> 面板 → 左侧选中动画 → 上方工具栏的「循环箭头」图标点一下变灰；</li>
+<li><strong>直接改场景文件</strong>（最保险，记得先关编辑器）：</li>
+</ul>
+<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">&quot;loop&quot;: false,</span><br><span class="line">&quot;name&quot;: &amp;&quot;front_attack&quot;,</span><br></pre></td></tr></table></figure>
+<h3 id="原因-4：移动动画每帧覆盖攻击动画">原因 4：移动动画每帧覆盖攻击动画</h3>
+<p>这是「只闪一帧」的真正主因。原来的 <code>_physics_process</code>：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="function">player_movement</span>(delta)   <span class="comment"># ← 每帧都跑</span></span><br><span class="line">	<span class="function">attack</span>()</span><br><span class="line">	<span class="function">being_attacked</span>()</span><br></pre></td></tr></table></figure>
+<p><code>player_movement()</code> 的每条分支最后都会调 <code>play_animation(...)</code>，没有输入时走 <code>else</code> → 播 <code>idle</code>。</p>
+<p>同一帧的执行顺序是：先 <code>player_movement()</code> 播 idle，再 <code>attack()</code> 播 attack。所以按下 E 的那一帧能看到刀光，<strong>下一个物理帧又被 idle 顶掉</strong>，60 FPS 下大约只显示 1 帧。</p>
+<p><strong>解决</strong>：用状态把移动锁住：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="keyword">if</span> <span class="keyword">not</span> <span class="class">Global</span>.player_current_attack:</span><br><span class="line">		<span class="function">player_movement</span>(delta)</span><br><span class="line">	<span class="function">attack</span>()</span><br><span class="line">	<span class="function">being_attacked</span>()</span><br></pre></td></tr></table></figure>
+<h3 id="原因-5：攻击标志刚置-true-就被置回-false">原因 5：攻击标志刚置 <code>true</code> 就被置回 <code>false</code></h3>
+<p>原来 <code>attack()</code> 末尾有这么一行：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">player_attacking = <span class="literal">true</span></span><br><span class="line">...</span><br><span class="line">player_attacking = <span class="literal">false</span>   <span class="comment"># 立刻又变回 false</span></span><br></pre></td></tr></table></figure>
+<p>这样第 4 步的 <code>if not player_attacking</code> 判断永远拦不住。<strong>解决</strong>：把「解除攻击状态」交给动画结束信号来做：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_on_animated_sprite_2d_animation_finished</span>() -&gt; <span class="keyword">void</span>:</span><br><span class="line">	<span class="class">Global</span>.player_current_attack = <span class="literal">false</span></span><br><span class="line">	<span class="function">play_animation</span>(<span class="number">0</span>)</span><br></pre></td></tr></table></figure>
+<p>并在编辑器里把 <code>AnimatedSprite2D</code> 的 <code>animation_finished</code> 信号连接到玩家根节点。</p>
+<h3 id="最终可用版本">最终可用版本</h3>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="keyword">if</span> <span class="keyword">not</span> <span class="class">Global</span>.player_current_attack:</span><br><span class="line">		<span class="function">player_movement</span>(delta)</span><br><span class="line">	<span class="function">attack</span>()</span><br><span class="line">	<span class="function">being_attacked</span>()</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">attack</span>():</span><br><span class="line">	<span class="keyword">if</span> <span class="class">Input</span>.<span class="function">is_action_just_pressed</span>(<span class="string">&quot;attack&quot;</span>) <span class="keyword">and</span> <span class="keyword">not</span> <span class="class">Global</span>.player_current_attack:</span><br><span class="line">		<span class="class">Global</span>.player_current_attack = <span class="literal">true</span></span><br><span class="line">		<span class="keyword">if</span> current_direction == <span class="string">&quot;right&quot;</span>:</span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.flip_h = <span class="literal">false</span></span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;side_attack&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> current_direction == <span class="string">&quot;left&quot;</span>:</span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.flip_h = <span class="literal">true</span></span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;side_attack&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> current_direction == <span class="string">&quot;down&quot;</span> <span class="keyword">or</span> current_direction == <span class="string">&quot;none&quot;</span>:</span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;front_attack&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> current_direction == <span class="string">&quot;up&quot;</span>:</span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;back_attack&quot;</span>)</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">_on_animated_sprite_2d_animation_finished</span>() -&gt; <span class="keyword">void</span>:</span><br><span class="line">	<span class="class">Global</span>.player_current_attack = <span class="literal">false</span></span><br><span class="line">	<span class="function">play_animation</span>(<span class="number">0</span>)</span><br></pre></td></tr></table></figure>
+<hr>
+<h2 id="三、扩展：让移动可以取消攻击">三、扩展：让移动可以取消攻击</h2>
+<p>想让「攻击途中按方向键」立刻打断攻击、恢复移动，思路是把「攻击中」当成一把锁，检测到 <strong>新的移动输入</strong> 就解锁。</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="keyword">if</span> <span class="class">Global</span>.player_current_attack <span class="keyword">and</span> <span class="function">_movement_just_pressed</span>():</span><br><span class="line">		<span class="class">Global</span>.player_current_attack = <span class="literal">false</span></span><br><span class="line"></span><br><span class="line">	<span class="keyword">if</span> <span class="keyword">not</span> <span class="class">Global</span>.player_current_attack:</span><br><span class="line">		<span class="function">player_movement</span>(delta)</span><br><span class="line"></span><br><span class="line">	<span class="function">attack</span>()</span><br><span class="line">	<span class="function">being_attacked</span>()</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">_movement_just_pressed</span>() -&gt; bool:</span><br><span class="line">	<span class="function">return</span> (</span><br><span class="line">		<span class="class">Input</span>.<span class="function">is_action_just_pressed</span>(<span class="string">&quot;ui_left&quot;</span>)</span><br><span class="line">		<span class="keyword">or</span> <span class="class">Input</span>.<span class="function">is_action_just_pressed</span>(<span class="string">&quot;ui_right&quot;</span>)</span><br><span class="line">		<span class="keyword">or</span> <span class="class">Input</span>.<span class="function">is_action_just_pressed</span>(<span class="string">&quot;ui_up&quot;</span>)</span><br><span class="line">		<span class="keyword">or</span> <span class="class">Input</span>.<span class="function">is_action_just_pressed</span>(<span class="string">&quot;ui_down&quot;</span>)</span><br><span class="line">	)</span><br></pre></td></tr></table></figure>
+<p>两个关键点：</p>
+<ol>
+<li><strong>顺序</strong>：先判断取消，再跑 <code>player_movement()</code>。这样取消的当帧就会执行 <code>play_animation(1)</code>，动画从 attack 直接切到 walk，不需要手动 <code>play()</code>。</li>
+<li><strong>用 <code>is_action_just_pressed</code> 而不是 <code>is_action_pressed</code></strong>：如果用「按住」判断，那么「边走边按 E」时，攻击开始的同一帧就会被判定为正在移动，立刻取消，攻击根本看不见。用「刚按下」的语义才符合直觉：站着能出刀，攻击中再按方向键才取消。</li>
+</ol>
+<hr>
+<h2 id="四、Autoload-全局变量：为什么-player-current-attack-会报红">四、Autoload 全局变量：为什么 <code>player_current_attack</code> 会报红</h2>
+<h3 id="现象-2">现象</h3>
+<p>在 <code>player.gd</code> 里直接写：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">player_current_attack = <span class="literal">true</span></span><br></pre></td></tr></table></figure>
+<p>编辑器给变量名划了红色波浪线，报：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Identifier &quot;player_current_attack&quot; not declared in the current scope.</span><br></pre></td></tr></table></figure>
+<h3 id="根因-2">根因</h3>
+<p>这个变量定义在 <code>global.gd</code> 里，并且通过项目设置注册成了 Autoload：</p>
+<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="section">[autoload]</span></span><br><span class="line"><span class="attr">Global</span>=<span class="string">&quot;*uid://bsyr8d8lrv8ed&quot;</span></span><br></pre></td></tr></table></figure>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># global.gd</span></span><br><span class="line"><span class="keyword">extends</span> <span class="class">Node</span></span><br><span class="line"><span class="keyword">var</span> player_current_attack = <span class="literal">false</span></span><br></pre></td></tr></table></figure>
+<p>Autoload 只是把脚本挂成了一个常驻单例节点，<strong>名字叫 <code>Global</code></strong>。它里面的成员变量不会像 C++ 的 <code>#include</code> 那样自动进入你的脚本作用域，必须通过单例名访问：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="class">Global</span>.player_current_attack        <span class="comment"># 读</span></span><br><span class="line"><span class="class">Global</span>.player_current_attack = <span class="literal">true</span> <span class="comment"># 写</span></span><br></pre></td></tr></table></figure>
+<h3 id="解决：统一成一份状态">解决：统一成一份状态</h3>
+<p>原来的代码里同时存在两个「是否在攻击」：</p>
+<ul>
+<li>本地变量 <code>player_attacking</code>（控制移动锁）；</li>
+<li>全局 <code>Global.player_current_attack</code>（只写不读）。</li>
+</ul>
+<p>两套状态很容易错位。统一之后：</p>
+<ul>
+<li>删掉 <code>var player_attacking</code>；</li>
+<li>所有判断和赋值都改成 <code>Global.player_current_attack</code>。</li>
+</ul>
+<p>好处是 <code>slime.gd</code> 也能直接读到玩家的攻击状态，比如「玩家正在攻击时才掉血」：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">being_attacked</span>():</span><br><span class="line">	<span class="keyword">if</span> player_in_range <span class="keyword">and</span> <span class="class">Global</span>.player_current_attack:</span><br><span class="line">		health -= <span class="number">10</span></span><br><span class="line">		<span class="function">print</span>(<span class="string">&quot;Enemy is being attacked! HP:&quot;</span>, health)</span><br><span class="line">	<span class="keyword">if</span> health &lt;= <span class="number">0</span>:</span><br><span class="line">		<span class="function">queue_free</span>()</span><br></pre></td></tr></table></figure>
+<h3 id="两个注意事项">两个注意事项</h3>
+<ol>
+<li><strong>Autoload 跨场景常驻</strong>：场景重载后全局变量不会自动重置，可能残留 <code>true</code>。可以在玩家的 <code>_ready()</code> 里重置一次：</li>
+</ol>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_ready</span>():</span><br><span class="line">	<span class="class">Global</span>.player_current_attack = <span class="literal">false</span></span><br><span class="line">	<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;front_idle&quot;</span>)</span><br></pre></td></tr></table></figure>
+<ol start="2">
+<li><strong>改名要全局搜索</strong>：如果在项目设置里把 <code>Global</code> 改掉，所有引用都要跟着改；<code>global.gd</code> 必须保持 <code>extends Node</code>，并且在里面只放数据和工具函数，不要写会重复运行的 <code>_physics_process</code>。</li>
+</ol>
+<hr>
+<h2 id="五、今天学到的几条经验">五、今天学到的几条经验</h2>
+<ol>
+<li><strong>信号连不上不报语法错，只报控制台</strong>：场景里的 <code>[connection]</code> 和脚本函数名是两套东西，改名后一定要同步。</li>
+<li><strong>每帧调用的动画播放函数会吃掉一次性动画</strong>：只要 <code>play_animation()</code> 每帧都跑，任何一次性动画都活不过一帧。正确做法是用状态门控，而不是靠播放顺序碰运气。</li>
+<li><strong>一次性动画三件套</strong>：<code>Loop</code> 取消勾选 + <code>animation_finished</code> 信号 + 在回调里切回 idle。</li>
+<li><strong>改 <code>position</code> 不如改 <code>velocity</code></strong>：只要节点是 <code>CharacterBody2D</code>，就应该走 <code>move_and_slide()</code>，否则碰撞、地板、墙全部失效。</li>
+<li><strong>全局状态只留一份</strong>：本地变量和 Autoload 变量同时存在时，最先出问题的不是语法，而是「两边不一致」。</li>
+<li><strong>调试优先 <code>print</code> + 看控制台</strong>：这次两个问题的线索都只出现在控制台里（信号失败、动画名不存在），光看画面会一直猜。</li>
+</ol>
+<hr>
+<h2 id="待办">待办</h2>
+<ul>
+<li>[ ] 把史莱姆的追逐逻辑从 <code>position +=</code> 改成 <code>velocity</code> + <code>move_and_slide()</code></li>
+<li>[ ] <code>body_entered</code> / <code>body_exited</code> 里加 <code>is_in_group(&quot;player&quot;)</code> 过滤</li>
+<li>[ ] 实现「移动取消攻击」</li>
+<li>[ ] 给史莱姆加上受伤闪白 / 击退反馈</li>
+</ul>
 
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/20/LeetCode347_%E5%89%8DK%E4%B8%AA%E9%AB%98%E9%A2%91%E5%85%83%E7%B4%A0_%E5%A4%8D%E7%9B%98/" data-id="cmy9r1gcj000wtgma7igt89tc" data-title="哈希表:前k个高频元素" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/28/godot-blog-2026-11-21/" data-id="cmyb4y3gr001en8mafwca0lz7" data-title="Godot2026-11-21完善的战斗" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" rel="tag">算法感悟</a></li></ul>
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Godot/" rel="tag">Godot</a></li></ul>
 
     </footer>
   </div>
@@ -611,10 +670,10 @@
 
 
   
-    <article id="post-滑动窗口最大值_题解笔记" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+    <article id="post-麻木如何摧毁你的梦想" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
-    <a href="/2026/10/20/%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3%E6%9C%80%E5%A4%A7%E5%80%BC_%E9%A2%98%E8%A7%A3%E7%AC%94%E8%AE%B0/" class="article-date">
-  <time class="dt-published" datetime="2026-10-20T15:33:52.000Z" itemprop="datePublished">2026-10-20</time>
+    <a href="/2026/10/27/%E9%BA%BB%E6%9C%A8%E5%A6%82%E4%BD%95%E6%91%A7%E6%AF%81%E4%BD%A0%E7%9A%84%E6%A2%A6%E6%83%B3/" class="article-date">
+  <time class="dt-published" datetime="2026-10-27T12:48:43.000Z" itemprop="datePublished">2026-10-27</time>
 </a>
     
   </div>
@@ -625,7 +684,7 @@
         
   
     <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/20/%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3%E6%9C%80%E5%A4%A7%E5%80%BC_%E9%A2%98%E8%A7%A3%E7%AC%94%E8%AE%B0/">快速地静态编译</a>
+      <a class="p-name article-title" href="/2026/10/27/%E9%BA%BB%E6%9C%A8%E5%A6%82%E4%BD%95%E6%91%A7%E6%AF%81%E4%BD%A0%E7%9A%84%E6%A2%A6%E6%83%B3/">麻木如何摧毁你的梦想</a>
     </h1>
   
 
@@ -633,300 +692,279 @@
     
     <div class="e-content article-entry" itemprop="articleBody">
       
-        <h1>LeetCode 239. 滑动窗口最大值 —— 题解与理解笔记</h1>
-<h2 id="一、题目">一、题目</h2>
-<p>给你一个整数数组 <code>nums</code>，有一个大小为 <code>k</code> 的滑动窗口从数组的最左侧移动到数组的最右侧。你只可以看到在滑动窗口内的 <code>k</code> 个数字。滑动窗口每次只向右移动一位。</p>
-<p>返回<strong>滑动窗口中的最大值</strong>。</p>
-<p><strong>示例 1：</strong></p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">输入：nums = [1,3,-1,-3,5,3,6,7], k = 3</span><br><span class="line">输出：[3,3,5,5,6,7]</span><br><span class="line"></span><br><span class="line">解释：</span><br><span class="line">滑动窗口的位置                最大值</span><br><span class="line">-------------------------  -----</span><br><span class="line">[1  3  -1] -3  5   3   6   7       3</span><br><span class="line"> 1 [3  -1  -3] 5   3   6   7       3</span><br><span class="line"> 1  3 [-1  -3  5] 3   6   7        5</span><br><span class="line"> 1  3  -1 [-3  5   3] 6   7        5</span><br><span class="line"> 1  3  -1  -3 [5   3   6] 7        6</span><br><span class="line"> 1  3  -1  -3  5 [3   6   7]       7</span><br></pre></td></tr></table></figure>
-<p><strong>示例 2：</strong></p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">输入：nums = [1], k = 1</span><br><span class="line">输出：[1]</span><br></pre></td></tr></table></figure>
-<p><strong>提示：</strong></p>
-<ul>
-<li><code>1 &lt;= nums.length &lt;= 10^5</code></li>
-<li><code>-10^4 &lt;= nums[i] &lt;= 10^4</code></li>
-<li><code>1 &lt;= k &lt;= nums.length</code></li>
-</ul>
-<hr>
-<h2 id="二、第一版写法（正确但会超时）">二、第一版写法（正确但会超时）</h2>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line">    <span class="function"><span class="type">int</span> <span class="title">findBiggest</span><span class="params">(queue&lt;<span class="type">int</span>&gt; &amp;qu)</span></span>&#123;</span><br><span class="line">        queue&lt;<span class="type">int</span>&gt; temp = qu;          <span class="comment">// ① 每次拷贝一整个窗口</span></span><br><span class="line">        <span class="type">int</span> res = <span class="number">-99999</span>;              <span class="comment">// ② 初始值写死</span></span><br><span class="line">        <span class="keyword">while</span>(!temp.<span class="built_in">empty</span>())&#123;</span><br><span class="line">            <span class="keyword">if</span>(temp.<span class="built_in">front</span>() &gt; res)&#123;</span><br><span class="line">                res = temp.<span class="built_in">front</span>();</span><br><span class="line">            &#125;</span><br><span class="line">            temp.<span class="built_in">pop</span>();</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">return</span> res;</span><br><span class="line">    &#125;</span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">maxSlidingWindow</span><span class="params">(vector&lt;<span class="type">int</span>&gt;&amp; nums, <span class="type">int</span> k)</span> </span>&#123;</span><br><span class="line">        vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">        queue&lt;<span class="type">int</span>&gt; win;</span><br><span class="line">        <span class="keyword">for</span>(<span class="type">int</span> a : nums)&#123;</span><br><span class="line">            win.<span class="built_in">push</span>(a);</span><br><span class="line">            <span class="keyword">if</span>(win.<span class="built_in">size</span>() == k)&#123;</span><br><span class="line">                res.<span class="built_in">push_back</span>(<span class="built_in">findBiggest</span>(win));  <span class="comment">// ③ 每个窗口都重新扫一遍</span></span><br><span class="line">                win.<span class="built_in">pop</span>();</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">return</span> res;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
-<p><strong>逻辑本身没有错</strong>：用队列维护窗口，窗口装满 <code>k</code> 个元素就求一次最大值，然后弹出队头，进入下一个窗口。</p>
-<p>问题在<strong>效率</strong>：</p>
-<table>
-<thead>
-<tr>
-<th>问题点</th>
-<th>说明</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>① 队列拷贝</td>
-<td><code>queue&lt;int&gt; temp = qu;</code> 每个窗口都完整复制一次，额外 O(k) 时间和空间</td>
-</tr>
-<tr>
-<td>③ 重复扫描</td>
-<td>每个窗口都从头到尾遍历一遍求最大值，单个窗口 O(k)</td>
-</tr>
-<tr>
-<td>总计</td>
-<td>共 <code>n - k + 1</code> 个窗口，每个 O(k) → <strong>O(n·k)</strong></td>
-</tr>
-</tbody>
-</table>
-<p>当 <code>n = 10^5</code>、<code>k = 5*10^4</code> 时，大约是 <code>5*10^9</code> 次操作，必然超时。</p>
-<p>根本原因：<strong>窗口向右滑动一位，最大值的信息被完全丢弃后重新计算了</strong>。而事实上，相邻两个窗口有 <code>k-1</code> 个元素是重叠的，最大值大概率还能复用。</p>
-<hr>
-<h2 id="三、正确解法：单调队列（Monotonic-Deque）">三、正确解法：单调队列（Monotonic Deque）</h2>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line"><span class="keyword">private</span>:</span><br><span class="line">    <span class="keyword">class</span> <span class="title class_">MyQueue</span> &#123; <span class="comment">// 单调队列（从大到小）</span></span><br><span class="line">    <span class="keyword">public</span>:</span><br><span class="line">        deque&lt;<span class="type">int</span>&gt; que;</span><br><span class="line">        <span class="comment">// 每次弹出的时候，比较当前要弹出的数值是否等于队列出口元素的数值，</span></span><br><span class="line">        <span class="comment">// 如果相等则弹出。同时 pop 之前判断队列当前是否为空。</span></span><br><span class="line">        <span class="function"><span class="type">void</span> <span class="title">pop</span><span class="params">(<span class="type">int</span> value)</span> </span>&#123;</span><br><span class="line">            <span class="keyword">if</span> (!que.<span class="built_in">empty</span>() &amp;&amp; value == que.<span class="built_in">front</span>()) &#123;</span><br><span class="line">                que.<span class="built_in">pop_front</span>();</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="comment">// 如果 push 的数值大于入口元素的数值，那么就将队列后端的数值弹出，</span></span><br><span class="line">        <span class="comment">// 直到 push 的数值小于等于队列入口元素的数值为止。</span></span><br><span class="line">        <span class="comment">// 这样就保持了队列里的数值是单调从大到小的了。</span></span><br><span class="line">        <span class="function"><span class="type">void</span> <span class="title">push</span><span class="params">(<span class="type">int</span> value)</span> </span>&#123;</span><br><span class="line">            <span class="keyword">while</span> (!que.<span class="built_in">empty</span>() &amp;&amp; value &gt; que.<span class="built_in">back</span>()) &#123;</span><br><span class="line">                que.<span class="built_in">pop_back</span>();</span><br><span class="line">            &#125;</span><br><span class="line">            que.<span class="built_in">push_back</span>(value);</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="comment">// 查询当前队列里的最大值，直接返回队列前端也就是 front 就可以了。</span></span><br><span class="line">        <span class="function"><span class="type">int</span> <span class="title">front</span><span class="params">()</span> </span>&#123;</span><br><span class="line">            <span class="keyword">return</span> que.<span class="built_in">front</span>();</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;;</span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">maxSlidingWindow</span><span class="params">(vector&lt;<span class="type">int</span>&gt;&amp; nums, <span class="type">int</span> k)</span> </span>&#123;</span><br><span class="line">        MyQueue que;</span><br><span class="line">        vector&lt;<span class="type">int</span>&gt; result;</span><br><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; k; i++) &#123;   <span class="comment">// 先将前 k 个元素放进队列</span></span><br><span class="line">            que.<span class="built_in">push</span>(nums[i]);</span><br><span class="line">        &#125;</span><br><span class="line">        result.<span class="built_in">push_back</span>(que.<span class="built_in">front</span>());  <span class="comment">// 记录前 k 个元素的最大值</span></span><br><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i = k; i &lt; nums.<span class="built_in">size</span>(); i++) &#123;</span><br><span class="line">            que.<span class="built_in">pop</span>(nums[i - k]);       <span class="comment">// 滑动窗口移除最前面元素</span></span><br><span class="line">            que.<span class="built_in">push</span>(nums[i]);          <span class="comment">// 滑动窗口加入最后面的元素</span></span><br><span class="line">            result.<span class="built_in">push_back</span>(que.<span class="built_in">front</span>());<span class="comment">// 记录对应的最大值</span></span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">return</span> result;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
-<h3 id="1-核心思想：只维护-可能成为最大值-的候选">1. 核心思想：只维护&quot;可能成为最大值&quot;的候选</h3>
-<p>窗口里有些元素<strong>永远不可能成为最大值</strong>，可以提前扔掉。</p>
-<p>举例，窗口为 <code>[3, -1, -3]</code>，此时来了一个新元素 <code>5</code>：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">旧窗口：  3  -1  -3   → 5 进来</span><br></pre></td></tr></table></figure>
-<p><code>5</code> 比 <code>3, -1, -3</code> 都大，而且 <code>5</code> 比它们<strong>晚进入窗口</strong>，也就意味着 <code>5</code> 比它们<strong>晚离开窗口</strong>。所以只要 <code>5</code> 还在窗口里，前面这三个数就不可能成为最大值 —— 直接全部丢弃。</p>
-<p>于是队列里只留下&quot;从大到小排列、且都还在窗口内&quot;的候选元素：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">deque:  [ 5 ]        ← front 就是当前窗口最大值</span><br></pre></td></tr></table></figure>
-<p>如果新来的数比较小，就不能丢，因为它可能在大的数滑出窗口后&quot;接棒&quot;：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">窗口 [5, 3, 6]，k=3</span><br><span class="line">push 5 → [5]</span><br><span class="line">push 3 → [5, 3]      （3 比 5 小，保留，等待 5 离开）</span><br><span class="line">push 6 → 6 比 5、3 都大，全弹出 → [6]</span><br></pre></td></tr></table></figure>
-<p>所以队列始终满足两个不变量：</p>
-<ol>
-<li><strong>单调性</strong>：从队头到队尾<strong>严格递减</strong>（<code>que.front() &gt;= que.back()</code>）</li>
-<li><strong>时效性</strong>：队列里所有元素都还在当前窗口内</li>
-</ol>
-<p>只要保证这两条，<strong>队头就是窗口最大值</strong>，<code>front()</code> 直接 O(1) 取值。</p>
-<h3 id="2-三个方法的逐行解释">2. 三个方法的逐行解释</h3>
-<h4 id="push-value-——-入队时维护单调性"><code>push(value)</code> —— 入队时维护单调性</h4>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">push</span><span class="params">(<span class="type">int</span> value)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">while</span> (!que.<span class="built_in">empty</span>() &amp;&amp; value &gt; que.<span class="built_in">back</span>()) &#123;</span><br><span class="line">        que.<span class="built_in">pop_back</span>();</span><br><span class="line">    &#125;</span><br><span class="line">    que.<span class="built_in">push_back</span>(value);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<ul>
-<li>从<strong>队尾</strong>（最小值那一端）开始比较，把所有 <code>&lt; value</code> 的元素弹出。</li>
-<li>停下来时，队尾元素 <code>&gt;= value</code>，再把 <code>value</code> 压入队尾。</li>
-<li>结果队列依然单调递减。</li>
-</ul>
-<p><strong>为什么用 <code>&gt;</code> 而不是 <code>&gt;=</code>？</strong><br>
-遇到相等元素时保留旧的那个（<code>value &gt; que.back()</code> 为假，不弹出）。这样旧元素仍然在队头，窗口最大值不受影响；旧元素滑出时，<code>pop</code> 能精确匹配到它。用 <code>&gt;=</code> 也正确，只是相等元素都会被新元素顶替，不影响答案。</p>
-<p><strong>为什么可以直接 <code>pop_back()</code> 丢掉这些元素？</strong><br>
-因为它们既比 <code>value</code> 小、又比 <code>value</code> 先进窗口（会更早离开），所以在它们有生之年都不可能成为窗口最大值了，属于&quot;无用数据&quot;。</p>
-<h4 id="pop-value-——-出队时要-核对身份证"><code>pop(value)</code> —— 出队时要&quot;核对身份证&quot;</h4>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">pop</span><span class="params">(<span class="type">int</span> value)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">if</span> (!que.<span class="built_in">empty</span>() &amp;&amp; value == que.<span class="built_in">front</span>()) &#123;</span><br><span class="line">        que.<span class="built_in">pop_front</span>();</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>这是最容易困惑的地方。<strong>注意：这里不是简单地把队头弹掉</strong>，而是&quot;要离开窗口的那个值，是否恰好就是队头值&quot;。</p>
-<p>原因：要走的那元素，有可能在之前的 <code>push</code> 过程中就已经被 <code>pop_back()</code> 淘汰掉了。</p>
-<p>举例（k=3）：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">窗口 [1, 3, -1]</span><br><span class="line">经过 push 后 deque = [3, -1]，1 已经被 3 挤掉了</span><br><span class="line"></span><br><span class="line">下一轮：nums[i-k] = 1 要离开窗口</span><br><span class="line">如果无脑 pop_front() → 会把 3 弹掉，最大值丢失，错误！</span><br><span class="line">正确做法：1 != 队头 3，所以什么都不做，deque 仍是 [3, -1]</span><br></pre></td></tr></table></figure>
-<p>只有当 <code>value == que.front()</code> 时，说明这个元素&quot;还活着&quot;并且就在队头，才需要 <code>pop_front()</code>。</p>
-<p>可以把它理解为：<strong>队里的元素带着&quot;是否还在窗口内&quot;的验证；只有值恰好等于队头值，才说明它在队里且需要被移除。</strong></p>
-<blockquote>
-<p>另一种常见写法是队列里存<strong>下标</strong>，靠 <code>while (que.front() &lt;= i - k) pop_front()</code> 判断是否过期。两种写法等价：一种显式传入&quot;离开的值&quot;做匹配，另一种用下标判断过期。卡哥这版用前者，省去了下标计算。</p>
-</blockquote>
-<h4 id="front-——-O-1-取最大值"><code>front()</code> —— O(1) 取最大值</h4>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">int</span> <span class="title">front</span><span class="params">()</span> </span>&#123;</span><br><span class="line">    <span class="keyword">return</span> que.<span class="built_in">front</span>();</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>因为单调性保证了队头最大，不需要任何遍历。</p>
-<h3 id="3-主函数流程">3. 主函数流程</h3>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; k; i++) que.<span class="built_in">push</span>(nums[i]);   <span class="comment">// 第一个窗口：先填满 k 个</span></span><br><span class="line">result.<span class="built_in">push_back</span>(que.<span class="built_in">front</span>());                   <span class="comment">// 记录第一个窗口的答案</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">for</span> (<span class="type">int</span> i = k; i &lt; nums.<span class="built_in">size</span>(); i++) &#123;</span><br><span class="line">    que.<span class="built_in">pop</span>(nums[i - k]);   <span class="comment">// 窗口右移：左边 nums[i-k] 离开</span></span><br><span class="line">    que.<span class="built_in">push</span>(nums[i]);      <span class="comment">//           右边 nums[i] 进入</span></span><br><span class="line">    result.<span class="built_in">push_back</span>(que.<span class="built_in">front</span>());</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>顺序很重要：<strong>先 <code>pop</code> 旧元素，再 <code>push</code> 新元素</strong>（先把窗口&quot;移出去&quot;，再&quot;移进来&quot;）。</p>
-<h3 id="4-用示例完整走一遍">4. 用示例完整走一遍</h3>
-<p><code>nums = [1, 3, -1, -3, 5, 3, 6, 7]</code>，<code>k = 3</code></p>
-<table>
-<thead>
-<tr>
-<th>步骤</th>
-<th>操作</th>
-<th>deque 变化</th>
-<th>队头（最大值）</th>
-<th>result</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>初始化</td>
-<td>push 1</td>
-<td><code>[1]</code></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>初始化</td>
-<td>push 3</td>
-<td><code>3 &gt; 1</code> 弹出 1 → <code>[3]</code></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>初始化</td>
-<td>push -1</td>
-<td><code>-1 &gt; 3</code>? 否 → <code>[3, -1]</code></td>
-<td><strong>3</strong></td>
-<td><code>[3]</code></td>
-</tr>
-<tr>
-<td>i=3</td>
-<td>pop(1)</td>
-<td>1 ≠ 队头 3，不动 → <code>[3, -1]</code></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>i=3</td>
-<td>push(-3)</td>
-<td>→ <code>[3, -1, -3]</code></td>
-<td><strong>3</strong></td>
-<td><code>[3, 3]</code></td>
-</tr>
-<tr>
-<td>i=4</td>
-<td>pop(3)</td>
-<td>3 == 队头 3 → <code>[-1, -3]</code></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>i=4</td>
-<td>push(5)</td>
-<td>5 &gt; -3、5 &gt; -1 全弹 → <code>[5]</code></td>
-<td><strong>5</strong></td>
-<td><code>[3, 3, 5]</code></td>
-</tr>
-<tr>
-<td>i=5</td>
-<td>pop(-1)</td>
-<td>-1 ≠ 队头 5，不动 → <code>[5]</code></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>i=5</td>
-<td>push(3)</td>
-<td>→ <code>[5, 3]</code></td>
-<td><strong>5</strong></td>
-<td><code>[3, 3, 5, 5]</code></td>
-</tr>
-<tr>
-<td>i=6</td>
-<td>pop(-3)</td>
-<td>-3 ≠ 队头 5，不动 → <code>[5, 3]</code></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>i=6</td>
-<td>push(6)</td>
-<td>6 &gt; 3、6 &gt; 5 全弹 → <code>[6]</code></td>
-<td><strong>6</strong></td>
-<td><code>[3, 3, 5, 5, 6]</code></td>
-</tr>
-<tr>
-<td>i=7</td>
-<td>pop(5)</td>
-<td>5 ≠ 队头 6，不动 → <code>[6]</code></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>i=7</td>
-<td>push(7)</td>
-<td>7 &gt; 6 弹出 → <code>[7]</code></td>
-<td><strong>7</strong></td>
-<td><code>[3, 3, 5, 5, 6, 7]</code></td>
-</tr>
-</tbody>
-</table>
-<p>结果 <code>[3, 3, 5, 5, 6, 7]</code>，与预期一致。</p>
-<h3 id="5-复杂度分析">5. 复杂度分析</h3>
-<ul>
-<li>
-<p><strong>时间复杂度：O(n)</strong></p>
-<p>关键在于 <code>push</code> 里的 <code>while</code>。</p>
-<p>虽然单次 <code>push</code> 看着可能弹很多个，但<strong>每个元素一生只会被 <code>push_back</code> 一次、被 <code>pop_back</code> 或 <code>pop_front</code> 最多一次</strong>。总弹出次数 ≤ 总入队次数 = n，所以均摊到每次操作是 O(1)，整体 O(n)。</p>
-<p>这正是与第一版 O(n·k) 的本质差别：<strong>不做重复扫描，每次滑动的代价是均摊常数级。</strong></p>
-</li>
-<li>
-<p><strong>空间复杂度：O(k)</strong></p>
-<p><code>deque</code> 里最多同时存放 <code>k</code> 个候选元素；结果数组 <code>O(n)</code></p>
-</li>
-</ul>
-<hr>
-<h2 id="四、两版对比与易错点">四、两版对比与易错点</h2>
-<h3 id="对比">对比</h3>
-<table>
-<thead>
-<tr>
-<th>维度</th>
-<th>第一版（普通队列 + 求最大值）</th>
-<th>第二版（单调队列）</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>求最大值</td>
-<td>每个窗口遍历 O(k)</td>
-<td>直接取队头 O(1)</td>
-</tr>
-<tr>
-<td>是否需要拷贝队列</td>
-<td>需要，额外 O(k)</td>
-<td>不需要</td>
-</tr>
-<tr>
-<td>时间复杂度</td>
-<td>O(n·k)，n=1e5 时超时</td>
-<td>O(n)</td>
-</tr>
-<tr>
-<td>空间复杂度</td>
-<td>O(k)（含拷贝）</td>
-<td>O(k)</td>
-</tr>
-<tr>
-<td>思路复杂度</td>
-<td>直观，容易想到</td>
-<td>需要理解&quot;淘汰无用元素&quot;的技巧</td>
-</tr>
-</tbody>
-</table>
-<p>思路演进：<strong>&quot;每移动一步都重新计算&quot; → &quot;只保留还有可能成为答案的信息&quot;</strong>。这类&quot;及时删除不可能成为答案的数据&quot;的思想，也是单调栈（如每日温度、柱状图中最大矩形）的通用套路。</p>
-<h3 id="易错点清单">易错点清单</h3>
-<ol>
-<li>
-<p><strong><code>pop</code> 不能直接 <code>pop_front()</code></strong><br>
-必须判断 <code>value == que.front()</code>。被 <code>push</code> 提前淘汰的元素不能误伤队头。</p>
-</li>
-<li>
-<p><strong><code>push</code> 用 <code>&gt;</code> 还是 <code>&gt;=</code></strong><br>
-两者都能 AC；<code>&gt;</code> 保留旧相等元素，<code>&gt;=</code> 保留新元素。理解差异即可，不要纠结。</p>
-</li>
-<li>
-<p><strong>先 <code>pop</code> 再 <code>push</code></strong><br>
-顺序反了会把长度搞成 <code>k+1</code>，或者让本该出窗口的元素提前参与比较。</p>
-</li>
-<li>
-<p><strong>区间下标 <code>nums[i - k]</code></strong><br>
-当 <code>i</code> 是&quot;新进入元素的下标&quot;时，离开窗口的是 <code>i - k</code>，别写成 <code>i - k + 1</code> 或 <code>i - k - 1</code>。</p>
-</li>
-<li>
-<p><strong>第一版的最大值初始值 <code>-99999</code></strong><br>
-题目数据范围 <code>nums[i] ∈ [-10^4, 10^4]</code>，<code>-99999</code> 恰好够小，但如果换成更极端的范围就会出错。稳妥写法是 <code>int res = INT_MIN;</code>，或直接拿第一个元素初始化。</p>
-</li>
-<li>
-<p><strong><code>k == nums.length</code> 的边界</strong><br>
-主循环 <code>for (int i = k; i &lt; nums.size(); i++)</code> 一次都不执行，直接返回初始化窗口的结果，正确。</p>
-</li>
-<li>
-<p><strong><code>k == 1</code> 的边界</strong><br>
-每个元素单独成窗口，<code>push</code> 会不断把旧元素弹出，<code>front()</code> 恰好就是当前元素，正确。</p>
-</li>
-<li>
-<p><strong>不要忘记保证队列元素&quot;还在窗口内&quot;</strong><br>
-本写法靠 <code>pop(value)</code> 显式匹配来保证；若改成存下标写法，则必须用 <code>que.front() &lt;= i - k</code> 清理过期下标，否则会取到已经滑出窗口的旧元素。</p>
-</li>
-</ol>
+        <h1>挡在梦想前的是&quot;高考之后再去做&quot;</h1>
+<p><strong>上学的时候,无论想做什么父母都会告诉你:高考之后再去做</strong></p>
+<h1>&quot;大学是你唯一正确的选择&quot;</h1>
+<p>这里说的不是&quot;我想玩游戏&quot;,&quot;我想睡觉&quot;这种休闲活动,而是一个人真正追求的价值,&quot;我想写小说&quot;,&quot;我要当歌手&quot;,或者一个更加具体的概念所谓的<strong>梦想</strong></p>
+<p>从小到大的洗脑让你分不清什么是真正有价值的,少不经事的你选择听信这些比你多活十几年或者几十年的家伙的话,一切的迷茫的重点,一切美好的未来,一切你想要的都会在那个叫作&quot;<strong>大学</strong>&quot;的地方</p>
+<h2 id="但是相信我这绝对是史上最过誉的社会机构">但是相信我这绝对是<strong>史上最过誉的社会机构</strong></h2>
+<p>特别是当你考入的是一个不入流的大学的时候,这里的一切似乎都是为了打破你的幻想而存在的: 更脏乱的环境,冷漠的总是外放的志不同道不合的舍友,比高中更无用的课程以及麻木的老师</p>
+<p>这个地点就是用来告诉你:&quot;未来你将要进入的社会也将是这样子,提前悲伤吧,把眼泪哭干,你就会成为'好用,实用,耐用,出活'的廉价社会螺丝钉&quot;</p>
+<p>在这种地方能有信念支撑你活下去的可能只有那个为了高考而尘封已久的梦想,这种意义上来说,确实这里会是最适合实现梦想的地方,因为这是为数不多的真正有价值的东西</p>
+<h2 id="老师的PPT上的日期超过你的出生日期的话-那还挺新的">老师的PPT上的日期超过你的出生日期的话,那还挺新的</h2>
+<p><strong>任何想要的东西总是不被允许直接得到的,所有的一切都应该用一个好的成绩去换</strong></p>
+<p>这样的逻辑一直像思想烙印一样刻在多少人的脑海里,当成绩无法再像万能的货币换来想要的的东西的时候,往往做题家们就会进入迷茫,久而久之,也就忘记自己真正想要什么</p>
+<p>因为真正有价值的事物都是在劳动中所获得的,在实践中我们才会理解我们们的真实所想,真正所需</p>
+<p>当你理解时,回过头望,貌似已经和想去的道路相去甚远了</p>
+<h2 id="最后打败自己的是算了吧">最后打败自己的是算了吧</h2>
+<p><strong>其实还不算晚</strong></p>
+<p>如果能从这样的思想污泥中走出来,真正知道自己想要什么,那就从现在就开始做,从今天开始计划,从现在开始动起来,根据我所剩无几的高中化学知识所说的勒夏特列原理:</p>
+<p><em>如果改变可逆反应的条件（如浓度、压强、温度等），化学平衡就被破坏，并向减弱这种改变的方向移动</em></p>
+<p>我们的一切行动对于完成一个目的来说都很难说完全,但是反过来说再微小的尝试都会把你往目标的方向推</p>
+<p>感谢我的化学老师们,她和他教的课到现在我还受用,他们都是很好的老师</p>
+<p>感谢陪我一路走来的还有我的同学们,他们是我的高中生涯收获的最有价值的财富</p>
 
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/20/%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3%E6%9C%80%E5%A4%A7%E5%80%BC_%E9%A2%98%E8%A7%A3%E7%AC%94%E8%AE%B0/" data-id="cmy9r1gdc002itgma2ehl4bcq" data-title="快速地静态编译" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/27/%E9%BA%BB%E6%9C%A8%E5%A6%82%E4%BD%95%E6%91%A7%E6%AF%81%E4%BD%A0%E7%9A%84%E6%A2%A6%E6%83%B3/" data-id="cmyb4y3hw005xn8ma3i4ue6ee" data-title="麻木如何摧毁你的梦想" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" rel="tag">算法感悟</a></li></ul>
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%81%B5%E6%84%9F/" rel="tag">灵感</a></li></ul>
+
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
+    <article id="post-Godot05-创建史莱姆" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2026/10/27/Godot05-%E5%88%9B%E5%BB%BA%E5%8F%B2%E8%8E%B1%E5%A7%86/" class="article-date">
+  <time class="dt-published" datetime="2026-10-27T12:30:00.000Z" itemprop="datePublished">2026-10-27</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/2026/10/27/Godot05-%E5%88%9B%E5%BB%BA%E5%8F%B2%E8%8E%B1%E5%A7%86/">Godot05:创建史莱姆（敌人动画与 Area2D）</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <p>地图和碰撞都有了，接下来进入战斗部分。第一个敌人是史莱姆：这一篇先照 <code>Godot01</code> 的流程把它立起来，再挂一个 <code>Area2D</code>，作为之后受击判定的区域。</p>
+<h2 id="第一步：创建史莱姆和它的动画">第一步：创建史莱姆和它的动画</h2>
+<p>史莱姆和 <code>player</code> 是同一套搭法，流程不重复截图，直接对照 <a href="/2026/10/24/Godot01-%E5%88%9B%E5%BB%BA%E4%B8%80%E4%B8%AA%E8%83%BD%E5%8A%A8%E7%9A%84%E8%A7%92%E8%89%B2/">Godot01：创建一个能动的角色</a>：</p>
+<ol>
+<li>新建根节点 <code>CharacterBody2D</code>，重命名为 <code>slime</code>。</li>
+<li>添加 <code>AnimatedSprite2D</code>，在 <code>Sprite Frames</code> 里新建 <code>SpriteFrames</code>，导入史莱姆素材并切帧。</li>
+<li>按动作分别建动画，命名建议直接对应状态：<code>idle</code>、<code>move</code>、<code>hurt</code>、<code>death</code>。每个动画单独导入帧。</li>
+<li>添加 <code>CollisionShape2D</code>，在 <code>Shape</code> 里新建形状（<code>RectangleShape2D</code> 或 <code>CapsuleShape2D</code>），缩到史莱姆身体大小。</li>
+</ol>
+<p>像素素材的模糊问题在 <code>Godot01</code> 里已经通过项目级 <code>Default Texture Filter → Nearest</code> 解决，这是全局设置，新节点直接沿用，不用再改一遍。</p>
+<p>场景面板里节点旁边出现<strong>黄色三角</strong>，是在提醒还有东西没配：<code>AnimatedSprite2D</code> 没有 <code>SpriteFrames</code> 或动画为空，<code>CollisionShape2D</code> 的 <code>Shape</code> 还是 <code>&lt;empty&gt;</code>。全部配好后警告会消失，这个小图标本身就可以当检查清单。</p>
+<h2 id="第二步：给史莱姆添加-Area2D">第二步：给史莱姆添加 Area2D</h2>
+<p>选中 <code>slime</code>，点场景面板左上角的 <code>+</code>，在搜索框输入 <code>area</code>，选中 <strong><code>Area2D</code></strong>，点 <strong>Create</strong>。</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot05-step2-add-area2d.png" alt="在 Create New Node 里给 slime 添加 Area2D"></p>
+<p><code>Area2D</code> 和 <code>CharacterBody2D</code> 的分工要说清楚：</p>
+<ul>
+<li><code>CharacterBody2D</code> 负责<strong>物理阻挡和移动</strong>，会被墙、树挡住；</li>
+<li><code>Area2D</code> <strong>不参与物理阻挡</strong>，只负责&quot;有没有东西和我重叠&quot;。</li>
+</ul>
+<p>所以史莱姆的身体用 <code>CharacterBody2D</code> 走碰撞，受击、攻击这类判定另外用 <code>Area2D</code> 框一块区域，两者互不干扰。</p>
+<p>添加后顺手把节点改个名，按用途起：做受击区叫 <code>hurtbox</code>，做侦测范围叫 <code>detection</code>，场景里节点一多才不会认错。</p>
+<h2 id="第三步：给-Area2D-加一个-CollisionShape2D-子节点">第三步：给 Area2D 加一个 CollisionShape2D 子节点</h2>
+<p><code>Area2D</code> 自己是没有形状的，空着它检测不到任何东西——必须再给它挂一个 <code>CollisionShape2D</code> 子节点并设置 <code>Shape</code>，这个形状就是它的<strong>检测范围</strong>：</p>
+<ol>
+<li>选中 <code>Area2D</code>，再点 <code>+</code> 添加 <code>CollisionShape2D</code>。</li>
+<li>在 <code>Shape</code> 里新建形状（多为 <code>RectangleShape2D</code> 或 <code>CircleShape2D</code>）。</li>
+<li>用鼠标拖动控制点缩放到需要的大小。</li>
+</ol>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot05-step3-area2d-collisionshape.png" alt="给 Area2D 加上 CollisionShape2D，用圆把周围的检测范围圈出来"></p>
+<p>截图里用的是 <code>CircleShape2D</code>，半径拉到盖住史莱姆周围一圈；选中 <code>CollisionShape2D</code> 后，<code>Shape</code> 那一栏随时能改。</p>
+<p>范围大小取决于用途：</p>
+<ul>
+<li><strong>当受击区</strong>：贴着史莱姆身体，略大一圈就行，给判定留一点容错，打起来不会太苛刻；</li>
+<li><strong>当侦测范围</strong>：比身体大一两圈，玩家走进这个圈才会被史莱姆发现，圈子太大就会出现&quot;隔着半张地图就追过来&quot;。</li>
+</ul>
+<p><code>Area2D</code> 的碰撞形状只在编辑器里画出来，运行时默认不可见；调试时打开 <strong>调试 → 可见碰撞形状</strong> 就能看到它的实际范围。它和史莱姆本体那个 <code>CollisionShape2D</code> 互不影响：一个管阻挡，一个管检测。</p>
+<h2 id="第四步：设置碰撞图层">第四步：设置碰撞图层</h2>
+<p>到这一步为止，玩家的 <code>Mask</code> 里只有世界障碍那一层，所以史莱姆的 <code>Area2D</code> 根本“看不见”玩家；而只改史莱姆又会出现另一个问题：树也在它的探测范围里。解决办法是先把图层分工定下来：</p>
+<table>
+<thead>
+<tr>
+<th>图层</th>
+<th>放什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>世界障碍：树、石头（TileMap 物理层），以后加的墙</td>
+</tr>
+<tr>
+<td>2</td>
+<td>玩家</td>
+</tr>
+</tbody>
+</table>
+<h3 id="史莱姆：只探测玩家">史莱姆：只探测玩家</h3>
+<p>选中 <code>slime</code> 下的 <code>Area2D</code>，展开 <code>CollisionObject2D → Collision</code>：</p>
+<ul>
+<li><code>Layer</code> 勾 <strong>2</strong>：这个区域自身属于第 2 层；</li>
+<li><code>Mask</code> 只勾 <strong>2</strong>：它只关心第 2 层上的东西，也就是玩家。</li>
+</ul>
+<p><code>Mask</code> 里不要勾 1，否则树也满足条件，史莱姆会去追一棵树。</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot05-step4-slime-area-layers.png" alt="史莱姆 Area2D 的 Layer/Mask 设置"></p>
+<h3 id="玩家：既被树挡，也被史莱姆发现">玩家：既被树挡，也被史莱姆发现</h3>
+<p>选中 <code>player</code> 的 <code>CharacterBody2D</code>：</p>
+<ul>
+<li><code>Layer</code> 勾 <strong>2</strong>：玩家属于第 2 层，史莱姆的 <code>Mask</code> 才探得到；</li>
+<li><code>Mask</code> 勾 <strong>1</strong>：被 TileMap 物理层上的树、石头挡住；</li>
+<li><code>Mask</code> 再勾 <strong>2</strong>（可选）：和同属第 2 层的实体发生碰撞，而不是互相穿过去。</li>
+</ul>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot05-step5-player-layers.png" alt="玩家的 Layer/Mask 设置"></p>
+<p><code>Layer</code> 和 <code>Mask</code> 一句话区分：<code>Layer</code> 是“我属于哪一层”，<code>Mask</code> 是“我关心哪一层”。两个物体的 <code>Layer</code> 和 <code>Mask</code> 交叉上了，才会产生碰撞或检测。</p>
+<p>还要确认 TileMap 的物理层在第 1 层——<code>Godot04</code> 里的 <code>Physics Layer 0</code> 默认就是 Layer 1，项目中途改过图层的话这里得对一遍，否则玩家 <code>Mask</code> 勾了 1 也挡不住树。</p>
+<h2 id="第五步：给史莱姆挂脚本，并连接-body-entered-body-exited">第五步：给史莱姆挂脚本，并连接 body_entered / body_exited</h2>
+<p><code>Area2D</code> 自己不会写逻辑，它靠信号通知脚本。这一步先把脚本挂上，再把两个信号连出来。</p>
+<h3 id="挂脚本">挂脚本</h3>
+<p>选中 <code>slime</code>，点场景面板上方的 <strong>Attach Script</strong>（带加号的脚本图标），语言保持 <code>GDScript</code>，路径用默认的 <code>res://slime.gd</code> 即可，模板留默认。创建后 <code>slime</code> 那一行右侧会出现脚本图标，说明脚本已经挂上。</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot05-step6-attach-script.png" alt="选中 slime，点击 Attach Script"></p>
+<h3 id="连接信号">连接信号</h3>
+<ol>
+<li>选中 <code>slime</code> 下的 <code>Area2D</code>，切到右上角的 <strong>Signals</strong> 页签。</li>
+<li>找到 <code>body_entered(body: Node2D)</code>，双击（或点右侧的连接按钮）打开 <strong>Connect Signal</strong> 对话框。</li>
+<li>接收节点保持 <code>slime</code>，方法名默认生成 <code>_on_area_2d_body_entered</code>，点 <code>Connect</code> 确认。</li>
+<li>用同样的方式连接 <code>body_exited(body: Node2D)</code>，方法名 <code>_on_area_2d_body_exited</code>。</li>
+</ol>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/godot05-step7-connect-signals.png" alt="在 Area2D 的 Signals 面板连接 body_entered 和 body_exited"></p>
+<p>连好后 <code>slime.gd</code> 里会自动多出两个空函数，信号列表里对应的条目也会显示为已连接。</p>
+<h3 id="为什么必须在编辑器里连">为什么必须在编辑器里连</h3>
+<p>这一点容易踩坑：<strong>只在脚本里手写一个同名函数是无效的</strong>。Godot 不会因为函数恰好叫 <code>_on_area_2d_body_entered</code> 就自动把它当回调——编辑器连接的记录是写进场景文件（<code>.tscn</code>）的，手写函数只是“定义了”，并没有“接上”。</p>
+<p>如果想让纯代码也生效，必须显式调用 <code>connect()</code>：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_ready</span>() -&gt; <span class="keyword">void</span>:</span><br><span class="line">    <span class="variable">$Area2D</span>.body_entered.<span class="function">connect</span>(_on_area_2d_body_entered)</span><br><span class="line">    <span class="variable">$Area2D</span>.body_exited.<span class="function">connect</span>(_on_area_2d_body_exited)</span><br></pre></td></tr></table></figure>
+<p>两种方式二选一即可。跟着编辑器连，就不需要这段 <code>_ready()</code>。</p>
+<h3 id="两个信号分别什么时候发">两个信号分别什么时候发</h3>
+<table>
+<thead>
+<tr>
+<th>信号</th>
+<th>什么时候发出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>body_entered(body)</code></td>
+<td>物理体（<code>CharacterBody2D</code>、<code>StaticBody2D</code> 等）进入区域</td>
+</tr>
+<tr>
+<td><code>body_exited(body)</code></td>
+<td>物理体离开区域</td>
+</tr>
+</tbody>
+</table>
+<p><code>body</code> 参数就是进入或离开的那个节点。因为史莱姆 <code>Area2D</code> 的 <code>Mask</code> 只勾了第 2 层（玩家），能触发它的一般只有玩家，所以下一步的代码直接把它当玩家用，不再做分组判断。</p>
+<h2 id="第六步：让史莱姆动起来">第六步：让史莱姆动起来</h2>
+<p>脚本内容如下，直接覆盖 <code>slime.gd</code>：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">extends</span> <span class="class">CharacterBody2D</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">var</span> speed = <span class="number">25</span>        <span class="comment"># 移动速度（实际上是除数，见下文）</span></span><br><span class="line"><span class="keyword">var</span> chasing = <span class="literal">false</span>   <span class="comment"># 是否在追逐玩家</span></span><br><span class="line"><span class="keyword">var</span> player = <span class="literal">null</span>     <span class="comment"># 目标</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">    <span class="keyword">if</span> chasing:</span><br><span class="line">        position += (player.position - position) / speed  <span class="comment"># 追逐</span></span><br><span class="line">        <span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;walk&quot;</span>)                    <span class="comment"># 播放行走动画</span></span><br><span class="line">        <span class="keyword">if</span> player.position.x &gt; position.x:</span><br><span class="line">            <span class="variable">$AnimatedSprite2D</span>.flip_h = <span class="literal">false</span>              <span class="comment"># 根据玩家位置翻转精灵</span></span><br><span class="line">        <span class="keyword">else</span>:</span><br><span class="line">            <span class="variable">$AnimatedSprite2D</span>.flip_h = <span class="literal">true</span></span><br><span class="line">    <span class="keyword">else</span>:</span><br><span class="line">        <span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;idle&quot;</span>)                    <span class="comment"># 播放待机动画</span></span><br><span class="line"></span><br><span class="line"><span class="comment">## Area2D 节点提供的两个信号函数，分别在有物体进入和离开检测区域时触发。</span></span><br><span class="line"><span class="keyword">func </span><span class="function">_on_area_2d_body_entered</span>(body):</span><br><span class="line">    player = body   <span class="comment"># 有 body 进入检测区域时，把它记为目标，开始追逐</span></span><br><span class="line">    chasing = <span class="literal">true</span>  <span class="comment"># 设置追逐状态为 true</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">_on_area_2d_body_exited</span>(body):</span><br><span class="line">    player = <span class="literal">null</span>   <span class="comment"># 目标离开检测区域，清空目标，停止追逐</span></span><br><span class="line">    chasing = <span class="literal">false</span> <span class="comment"># 设置追逐状态为 false</span></span><br></pre></td></tr></table></figure>
+<p>分成四块看：</p>
+<ol>
+<li><code>extends CharacterBody2D</code>：脚本类型必须和根节点一致，否则挂不上。</li>
+<li>三个变量各管一件事：<code>speed</code> 是逼近速度、<code>chasing</code> 是状态开关、<code>player</code> 存目标（<code>null</code> 表示没人）。</li>
+<li><code>_physics_process(delta)</code> 每个物理帧跑一次。追逐时 <code>position += (player.position - position) / speed</code>，也就是每次只走“剩余距离的 1/25”，越靠近步子越小，最后会贴到玩家身上；<code>flip_h</code> 按玩家在左还是在右翻转精灵，素材默认朝右时 <code>flip_h = false</code> 就是朝右。</li>
+<li>两个信号回调就是第五步在编辑器里连出来的函数：进入时记目标、开追逐，离开时清目标、关追逐。函数名必须和连接时登记的一致。</li>
+</ol>
+<h3 id="几个值得注意的点">几个值得注意的点</h3>
+<ul>
+<li><strong><code>speed</code> 实际是分担距离的除数</strong>：值越大，每帧走掉的比例越小，史莱姆越慢；想让它快，是把 25 改小。名字叫 speed 只是习惯。</li>
+<li><strong>没有乘 <code>delta</code></strong>：位移和帧率挂钩，高刷屏上会更快。想稳定速度，标准写法是算 <code>velocity</code> 再 <code>move_and_slide()</code>。</li>
+<li><strong><code>position</code> 是相对父节点的</strong>：史莱姆和玩家都挂在 <code>world</code> 下，直接相减没问题；以后如果把玩家塞进别的容器，这里要换成 <code>global_position</code>。</li>
+<li><strong>玩家被 <code>queue_free()</code> 之后</strong>，<code>player</code> 还指着已释放的节点，再访问 <code>.position</code> 会报 <code>Invalid access to property 'position' on a null instance</code>。等做伤害和死亡时，要在玩家消失前把 <code>chasing</code> 关掉。</li>
+</ul>
+<h2 id="检查清单">检查清单</h2>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>节点旁有黄色三角</td>
+<td><code>SpriteFrames</code> 没建，或 <code>CollisionShape2D</code> 的 <code>Shape</code> 为空</td>
+</tr>
+<tr>
+<td><code>Area2D</code> 什么也检测不到</td>
+<td>没给 <code>Area2D</code> 加 <code>CollisionShape2D</code> 子节点</td>
+</tr>
+<tr>
+<td>史莱姆把玩家挡住了</td>
+<td><code>Area2D</code> 本身不阻挡，检查是不是身体的碰撞形状被删掉或缩放错了</td>
+</tr>
+<tr>
+<td>动画播不出来</td>
+<td>脚本里 <code>play()</code> 的动画名和 <code>SpriteFrames</code> 里不一致</td>
+</tr>
+<tr>
+<td>史莱姆追着树跑</td>
+<td><code>Area2D</code> 的 <code>Mask</code> 勾了 1，把世界障碍也算进检测对象</td>
+</tr>
+<tr>
+<td>史莱姆看不见玩家</td>
+<td>玩家 <code>Layer</code> 没勾 2，或 <code>Area2D</code> 的 <code>Mask</code> 没勾 2</td>
+</tr>
+<tr>
+<td>玩家穿过树</td>
+<td>玩家 <code>Mask</code> 没勾 1，或 TileMap 的物理层不在第 1 层</td>
+</tr>
+<tr>
+<td>玩家和史莱姆互相穿过去</td>
+<td>两边 <code>Layer</code> / <code>Mask</code> 没有交叉上</td>
+</tr>
+<tr>
+<td>连了信号但函数不执行</td>
+<td>函数名被改过，和连接时登记的名字不一致</td>
+</tr>
+<tr>
+<td>只在脚本里写了函数，走进范围没反应</td>
+<td>没在编辑器连接，也没调用 <code>connect()</code></td>
+</tr>
+<tr>
+<td>同一个信号触发了两次</td>
+<td>编辑器连了一次，<code>_ready()</code> 里又 <code>connect()</code> 了一次</td>
+</tr>
+<tr>
+<td>史莱姆站着不动</td>
+<td><code>chasing</code> 一直是 <code>false</code>：信号没连上，或玩家 <code>Layer</code> 和 <code>Area2D</code> 的 <code>Mask</code> 对不上</td>
+</tr>
+<tr>
+<td>史莱姆贴着玩家来回抽搐</td>
+<td>两者重叠后每帧翻转 <code>flip_h</code>，可以在距离很近时停止翻转或停下</td>
+</tr>
+<tr>
+<td>报 <code>Invalid access to property 'position' on a null instance</code></td>
+<td>目标已被释放，<code>chasing</code> 还是 <code>true</code>，访问 <code>player.position</code> 时炸掉</td>
+</tr>
+<tr>
+<td>史莱姆追得越来越慢</td>
+<td>除数式逼近，越近步长越小，属于正常现象；要匀速请改用 <code>velocity</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<p>上一篇：<a href="/2026/10/27/Godot04-%E7%BB%99%E7%93%A6%E7%89%87%E5%8A%A0%E7%A2%B0%E6%92%9E/">Godot04：瓦片碰撞与 Y 轴排序</a></p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://lanxone.github.io/2026/10/27/Godot05-%E5%88%9B%E5%BB%BA%E5%8F%B2%E8%8E%B1%E5%A7%86/" data-id="cmyb4y3gk000pn8mahmiqdi2v" data-title="Godot05:创建史莱姆（敌人动画与 Area2D）" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Godot/" rel="tag">Godot</a></li></ul>
 
     </footer>
   </div>
@@ -940,7 +978,7 @@
 
   <nav id="page-nav">
     
-    <a class="extend prev" rel="prev" href="/page/3/">&laquo; 上一页</a><a class="page-number" href="/">1</a><a class="page-number" href="/page/2/">2</a><a class="page-number" href="/page/3/">3</a><span class="page-number current">4</span><a class="page-number" href="/page/5/">5</a><a class="page-number" href="/page/6/">6</a><span class="space">&hellip;</span><a class="page-number" href="/page/11/">11</a><a class="extend next" rel="next" href="/page/5/">下一页 &raquo;</a>
+    <a class="extend prev" rel="prev" href="/page/3/">&laquo; 上一页</a><a class="page-number" href="/">1</a><a class="page-number" href="/page/2/">2</a><a class="page-number" href="/page/3/">3</a><span class="page-number current">4</span><a class="page-number" href="/page/5/">5</a><a class="page-number" href="/page/6/">6</a><span class="space">&hellip;</span><a class="page-number" href="/page/12/">12</a><a class="extend next" rel="next" href="/page/5/">下一页 &raquo;</a>
   </nav>
 
 </section>
@@ -954,7 +992,7 @@
   <div class="widget-wrap">
     <h3 class="widget-title">标签云</h3>
     <div class="widget tagcloud">
-      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.67px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.67px;">C++开发笔记</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.33px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 11.67px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 10px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.33px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.67px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 10px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.33px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 13.33px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 11.67px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E5%BC%80%E5%8F%91%E6%97%A5%E5%BF%97/" style="font-size: 10px;">游戏开发日志</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 11.67px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 10px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a>
+      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.43px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 17.14px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.57px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.86px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.43px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 14.29px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.43px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.43px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 14.29px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.86px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.86px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.86px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15.71px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 18.57px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.43px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a>
     </div>
   </div>
 
@@ -976,23 +1014,23 @@
       <ul>
         
           <li>
-            <a href="/2026/12/30/%E5%9B%9E%E5%90%88%E5%88%B6%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F-%E7%AC%AC%E4%B8%80%E6%AD%A5%E4%B8%8D%E6%98%AF%E5%86%99%E4%BB%A3%E7%A0%81/">回合制战斗系统：第一步不是写代码</a>
+            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E4%B8%8E%E6%99%BA%E8%83%BD%E5%B0%8F%E8%BD%A6/">嵌入式学习与智能小车：系列目录</a>
           </li>
         
           <li>
-            <a href="/2026/12/26/%E4%BB%8EBigWalk%E5%88%B0%E7%94%B5%E9%94%AF%E4%BA%BA-%E6%88%91%E6%83%B3%E5%81%9A%E7%9A%84%E6%AD%A6%E4%BE%A0%E6%B8%B8%E6%88%8F/">从 Big Walk 到电锯人：我想做的武侠游戏</a>
+            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-OpenGL%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE/">OpenGL 环境配置：系列目录</a>
           </li>
         
           <li>
-            <a href="/2026/11/05/116-%E5%A1%AB%E5%85%85%E6%AF%8F%E4%B8%AA%E8%8A%82%E7%82%B9%E7%9A%84%E4%B8%8B%E4%B8%80%E4%B8%AA%E5%8F%B3%E4%BE%A7%E8%8A%82%E7%82%B9%E6%8C%87%E9%92%88/">116. 填充每个节点的下一个右侧节点指针</a>
+            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-CSAPP%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/">CSAPP 读书笔记：系列目录</a>
           </li>
         
           <li>
-            <a href="/2026/11/04/EDA01-%E6%96%B0%E5%BB%BA%E5%85%83%E4%BB%B6%E5%BA%93%E4%B8%8E%E7%AC%AC%E4%B8%80%E4%B8%AA%E5%99%A8%E4%BB%B6/">EDA01:立创EDA入门——新建元件库与第一个器件</a>
+            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F-%E4%BA%8C%E5%8F%89%E6%A0%91/">算法感悟·二叉树：系列目录</a>
           </li>
         
           <li>
-            <a href="/2026/11/03/GitHub%E5%A4%9A%E4%BA%BA%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91%E6%B5%81%E7%A8%8B/">GitHub 多人协作开发流程：分支、同步、变基与 PR</a>
+            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F-%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97/">算法感悟·栈与队列：系列目录</a>
           </li>
         
       </ul>
@@ -3709,7 +3747,7 @@ body.lanx-todo-active .article-inner > *:not(.article-entry) { display: none !im
 }
 </style>
 <script src="/js/todolist-app.js"></script>
-
+<script src="/js/visitor.js?v=23e542bf" defer></script>
 <!-- ======= 全局样式:Toast + Twikoo 美化 + 留言板特殊化 ======= -->
 <style>
   /* --- Toast 提示 --- */
@@ -3950,5 +3988,5 @@ body.lanx-todo-active .article-inner > *:not(.article-entry) { display: none !im
   if (isGuestbook) { initTwikooBody(); window.__twikooInited__ = true; }
 })();
 </script>
-  <script src="/js/visitor.js?v=23e542bf" defer></script><!-- hexo injector body_end end --></body>
+  <!-- hexo injector body_end end --></body>
 </html>
