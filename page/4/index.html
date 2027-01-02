@@ -84,6 +84,192 @@
       <div class="outer">
         <section id="main">
   
+    <article id="post-GitHub多人协作开发流程" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2026/11/03/GitHub%E5%A4%9A%E4%BA%BA%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91%E6%B5%81%E7%A8%8B/" class="article-date">
+  <time class="dt-published" datetime="2026-11-03T15:20:00.000Z" itemprop="datePublished">2026-11-03</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/2026/11/03/GitHub%E5%A4%9A%E4%BA%BA%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91%E6%B5%81%E7%A8%8B/">GitHub 多人协作开发流程：分支、同步、变基与 PR</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <p>一个人写代码，<code>git add</code>、<code>git commit</code>、<code>git push</code> 三步走就够了。多人协作时，问题全出在“同时”两个字上：你改的文件别人也在改；你还没推，别人的 PR 已经合进了 <code>main</code>。这篇把一轮完整的协作流程走一遍，重点讲清楚两件事——<strong>推之前先同步</strong>，以及<strong>rebase 之后该怎么推</strong>。</p>
+<p>先看一张经典的分支模型图，建立整体印象：</p>
+<p><img src="https://testingcf.jsdelivr.net/gh/LANXone/imagebed/images/gitflow-branches.png" alt="Git Flow 分支模型：feature、develop、release、hotfixes 与 master"></p>
+<p><code>feature</code> 从 <code>develop</code> 切出，<code>release</code>、<code>hotfixes</code> 各自收口，最后都汇入主干。完整 Git Flow 适合版本节奏明确的项目，日常协作不一定全用上；本文只走其中最常用的一条——从 <code>main</code> 切功能分支，提 PR，再合并回 <code>main</code>。</p>
+<h2 id="一、整条流程先看一眼">一、整条流程先看一眼</h2>
+<p><img src="https://testingcf.jsdelivr.net/gh/LANXone/imagebed/images/github-collab-flow.png" alt="GitHub 多人协作开发流程图"></p>
+<p>图上是一条完整链路：clone → 切分支 → 改代码 → 提交 → fetch → 判断远端有没有新提交 → 变基或直接推 → 提 PR → 合并 → 本地收尾。中间的菱形是唯一的分叉点，也是整个流程里最容易出事的地方。</p>
+<h2 id="二、准备：clone、身份和分支">二、准备：clone、身份和分支</h2>
+<p>先把仓库拉到本地，并确认提交身份：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">git <span class="built_in">clone</span> git@github.com:org/repo.git</span><br><span class="line"><span class="built_in">cd</span> repo</span><br><span class="line">git config user.name <span class="string">&quot;你的名字&quot;</span></span><br><span class="line">git config user.email <span class="string">&quot;you@example.com&quot;</span></span><br></pre></td></tr></table></figure>
+<p>多人仓库里作者信息必须准确，否则 review 时不知道找谁。建议只在当前仓库配置，不要随手 <code>--global</code>，免得把公司、学校、个人项目的身份混在一起。</p>
+<p>然后从最新的 <code>main</code> 切出功能分支：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">git checkout main</span><br><span class="line">git pull</span><br><span class="line">git checkout -b my-fe</span><br></pre></td></tr></table></figure>
+<p>分支名按用途起，比如 <code>feature/login-check</code>、<code>fix/header-overflow</code>。一个分支只做一件事，PR 才好 review，出问题也好回滚。不要在 <code>main</code> 上直接改：<code>main</code> 是所有人的公共基线，正常项目也会给它加保护规则，直接 push 会被拒绝。</p>
+<h2 id="三、开发与提交">三、开发与提交</h2>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">git status              <span class="comment"># 先看改了什么</span></span><br><span class="line">git add .</span><br><span class="line">git commit -m <span class="string">&quot;feat: 完成登录校验&quot;</span></span><br></pre></td></tr></table></figure>
+<p>小步提交，一个 commit 只做一件事，message 写清“做了什么、为什么”。后面 review 提意见要改，也只是追加 commit，不需要重写历史。</p>
+<h2 id="四、推之前先-fetch">四、推之前先 fetch</h2>
+<p>这一步最容易被省掉，但也最不能省：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">git fetch origin</span><br><span class="line">git <span class="built_in">log</span> --oneline HEAD..origin/main</span><br></pre></td></tr></table></figure>
+<p><code>git fetch</code> 只更新本地的 <code>origin/main</code> 引用，不动工作区，也不产生合并。如果上面这条 <code>git log</code> <strong>没有输出</strong>，说明远端没有新提交，可以直接推：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">git push -u origin my-fe</span><br></pre></td></tr></table></figure>
+<p>第一次推加 <code>-u</code>，把本地分支和远端分支关联起来，之后直接 <code>git push</code> 就行。</p>
+<h2 id="五、远端有新提交：用-rebase，不要硬推">五、远端有新提交：用 rebase，不要硬推</h2>
+<p>如果 <code>git log HEAD..origin/main</code> 有输出，说明队友的 PR 已经合进 <code>main</code> 了。这时不能把旧分支直接推上去——就算推成功了，PR 里也会混进一堆与你无关的差异。</p>
+<p>正确做法是把你的提交“搬到”最新 <code>main</code> 之上：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">git rebase origin/main</span><br></pre></td></tr></table></figure>
+<p>它的过程是：找到 <code>my-fe</code> 和 <code>origin/main</code> 的分叉点，把分叉点之后属于你的提交，按顺序重新应用到 <code>origin/main</code> 的最新提交上。历史会从分叉变成一条直线：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">origin/main:        A - B - C        （队友的提交）</span><br><span class="line">my-fe（旧）:        A - B - D - E</span><br><span class="line">my-fe（rebase 后）: A - B - C - D&#x27; - E&#x27;</span><br></pre></td></tr></table></figure>
+<p>注意 <code>D</code>、<code>E</code> 变成了 <code>D'</code>、<code>E'</code>——哈希已经变了。这就是后面必须强制推送的原因。</p>
+<p>为什么不用 <code>git merge origin/main</code>？merge 也能解决冲突，但会多出一个 merge commit，历史变成网状；团队用 Squash 合并时，这个 merge commit 还会被一起压进 <code>main</code>，让 PR 的差异更乱。自己的分支 rebase、公共分支只快进，是更常见的约定。</p>
+<h2 id="六、处理冲突">六、处理冲突</h2>
+<p>rebase 过程中遇到冲突，Git 会停下来，让你一个个解决：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">git status                    <span class="comment"># 看哪些文件冲突</span></span><br><span class="line"><span class="comment"># 手动编辑冲突文件，删掉 &lt;&lt;&lt;&lt;&lt;&lt;&lt;、=======、&gt;&gt;&gt;&gt;&gt;&gt;&gt; 这些标记</span></span><br><span class="line">git add &lt;冲突文件&gt;</span><br><span class="line">git rebase --<span class="built_in">continue</span></span><br></pre></td></tr></table></figure>
+<p>两个容易踩的点：</p>
+<ul>
+<li>rebase 过程中<strong>不要</strong> <code>git commit</code>。<code>git add</code> 之后直接 <code>--continue</code>，Git 会替你把这一步走完；</li>
+<li>只想跳过当前这个提交，用 <code>git rebase --skip</code>；想整个放弃、回到 rebase 之前的状态，用 <code>git rebase --abort</code>。</li>
+</ul>
+<p>解决冲突时不要图省事只留一边。不确定的话，先看 <code>git log --oneline</code> 和 <code>git diff origin/main...HEAD</code>，弄明白两边各自改了什么再动手。</p>
+<h2 id="七、推送：用-force-with-lease">七、推送：用 --force-with-lease</h2>
+<p>rebase 改写了提交哈希，普通 <code>git push</code> 会被拒绝（non-fast-forward）。必须强制推送，但别用 <code>-f</code>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">git push --force-with-lease origin my-fe</span><br></pre></td></tr></table></figure>
+<p>两者的区别：<code>-f</code> 是无条件覆盖远端；<code>--force-with-lease</code> 会先检查远端分支是不是还是你上次见到的样子，如果别人也往这个分支推过东西，就直接拒绝，避免把别人的提交冲掉。</p>
+<p>两条铁律：</p>
+<ol>
+<li>force push <strong>只对自己的功能分支</strong>用，永远不要对 <code>main</code> 用；</li>
+<li>如果这个功能分支是两个人共用的，先约好再 rebase——rebase 会改写别人也在用的历史。</li>
+</ol>
+<h2 id="八、提-PR-与合并">八、提 PR 与合并</h2>
+<p>在 GitHub 上点 <strong>Compare &amp; pull request</strong>，标题写清这次做了什么，描述里补上背景、改动点和验证方式。CI 通过、review 通过后再合并。</p>
+<p>GitHub 提供三种合并方式，选哪种取决于团队约定：</p>
+<table>
+<thead>
+<tr>
+<th>合并方式</th>
+<th>结果</th>
+<th>适合的场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Squash and merge</td>
+<td>分支上所有提交压成一条新提交</td>
+<td>功能分支，提交过程比较碎，推荐</td>
+</tr>
+<tr>
+<td>Merge commit</td>
+<td>保留所有提交，额外多一条 merge commit</td>
+<td>需要完整保留开发过程</td>
+</tr>
+<tr>
+<td>Rebase and merge</td>
+<td>逐条重放提交，不产生 merge commit</td>
+<td>提交本身干净、粒度高</td>
+</tr>
+</tbody>
+</table>
+<p>用 Squash and merge 之后要记住：<code>main</code> 上只有一条压缩后的提交，你本地 <code>my-fe</code> 里的原始提交和 <code>main</code> 已经“分家”了。这个分支不要再 merge 回 <code>main</code>，直接删掉，下次从最新 <code>main</code> 重新切。</p>
+<h2 id="九、合并后本地收尾">九、合并后本地收尾</h2>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">git checkout main</span><br><span class="line">git pull</span><br><span class="line">git branch -d my-fe</span><br><span class="line">git fetch -p</span><br></pre></td></tr></table></figure>
+<ul>
+<li><code>git branch -d</code> 是安全删除，Git 会检查分支是否已合并；</li>
+<li>Squash 合并后，本地分支和 <code>main</code> 的历史必然不一致，<code>-d</code> 可能提示“未合并”。确认远端 PR 确实合并了，再用 <code>git branch -D my-fe</code> 强删；</li>
+<li><code>git fetch -p</code> 清掉远端已删除分支留下的引用。</li>
+</ul>
+<h2 id="十、命令速查">十、命令速查</h2>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>切功能分支</td>
+<td><code>git checkout -b my-fe</code></td>
+</tr>
+<tr>
+<td>提交</td>
+<td><code>git add . &amp;&amp; git commit -m &quot;feat: ...&quot;</code></td>
+</tr>
+<tr>
+<td>同步远端信息</td>
+<td><code>git fetch origin</code></td>
+</tr>
+<tr>
+<td>看远端有没有新提交</td>
+<td><code>git log --oneline HEAD..origin/main</code></td>
+</tr>
+<tr>
+<td>变基到最新 main</td>
+<td><code>git rebase origin/main</code></td>
+</tr>
+<tr>
+<td>冲突后继续</td>
+<td><code>git add &lt;文件&gt; &amp;&amp; git rebase --continue</code></td>
+</tr>
+<tr>
+<td>放弃变基</td>
+<td><code>git rebase --abort</code></td>
+</tr>
+<tr>
+<td>首次推送</td>
+<td><code>git push -u origin my-fe</code></td>
+</tr>
+<tr>
+<td>变基后推送</td>
+<td><code>git push --force-with-lease origin my-fe</code></td>
+</tr>
+<tr>
+<td>合并后同步</td>
+<td><code>git checkout main &amp;&amp; git pull</code></td>
+</tr>
+<tr>
+<td>删除本地分支</td>
+<td><code>git branch -d my-fe</code> / <code>git branch -D my-fe</code></td>
+</tr>
+<tr>
+<td>清理远端引用</td>
+<td><code>git fetch -p</code></td>
+</tr>
+</tbody>
+</table>
+<p>一句话总结：<strong>分支隔离开发，推之前先 fetch，有更新就 rebase，冲突解决后 force-with-lease，合并后同步 main 并删分支。</strong> 把这五步固定成习惯，多人协作里绝大多数“代码被覆盖”“PR 差异莫名其妙”的问题都不会发生。</p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://lanxone.github.io/2026/11/03/GitHub%E5%A4%9A%E4%BA%BA%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91%E6%B5%81%E7%A8%8B/" data-id="cmye2bmy3000fqsmabhh5bln5" data-title="GitHub 多人协作开发流程：分支、同步、变基与 PR" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Git/" rel="tag">Git</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/GitHub/" rel="tag">GitHub</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" rel="tag">协作开发</a></li></ul>
+
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
     <article id="post-层序遍历-队列里的层数" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
     <a href="/2026/11/02/%E5%B1%82%E5%BA%8F%E9%81%8D%E5%8E%86-%E9%98%9F%E5%88%97%E9%87%8C%E7%9A%84%E5%B1%82%E6%95%B0/" class="article-date">
@@ -436,7 +622,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/11/02/%E5%B1%82%E5%BA%8F%E9%81%8D%E5%8E%86-%E9%98%9F%E5%88%97%E9%87%8C%E7%9A%84%E5%B1%82%E6%95%B0/" data-id="cmyb9a5ub001wrkma4ht25dva" data-title="层序遍历：队列里的层数" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/11/02/%E5%B1%82%E5%BA%8F%E9%81%8D%E5%8E%86-%E9%98%9F%E5%88%97%E9%87%8C%E7%9A%84%E5%B1%82%E6%95%B0/" data-id="cmye2bmyk0025qsma9cr2ar31" data-title="层序遍历：队列里的层数" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -675,7 +861,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/29/%E9%9D%9E%E9%80%92%E5%BD%92%E7%9A%84%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86/" data-id="cmyb9a5uw004yrkmadc415i40" data-title="非递归的二叉树遍历" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/29/%E9%9D%9E%E9%80%92%E5%BD%92%E7%9A%84%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86/" data-id="cmye2bmyw003cqsma4dnr7arg" data-title="非递归的二叉树遍历" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -810,7 +996,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/28/Godot06-%E7%AE%80%E5%8D%95%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F/" data-id="cmyb9a5u3000qrkma2idj6zli" data-title="Godot06:简单的战斗系统（hitbox 与受伤判定）" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/28/Godot06-%E7%AE%80%E5%8D%95%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F/" data-id="cmye2bmy9000uqsma4sb0fa9c" data-title="Godot06:简单的战斗系统（hitbox 与受伤判定）" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -1036,72 +1222,11 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/28/godot-blog-2026-11-21/" data-id="cmyb9a5u7001erkma6prhgaqv" data-title="Godot2026-11-21完善的战斗" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/28/godot-blog-2026-11-21/" data-id="cmye2bmyc001bqsmaamrl70o8" data-title="Godot2026-11-21完善的战斗" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
   <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Godot/" rel="tag">Godot</a></li></ul>
-
-    </footer>
-  </div>
-  
-</article>
-
-
-
-  
-    <article id="post-麻木如何摧毁你的梦想" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
-  <div class="article-meta">
-    <a href="/2026/10/27/%E9%BA%BB%E6%9C%A8%E5%A6%82%E4%BD%95%E6%91%A7%E6%AF%81%E4%BD%A0%E7%9A%84%E6%A2%A6%E6%83%B3/" class="article-date">
-  <time class="dt-published" datetime="2026-10-27T12:48:43.000Z" itemprop="datePublished">2026-10-27</time>
-</a>
-    
-  </div>
-  <div class="article-inner">
-    
-    
-      <header class="article-header">
-        
-  
-    <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/27/%E9%BA%BB%E6%9C%A8%E5%A6%82%E4%BD%95%E6%91%A7%E6%AF%81%E4%BD%A0%E7%9A%84%E6%A2%A6%E6%83%B3/">麻木如何摧毁你的梦想</a>
-    </h1>
-  
-
-      </header>
-    
-    <div class="e-content article-entry" itemprop="articleBody">
-      
-        <h1>挡在梦想前的是&quot;高考之后再去做&quot;</h1>
-<p><strong>上学的时候,无论想做什么父母都会告诉你:高考之后再去做</strong></p>
-<h1>&quot;大学是你唯一正确的选择&quot;</h1>
-<p>这里说的不是&quot;我想玩游戏&quot;,&quot;我想睡觉&quot;这种休闲活动,而是一个人真正追求的价值,&quot;我想写小说&quot;,&quot;我要当歌手&quot;,或者一个更加具体的概念所谓的<strong>梦想</strong></p>
-<p>从小到大的洗脑让你分不清什么是真正有价值的,少不经事的你选择听信这些比你多活十几年或者几十年的家伙的话,一切的迷茫的重点,一切美好的未来,一切你想要的都会在那个叫作&quot;<strong>大学</strong>&quot;的地方</p>
-<h2 id="但是相信我这绝对是史上最过誉的社会机构">但是相信我这绝对是<strong>史上最过誉的社会机构</strong></h2>
-<p>特别是当你考入的是一个不入流的大学的时候,这里的一切似乎都是为了打破你的幻想而存在的: 更脏乱的环境,冷漠的总是外放的志不同道不合的舍友,比高中更无用的课程以及麻木的老师</p>
-<p>这个地点就是用来告诉你:&quot;未来你将要进入的社会也将是这样子,提前悲伤吧,把眼泪哭干,你就会成为'好用,实用,耐用,出活'的廉价社会螺丝钉&quot;</p>
-<p>在这种地方能有信念支撑你活下去的可能只有那个为了高考而尘封已久的梦想,这种意义上来说,确实这里会是最适合实现梦想的地方,因为这是为数不多的真正有价值的东西</p>
-<h2 id="老师的PPT上的日期超过你的出生日期的话-那还挺新的">老师的PPT上的日期超过你的出生日期的话,那还挺新的</h2>
-<p><strong>任何想要的东西总是不被允许直接得到的,所有的一切都应该用一个好的成绩去换</strong></p>
-<p>这样的逻辑一直像思想烙印一样刻在多少人的脑海里,当成绩无法再像万能的货币换来想要的的东西的时候,往往做题家们就会进入迷茫,久而久之,也就忘记自己真正想要什么</p>
-<p>因为真正有价值的事物都是在劳动中所获得的,在实践中我们才会理解我们们的真实所想,真正所需</p>
-<p>当你理解时,回过头望,貌似已经和想去的道路相去甚远了</p>
-<h2 id="最后打败自己的是算了吧">最后打败自己的是算了吧</h2>
-<p><strong>其实还不算晚</strong></p>
-<p>如果能从这样的思想污泥中走出来,真正知道自己想要什么,那就从现在就开始做,从今天开始计划,从现在开始动起来,根据我所剩无几的高中化学知识所说的勒夏特列原理:</p>
-<p><em>如果改变可逆反应的条件（如浓度、压强、温度等），化学平衡就被破坏，并向减弱这种改变的方向移动</em></p>
-<p>我们的一切行动对于完成一个目的来说都很难说完全,但是反过来说再微小的尝试都会把你往目标的方向推</p>
-<p>感谢我的化学老师们,她和他教的课到现在我还受用,他们都是很好的老师</p>
-<p>感谢陪我一路走来的还有我的同学们,他们是我的高中生涯收获的最有价值的财富</p>
-
-      
-    </div>
-    <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/27/%E9%BA%BB%E6%9C%A8%E5%A6%82%E4%BD%95%E6%91%A7%E6%AF%81%E4%BD%A0%E7%9A%84%E6%A2%A6%E6%83%B3/" data-id="cmyb9a5uv004wrkma41l1dygk" data-title="麻木如何摧毁你的梦想" class="article-share-link"><span class="fa fa-share">分享</span></a>
-      
-      
-      
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%81%B5%E6%84%9F/" rel="tag">灵感</a></li></ul>
 
     </footer>
   </div>
@@ -1129,7 +1254,7 @@
   <div class="widget-wrap">
     <h3 class="widget-title">标签云</h3>
     <div class="widget tagcloud">
-      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.25px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.75px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.5px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.25px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.75px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.25px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.25px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 12.5px;">学习笔记</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.75px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.5px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%95%B0%E5%AD%A6/" style="font-size: 10px;">数学</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.5px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.5px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.5px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" style="font-size: 11.25px;">计算机网络</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a> <a href="/tags/%E9%AB%98%E6%95%B0/" style="font-size: 10px;">高数</a>
+      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.25px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.75px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.5px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.25px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.75px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.25px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.25px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 13.75px;">学习笔记</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.75px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.5px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%95%B0%E5%AD%A6/" style="font-size: 10px;">数学</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.5px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.5px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.5px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" style="font-size: 12.5px;">计算机网络</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a> <a href="/tags/%E9%AB%98%E6%95%B0/" style="font-size: 10px;">高数</a>
     </div>
   </div>
 
@@ -1138,7 +1263,7 @@
   <div class="widget-wrap">
     <h3 class="widget-title">归档</h3>
     <div class="widget">
-      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/12/">十二月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/11/">十一月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/10/">十月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/09/">九月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/08/">八月 2026</a></li></ul>
+      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2027/01/">一月 2027</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/12/">十二月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/11/">十一月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/10/">十月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/09/">九月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/08/">八月 2026</a></li></ul>
     </div>
   </div>
 
@@ -1149,6 +1274,10 @@
     <h3 class="widget-title">最新文章</h3>
     <div class="widget">
       <ul>
+        
+          <li>
+            <a href="/2027/01/02/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B002-%E4%BB%80%E4%B9%88%E6%98%AF%E4%BA%92%E8%81%94%E7%BD%91/">计算机网络学习笔记02：什么是互联网</a>
+          </li>
         
           <li>
             <a href="/2026/12/31/%E6%95%B0%E5%AD%A6%E5%A4%8D%E4%B9%A001-%CE%B5-N%E6%9E%81%E9%99%90%E5%AE%9A%E4%B9%89/">数学复习01：ε-N 极限定义</a>
@@ -1166,10 +1295,6 @@
             <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/">算法感悟：系列目录</a>
           </li>
         
-          <li>
-            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E4%B8%8E%E6%99%BA%E8%83%BD%E5%B0%8F%E8%BD%A6/">嵌入式学习与智能小车：系列目录</a>
-          </li>
-        
       </ul>
     </div>
   </div>
@@ -1183,7 +1308,7 @@
   <div class="outer">
     <div id="footer-info" class="inner">
       
-      &copy; 2026 LANXone<br>
+      &copy; 2027 LANXone<br>
       Powered by <a href="https://hexo.io/" target="_blank">Hexo</a>
     </div>
   </div>

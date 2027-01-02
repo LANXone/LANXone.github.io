@@ -84,6 +84,198 @@
       <div class="outer">
         <section id="main">
   
+    <article id="post-计算机网络学习笔记02-什么是互联网" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2027/01/02/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B002-%E4%BB%80%E4%B9%88%E6%98%AF%E4%BA%92%E8%81%94%E7%BD%91/" class="article-date">
+  <time class="dt-published" datetime="2027-01-02T06:46:52.000Z" itemprop="datePublished">2027-01-02</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/2027/01/02/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B002-%E4%BB%80%E4%B9%88%E6%98%AF%E4%BA%92%E8%81%94%E7%BD%91/">计算机网络学习笔记02：什么是互联网</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <p>1.1 这一节就回答三个问题：网络是什么、互联网是什么、网络为什么存在。先把答案摆出来：<strong>网络是节点和边组成的关系；互联网是网络的网络；它存在的理由是跑分布式应用。</strong></p>
+<h2 id="先记本节两个重点">先记本节两个重点</h2>
+<blockquote>
+<ul>
+<li><strong>网络 = 节点和边组成的关系。</strong></li>
+<li><strong>分布式应用是网络存在的理由。</strong></li>
+</ul>
+</blockquote>
+<p>这两句是这节课里我标了「重点」的，单拎到最前面；下面正文里还会各自出现一次。</p>
+<h2 id="一、网络：节点-边">一、网络：节点 + 边</h2>
+<p><strong>网络就是节点和边组成的关系。</strong> 一个网络拆开看只有两样东西：节点（顶点）和边。节点是点，边是点和点之间的连线。判断一张图算不算网络、两张网络有什么不同，看的就是节点是谁、边怎么连。</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/network-net02-01-blackboard.png" alt="老师在黑板上讲网络、计算机网络、互联网三个词，旁边画着节点和边组成的图"></p>
+<p>黑板上的三个词，一层比一层多一个条件：</p>
+<ul>
+<li><strong>网络</strong>：节点 + 边。</li>
+<li><strong>计算机网络</strong>：对节点和边提了要求——节点是主机和交换设备，边是链路。</li>
+<li><strong>互联网</strong>：在计算机网络之上再说一句——把很多张网连起来，是「网络的网络」。</li>
+</ul>
+<h3 id="计算机网络的节点和边">计算机网络的节点和边</h3>
+<p><strong>计算机网络：以主机和数据交换节点（路由器、交换机）为节点，链路为边的网络。</strong></p>
+<p>课件把节点和边分得更细：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/network-net02-02-node-edge.png" alt="课件：节点包括主机及其上运行的应用程序、路由器交换机等交换设备；边是通信链路，分接入网链路和主干链路"></p>
+<ul>
+<li><strong>节点</strong>
+<ul>
+<li>主机及其上运行的应用程序</li>
+<li>路由器、交换机等网络交换设备</li>
+</ul>
+</li>
+<li><strong>边</strong>：通信链路
+<ul>
+<li>接入网链路：主机连接到互联网的链路</li>
+<li>主干链路：路由器之间的链路</li>
+</ul>
+</li>
+</ul>
+<p>我记图的时候按形状把节点分成两类：</p>
+<table>
+<thead>
+<tr>
+<th>图里的形状</th>
+<th>是谁</th>
+<th>干什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>方</td>
+<td>端系统（End system），也就是主机（Host）</td>
+<td>数据的来源或终点</td>
+</tr>
+<tr>
+<td>圆</td>
+<td>交换设备（路由器、交换机）</td>
+<td>只负责把数据转出去</td>
+</tr>
+</tbody>
+</table>
+<p><strong>数据交换节点既不是数据的来源，也非目标，而是中转节点。</strong></p>
+<h3 id="互联网只是其中一张网">互联网只是其中一张网</h3>
+<p>互联网只是比较普及的那一张网络，不是唯一的网络，还有各种专用网络（军用网、企业内部网、铁路电力的专网……）。所以「互联网 = 网络的网络」里的「网络」是泛指，并不是只有互联网这一张。</p>
+<h2 id="二、Internet-和-internet">二、Internet 和 internet</h2>
+<p>笔记里记了两种写法：</p>
+<ul>
+<li><strong>Internet（大写）</strong>：以 TCP/IP 协议为核心的、正在被广泛使用的网络。</li>
+<li><strong>Internet（小写）</strong>：狭义的网络，可以是私有的小网络。（有批注）</li>
+</ul>
+<blockquote>
+<p><strong>批注｜小写这条要改两处</strong></p>
+<ol>
+<li>小写形式是 <code>internet</code>，第一个字母也小写，不是 <code>Internet</code>。</li>
+<li>「狭义」说反了。<code>internet</code>（互连网）是<strong>泛指</strong>：只要是多个网络互连起来就算，不限协议，可以是私有的；<code>Internet</code>（因特网）才是<strong>特指</strong>：全球最大、统一用 TCP/IP 的那一张。</li>
+</ol>
+<p>一句话：<code>Internet</code> 特指，<code>internet</code> 泛指。「以 TCP/IP 为核心、正在被广泛使用」那条写的是大写，是对的。</p>
+</blockquote>
+<h2 id="三、网络的分层：每层管一段">三、网络的分层：每层管一段</h2>
+<p>原笔记一句拉下来：物理、链路（相邻节点）、网络（尽力而为的端到端，不可靠）、传输（进程到进程，能可靠）、应用（）。按原文顺序（自底向上）摊成表：</p>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>管哪一段</th>
+<th>可靠性</th>
+<th>数据单元（PDU）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>物理层</td>
+<td>比特在传输媒体上传送</td>
+<td>—</td>
+<td>比特</td>
+</tr>
+<tr>
+<td>链路层</td>
+<td>相邻节点之间</td>
+<td>—</td>
+<td>帧</td>
+</tr>
+<tr>
+<td>网络层</td>
+<td>端到端（主机到主机）</td>
+<td>尽力而为，不可靠</td>
+<td>分组（数据报）</td>
+</tr>
+<tr>
+<td>传输层</td>
+<td>进程到进程</td>
+<td>「能可靠」（有批注）</td>
+<td>报文段 / 用户数据报</td>
+</tr>
+<tr>
+<td>应用层</td>
+<td>（原文空着，有批注）</td>
+<td>—</td>
+<td>报文</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>批注｜传输层「能可靠」不准确</strong></p>
+<p>传输层确实管<strong>进程到进程</strong>，但不一定可靠：TCP 可靠（不丢、不重、不乱序），UDP 不可靠（发出去就不管了）。准确说法是：进程到进程，可靠性看具体协议——TCP 可靠，UDP 不可靠。</p>
+<p>同一条里网络层「尽力而为、不可靠」是对的：丢包、乱序、重复都可能发生，所以可靠性才要交给传输层补。链路「相邻节点」、网络「端到端」这些范围也对，层的顺序也没问题。</p>
+</blockquote>
+<blockquote>
+<p><strong>批注｜应用层括号空着</strong></p>
+<p>可以补上：应用层直接为用户的应用进程提供服务，常见协议有 HTTP、DNS、SMTP 等。</p>
+</blockquote>
+<h2 id="四、协议与-PDU">四、协议与 PDU</h2>
+<p><strong>协议：对等层的实体通信过程中应当遵守的规则的集合。</strong></p>
+<ul>
+<li>「对等层」：协议是同一层之间的约定（主机 A 的传输层和主机 B 的传输层），上下层之间不叫协议，叫接口 / 服务。</li>
+<li>「规则集合」：三件事——<strong>语法</strong>（数据长什么样：格式、字段、编码）、<strong>语义</strong>（每个动作是什么意思：做什么、怎么应答）、<strong>时序</strong>（先后顺序和快慢怎么配合）。</li>
+</ul>
+<p><strong>PDU：数据单元。</strong> 全称 Protocol Data Unit（协议数据单元），就是对等层之间交换的数据单位。每层叫法不同，见上表最后一列：物理层比特、链路层帧、网络层分组、传输层报文段或用户数据报、应用层报文。</p>
+<h2 id="五、从服务的角度：分布式应用是重点">五、从服务的角度：分布式应用是重点</h2>
+<p><strong>从服务的角度：互联网是分布式应用进程，以及为分布式应用进程提供服务的基础设施（应用层及以下的应用实体）。（有批注）</strong></p>
+<p><strong>分布式应用是网络存在的理由。</strong> 没有应用要跑，网络建出来也没人用。互联网的组成拆成两半看：一半是跑在各台主机上的分布式应用进程，另一半是给它们提供服务的基础设施（主机、路由器、链路这些硬件，加上应用层以下各层的协议）。</p>
+<blockquote>
+<p><strong>批注｜「应用层及以下」建议改成「应用层以下」</strong></p>
+<p>前面已经说了「分布式应用进程」，它本身就在应用层；后面括号里再写「应用层及以下」，两边范围就重了。基础设施说的是应用层<strong>以下</strong>各层（传输层、网络层、链路层、物理层）的协议和硬件设备。</p>
+</blockquote>
+<h2 id="六、API">六、API</h2>
+<p><strong>API：Application Programming Interface（应用程序编程接口），就是程序和程序之间约定好的沟通方式。</strong></p>
+<p>补一句：互联网给应用程序的那个 API 就是套接字（socket）——程序想通过网络收发数据，调用的就是它。</p>
+<h2 id="收尾：合上笔记要能回答的三个问题">收尾：合上笔记要能回答的三个问题</h2>
+<ol>
+<li><strong>网络是什么？</strong> 节点 + 边。</li>
+<li><strong>互联网是什么？</strong> 网络的网络；<code>Internet</code> 特指用 TCP/IP 的那张全球网。</li>
+<li><strong>网络为什么存在？</strong> 为了跑分布式应用。</li>
+</ol>
+<p>本系列的目标和目录在：<a href="/2026/12/31/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B000-%E7%9B%AE%E6%A0%87%E4%B8%8E%E7%9B%AE%E5%BD%95/">计算机网络学习笔记00：目标与目录</a>。</p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://lanxone.github.io/2027/01/02/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B002-%E4%BB%80%E4%B9%88%E6%98%AF%E4%BA%92%E8%81%94%E7%BD%91/" data-id="cmye2bmzi006kqsma3r09gw50" data-title="计算机网络学习笔记02：什么是互联网" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" rel="tag">学习笔记</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" rel="tag">计算机网络</a></li></ul>
+
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
     <article id="post-数学复习01-ε-N极限定义" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
     <a href="/2026/12/31/%E6%95%B0%E5%AD%A6%E5%A4%8D%E4%B9%A001-%CE%B5-N%E6%9E%81%E9%99%90%E5%AE%9A%E4%B9%89/" class="article-date">
@@ -180,7 +372,7 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/12/31/%E6%95%B0%E5%AD%A6%E5%A4%8D%E4%B9%A001-%CE%B5-N%E6%9E%81%E9%99%90%E5%AE%9A%E4%B9%89/" data-id="cmyb9a5um003jrkmahgc78xff" data-title="数学复习01：ε-N 极限定义" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/12/31/%E6%95%B0%E5%AD%A6%E5%A4%8D%E4%B9%A001-%CE%B5-N%E6%9E%81%E9%99%90%E5%AE%9A%E4%B9%89/" data-id="cmye2bmyi001vqsma3u29gp6w" data-title="数学复习01：ε-N 极限定义" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -271,13 +463,14 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
 <ul>
 <li><a href="/2026/12/31/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B000-%E7%9B%AE%E6%A0%87%E4%B8%8E%E7%9B%AE%E5%BD%95/">计算机网络学习笔记00：目标与目录</a> —— 本篇：系列说明与篇目索引</li>
 <li><a href="/2026/12/31/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B001-%E5%8A%9F%E8%83%BD%E4%B8%8E%E6%9C%8D%E5%8A%A1/">计算机网络学习笔记01：功能与服务</a> —— 功能说明本层能做什么，服务是功能的体现；向上提供服务，向下调用服务</li>
+<li><a href="/2027/01/02/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B002-%E4%BB%80%E4%B9%88%E6%98%AF%E4%BA%92%E8%81%94%E7%BD%91/">计算机网络学习笔记02：什么是互联网</a></li>
 </ul>
 <!-- series-index-end -->
 
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/12/31/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B000-%E7%9B%AE%E6%A0%87%E4%B8%8E%E7%9B%AE%E5%BD%95/" data-id="cmyb9a5uv004rrkma6g477qet" data-title="计算机网络学习笔记00：目标与目录" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/12/31/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B000-%E7%9B%AE%E6%A0%87%E4%B8%8E%E7%9B%AE%E5%BD%95/" data-id="cmye2bmys0032qsma90cf5t6f" data-title="计算机网络学习笔记00：目标与目录" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -362,7 +555,7 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/12/31/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B001-%E5%8A%9F%E8%83%BD%E4%B8%8E%E6%9C%8D%E5%8A%A1/" data-id="cmyb9a5ut004jrkma4ups7076" data-title="计算机网络学习笔记01：功能与服务" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/12/31/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B001-%E5%8A%9F%E8%83%BD%E4%B8%8E%E6%9C%8D%E5%8A%A1/" data-id="cmye2bmyu0037qsmacasm6a9w" data-title="计算机网络学习笔记01：功能与服务" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -421,62 +614,11 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" data-id="cmyb9a5ur004arkma50rk1aqt" data-title="算法感悟：系列目录" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" data-id="cmye2bmyu0035qsmadvwf4ekq" data-title="算法感悟：系列目录" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
   <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" rel="tag">二叉树</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" rel="tag">哈希表</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" rel="tag">栈和队列</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%9B%AE%E5%BD%95/" rel="tag">目录</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" rel="tag">算法感悟</a></li></ul>
-
-    </footer>
-  </div>
-  
-</article>
-
-
-
-  
-    <article id="post-系列目录-嵌入式学习与智能小车" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
-  <div class="article-meta">
-    <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E4%B8%8E%E6%99%BA%E8%83%BD%E5%B0%8F%E8%BD%A6/" class="article-date">
-  <time class="dt-published" datetime="2026-12-31T05:37:43.000Z" itemprop="datePublished">2026-12-31</time>
-</a>
-    
-  </div>
-  <div class="article-inner">
-    
-    
-      <header class="article-header">
-        
-  
-    <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E4%B8%8E%E6%99%BA%E8%83%BD%E5%B0%8F%E8%BD%A6/">嵌入式学习与智能小车：系列目录</a>
-    </h1>
-  
-
-      </header>
-    
-    <div class="e-content article-entry" itemprop="articleBody">
-      
-        <p>这条线记嵌入式的学习与项目：先定方向和行动路线，再把智能小车的硬件、固件和联网方案拆开，配一份 6 周执行表，最后从立创 EDA 开始学画板子。</p>
-<h2 id="系列目录">系列目录</h2>
-<!-- series-index: 嵌入式学习与智能小车 -->
-<ul>
-<li><a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E4%B8%8E%E6%99%BA%E8%83%BD%E5%B0%8F%E8%BD%A6/">嵌入式学习与智能小车：系列目录</a> —— 本篇：系列说明与篇目索引</li>
-<li><a href="/2026/10/02/%E8%81%8C%E4%B8%9A%E8%A7%84%E5%88%92-%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%B7%A5%E7%A8%8B%E5%B8%88/">职业规划:嵌入式工程师</a> —— 方向、行业全景与当下该做什么</li>
-<li><a href="/2026/10/06/%E6%99%BA%E8%83%BD%E5%B0%8F%E8%BD%A6%E4%B8%8E%E4%BB%93%E5%82%A8%E6%96%B9%E6%A1%88/">智能小车与仓储方案</a> —— STM32 控制板的 RFID 储物柜 + 联网搬运小车方案</li>
-<li><a href="/2026/10/12/6%E5%91%A8%E6%89%A7%E8%A1%8C%E8%A1%A8/">6周学做互补执行表</a> —— 20 小时/周，6 周做完小车硬件 + 固件 + 网页</li>
-<li><a href="/2026/11/04/EDA01-%E6%96%B0%E5%BB%BA%E5%85%83%E4%BB%B6%E5%BA%93%E4%B8%8E%E7%AC%AC%E4%B8%80%E4%B8%AA%E5%99%A8%E4%BB%B6/">EDA01:立创EDA入门——新建元件库与第一个器件</a> —— 先建库和封装，再放第一个器件</li>
-</ul>
-<!-- series-index-end -->
-
-      
-    </div>
-    <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E4%B8%8E%E6%99%BA%E8%83%BD%E5%B0%8F%E8%BD%A6/" data-id="cmyb9a5uq0046rkmaaeea653v" data-title="嵌入式学习与智能小车：系列目录" class="article-share-link"><span class="fa fa-share">分享</span></a>
-      
-      
-      
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" rel="tag">学习规划</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" rel="tag">嵌入式</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%9B%AE%E5%BD%95/" rel="tag">目录</a></li></ul>
 
     </footer>
   </div>
@@ -504,7 +646,7 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
   <div class="widget-wrap">
     <h3 class="widget-title">标签云</h3>
     <div class="widget tagcloud">
-      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.25px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.75px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.5px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.25px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.75px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.25px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.25px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 12.5px;">学习笔记</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.75px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.5px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%95%B0%E5%AD%A6/" style="font-size: 10px;">数学</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.5px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.5px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.5px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" style="font-size: 11.25px;">计算机网络</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a> <a href="/tags/%E9%AB%98%E6%95%B0/" style="font-size: 10px;">高数</a>
+      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.25px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.75px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.5px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.25px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.75px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.25px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.25px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 13.75px;">学习笔记</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.75px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.5px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%95%B0%E5%AD%A6/" style="font-size: 10px;">数学</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.5px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.5px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.5px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" style="font-size: 12.5px;">计算机网络</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a> <a href="/tags/%E9%AB%98%E6%95%B0/" style="font-size: 10px;">高数</a>
     </div>
   </div>
 
@@ -513,7 +655,7 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
   <div class="widget-wrap">
     <h3 class="widget-title">归档</h3>
     <div class="widget">
-      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/12/">十二月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/11/">十一月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/10/">十月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/09/">九月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/08/">八月 2026</a></li></ul>
+      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2027/01/">一月 2027</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/12/">十二月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/11/">十一月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/10/">十月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/09/">九月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/08/">八月 2026</a></li></ul>
     </div>
   </div>
 
@@ -524,6 +666,10 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
     <h3 class="widget-title">最新文章</h3>
     <div class="widget">
       <ul>
+        
+          <li>
+            <a href="/2027/01/02/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B002-%E4%BB%80%E4%B9%88%E6%98%AF%E4%BA%92%E8%81%94%E7%BD%91/">计算机网络学习笔记02：什么是互联网</a>
+          </li>
         
           <li>
             <a href="/2026/12/31/%E6%95%B0%E5%AD%A6%E5%A4%8D%E4%B9%A001-%CE%B5-N%E6%9E%81%E9%99%90%E5%AE%9A%E4%B9%89/">数学复习01：ε-N 极限定义</a>
@@ -541,10 +687,6 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
             <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/">算法感悟：系列目录</a>
           </li>
         
-          <li>
-            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E4%B8%8E%E6%99%BA%E8%83%BD%E5%B0%8F%E8%BD%A6/">嵌入式学习与智能小车：系列目录</a>
-          </li>
-        
       </ul>
     </div>
   </div>
@@ -558,7 +700,7 @@ c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v600 v585 h43z"/></svg></span></span>
   <div class="outer">
     <div id="footer-info" class="inner">
       
-      &copy; 2026 LANXone<br>
+      &copy; 2027 LANXone<br>
       Powered by <a href="https://hexo.io/" target="_blank">Hexo</a>
     </div>
   </div>

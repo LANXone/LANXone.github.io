@@ -84,6 +84,361 @@
       <div class="outer">
         <section id="main">
   
+    <article id="post-二叉树基础知识总结" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86%E6%80%BB%E7%BB%93/" class="article-date">
+  <time class="dt-published" datetime="2026-10-26T07:13:04.000Z" itemprop="datePublished">2026-10-26</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86%E6%80%BB%E7%BB%93/">二叉树基础</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <h1>二叉树基础知识 · 复习速览</h1>
+<blockquote>
+<p>依据 <strong>代码随想录《二叉树理论基础篇》</strong> 整理 ｜ 只保留骨架、公式与易错点<br>
+适用：面试前 10 分钟扫读、刷题前找定位</p>
+</blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol>
+<li><a href="#%E4%B8%80%E5%8F%A5%E8%AF%9D%E9%A2%98%E7%BA%B2">一句话题纲</a></li>
+<li><a href="#%E4%B8%80%E5%9B%9B%E7%A7%8D%E6%A0%91">四种树</a></li>
+<li><a href="#%E4%BA%8C%E4%B8%A4%E7%A7%8D%E5%AD%98%E5%82%A8%E6%96%B9%E5%BC%8F">两种存储方式</a></li>
+<li><a href="#%E4%B8%89%E9%81%8D%E5%8E%86%E6%96%B9%E5%BC%8F">遍历方式</a></li>
+<li><a href="#%E5%9B%9B%E8%8A%82%E7%82%B9%E5%AE%9A%E4%B9%89">节点定义</a></li>
+<li><a href="#%E4%BA%94%E6%98%93%E9%94%99%E7%82%B9%E6%B1%87%E6%80%BB">易错点汇总</a></li>
+<li><a href="#%E5%85%AD%E8%80%83%E5%89%8D-60-%E7%A7%92%E8%87%AA%E6%9F%A5">考前 60 秒自查</a></li>
+</ol>
+<hr>
+<h2 id="一句话题纲">一句话题纲</h2>
+<p>二叉树的全部基础，其实就四个问题：<strong>有哪几种树</strong>、<strong>怎么存</strong>、<strong>怎么遍历</strong>、<strong>怎么定义节点</strong>。刷题时的六条主线，都挂在这四根柱子上。</p>
+<table>
+<thead>
+<tr>
+<th>刷题主线</th>
+<th>核心考点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>遍历方式</td>
+<td>前中后序（递归 / 迭代）、层序</td>
+</tr>
+<tr>
+<td>树的属性</td>
+<td>深度、节点数、是否平衡、路径、左叶子之和</td>
+</tr>
+<tr>
+<td>修改与构造</td>
+<td>翻转、合并、按序列构造、删除节点</td>
+</tr>
+<tr>
+<td>BST 的属性</td>
+<td>有序性、验证、众数、区间和</td>
+</tr>
+<tr>
+<td>公共祖先</td>
+<td>普通二叉树 LCA、BST 的 LCA</td>
+</tr>
+<tr>
+<td>BST 的修改</td>
+<td>插入、删除、修剪、构造</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="一、四种树">一、四种树</h2>
+<p>解题中最常打交道的是前两种（没有数值要求），理解后两种（有数值、有序）。</p>
+<table>
+<thead>
+<tr>
+<th>种类</th>
+<th>定义要点</th>
+<th>关键结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>满二叉树</strong></td>
+<td>只有度为 0 和度为 2 的结点，叶子全部<strong>在同一层</strong></td>
+<td>深度 k ⇒ 共 <strong>2^k − 1</strong> 个节点</td>
+</tr>
+<tr>
+<td><strong>完全二叉树</strong></td>
+<td>除最底层外每层填满，最底层节点<strong>自左向右连续集中在最左</strong></td>
+<td>底层为第 h 层 ⇒ 该层有 <strong>1 ~ 2^(h−1)</strong> 个节点</td>
+</tr>
+<tr>
+<td><strong>二叉搜索树</strong></td>
+<td>左子树全部 &lt; 根 &lt; 右子树全部，且左右子树也是 BST</td>
+<td><strong>中序遍历 = 单调递增</strong></td>
+</tr>
+<tr>
+<td><strong>平衡二叉搜索树</strong></td>
+<td>空树，或左右子树高度差绝对值 <strong>≤ 1</strong>，且左右子树也各自平衡</td>
+<td>增删查稳定 <strong>O(log n)</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="完全二叉树的正确形状">完全二叉树的正确形状</h3>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">     1</span><br><span class="line">   /   \</span><br><span class="line">  2     3</span><br><span class="line"> / \   /</span><br><span class="line">4   5 6        ← 底层 4、5、6 自左向右连续填满，是完全二叉树</span><br></pre></td></tr></table></figure>
+<h3 id="完全二叉树的典型陷阱">完全二叉树的典型陷阱</h3>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">   1</span><br><span class="line"> /   \</span><br><span class="line">2     3</span><br><span class="line"> \   /</span><br><span class="line">  5 6        ← 左空右有，不是完全二叉树</span><br></pre></td></tr></table></figure>
+<blockquote>
+<p><strong>易错 1</strong>：只要出现「左边空、右边有」的错位，或某层没填满却已进入下一层，就<strong>不是</strong>完全二叉树。判定标准只有一条：<strong>自左向右连续填满</strong>。</p>
+</blockquote>
+<blockquote>
+<p><strong>易错 2</strong>：<strong>堆（优先级队列）是一种完全二叉树</strong>，只是额外保证了父子节点的大小顺序；所以堆既不是满二叉树，也不一定是 BST。</p>
+</blockquote>
+<blockquote>
+<p><strong>容器底层要知道</strong>：<code>map / set / multimap / multiset</code> 底层是<strong>平衡二叉搜索树（红黑树）</strong>，增删查 O(log n)；而 <code>unordered_map / unordered_set</code> 底层是<strong>哈希表</strong>，平均 O(1)。分析复杂度时不能混。</p>
+</blockquote>
+<hr>
+<h2 id="二、两种存储方式">二、两种存储方式</h2>
+<p><strong>链式存储</strong>用指针把散落各处的节点串起来（主流、好理解）；<strong>顺序存储</strong>用数组，元素在内存中连续分布。</p>
+<h3 id="数组存储的寻址公式（父节点下标为-i）">数组存储的寻址公式（父节点下标为 i）</h3>
+<table>
+<thead>
+<tr>
+<th>关系</th>
+<th>下标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>左孩子</td>
+<td><strong>i × 2 + 1</strong></td>
+</tr>
+<tr>
+<td>右孩子</td>
+<td><strong>i × 2 + 2</strong></td>
+</tr>
+</tbody>
+</table>
+<p>示例：下标 <code>1</code> 的左右孩子是 <code>3</code>、<code>4</code>；下标 <code>2</code> 的左右孩子是 <code>5</code>、<code>6</code>。</p>
+<table>
+<thead>
+<tr>
+<th>下标</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>值</td>
+<td>1</td>
+<td>2</td>
+<td>3</td>
+<td>4</td>
+<td>5</td>
+<td>6</td>
+<td>7</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>记住结论</strong>：用数组<strong>依然可以</strong>表示二叉树（完全二叉树用数组最省空间，堆就是这么做的）；但链式存储更直观，一般实现都用链式。</p>
+</blockquote>
+<hr>
+<h2 id="三、遍历方式">三、遍历方式</h2>
+<p>先分两大类，再往下展开 —— 这样遍历就不是零散的知识点，而是一棵树。</p>
+<table>
+<thead>
+<tr>
+<th>大类</th>
+<th>具体方式</th>
+<th>实现结构</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>深度优先 DFS</strong><br>一条路走到叶子再回退</td>
+<td>前序 中左右<br>中序 左中右<br>后序 左右中</td>
+<td>递归（默认）<br>或显式栈迭代</td>
+<td>三种顺序只是<strong>访问中间节点的时机</strong>不同，代码骨架完全一样</td>
+</tr>
+<tr>
+<td><strong>广度优先 BFS</strong><br>一层一层往外扩</td>
+<td>层序遍历</td>
+<td>队列 queue</td>
+<td>先进先出，天然保证「逐层」；只能迭代</td>
+</tr>
+</tbody>
+</table>
+<h3 id="一句话记住前中后">一句话记住前中后</h3>
+<blockquote>
+<p>前、中、后指的是<strong>中间那个节点在遍历序列里的位置</strong>。<br>
+中间节点先访问 → 前序；夹在左右之间 → 中序；最后访问 → 后序。</p>
+</blockquote>
+<h3 id="用同一棵树核对（检查自己是否真的分清）">用同一棵树核对（检查自己是否真的分清）</h3>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">     1</span><br><span class="line">   /   \</span><br><span class="line">  2     3</span><br><span class="line"> / \   / \</span><br><span class="line">4   5 6   7</span><br></pre></td></tr></table></figure>
+<table>
+<thead>
+<tr>
+<th>遍历</th>
+<th>序列</th>
+<th>记忆</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>前序</td>
+<td><code>1 2 4 5 3 6 7</code></td>
+<td>先根，再左，再右</td>
+</tr>
+<tr>
+<td>中序</td>
+<td><code>4 2 5 1 6 3 7</code></td>
+<td>左 → 根 → 右（BST 上就是升序）</td>
+</tr>
+<tr>
+<td>后序</td>
+<td><code>4 5 2 6 7 3 1</code></td>
+<td>最后才是根（适合自底向上收集信息）</td>
+</tr>
+<tr>
+<td>层序</td>
+<td><code>1 2 3 4 5 6 7</code></td>
+<td>逐层从左到右</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>易错 3</strong>：DFS 用<strong>栈</strong>（递归本身就是系统栈），BFS 必须用<strong>队列</strong>。选错容器，遍历逻辑不可能对。</p>
+</blockquote>
+<h3 id="遍历方式怎么选">遍历方式怎么选</h3>
+<table>
+<thead>
+<tr>
+<th>需求</th>
+<th>选</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>父节点决定子节点（自上而下传参）</td>
+<td>前序</td>
+</tr>
+<tr>
+<td>子树结果汇总成父节点（自下而上返值）</td>
+<td>后序</td>
+</tr>
+<tr>
+<td>利用 BST 的有序性</td>
+<td>中序</td>
+</tr>
+<tr>
+<td>按层处理 / 求最浅深度</td>
+<td>层序</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="四、节点定义">四、节点定义</h2>
+<p>和链表节点几乎一样，只多了<strong>一个</strong>指向孩子的指针。面试常要求<strong>白纸手写</strong>，不能只「看懂」。</p>
+<p><strong>C++</strong></p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">struct</span> <span class="title class_">TreeNode</span> &#123;</span><br><span class="line">    <span class="type">int</span> val;</span><br><span class="line">    TreeNode *left;</span><br><span class="line">    TreeNode *right;</span><br><span class="line">    <span class="built_in">TreeNode</span>(<span class="type">int</span> x) : <span class="built_in">val</span>(x), <span class="built_in">left</span>(<span class="literal">NULL</span>), <span class="built_in">right</span>(<span class="literal">NULL</span>) &#123;&#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+<p><strong>Java</strong></p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">TreeNode</span> &#123;</span><br><span class="line">    <span class="type">int</span> val;</span><br><span class="line">    TreeNode left;</span><br><span class="line">    TreeNode right;</span><br><span class="line"></span><br><span class="line">    TreeNode() &#123;&#125;</span><br><span class="line">    TreeNode(<span class="type">int</span> val) &#123; <span class="built_in">this</span>.val = val; &#125;</span><br><span class="line">    TreeNode(<span class="type">int</span> val, TreeNode left, TreeNode right) &#123;</span><br><span class="line">        <span class="built_in">this</span>.val = val;</span><br><span class="line">        <span class="built_in">this</span>.left = left;</span><br><span class="line">        <span class="built_in">this</span>.right = right;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p><strong>Python</strong></p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">TreeNode</span>:</span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, val, left=<span class="literal">None</span>, right=<span class="literal">None</span></span>):</span><br><span class="line">        <span class="variable language_">self</span>.val = val</span><br><span class="line">        <span class="variable language_">self</span>.left = left</span><br><span class="line">        <span class="variable language_">self</span>.right = right</span><br></pre></td></tr></table></figure>
+<hr>
+<h2 id="五、易错点汇总">五、易错点汇总</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>易错点</th>
+<th>正确认知</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>完全二叉树判定</td>
+<td>必须<strong>自左向右连续填满</strong>，左空右有即错</td>
+</tr>
+<tr>
+<td>2</td>
+<td>堆的性质</td>
+<td>堆 = <strong>完全二叉树</strong> + 父子顺序，不是「满二叉树」</td>
+</tr>
+<tr>
+<td>3</td>
+<td>容器底层</td>
+<td><code>map/set</code> = 平衡 BST；<code>unordered_*</code> = 哈希表</td>
+</tr>
+<tr>
+<td>4</td>
+<td>DFS/BFS 容器</td>
+<td>DFS 配<strong>栈</strong>（递归），BFS 配<strong>队列</strong></td>
+</tr>
+<tr>
+<td>5</td>
+<td>前中后序混淆</td>
+<td>只看<strong>中间节点</strong>排第几</td>
+</tr>
+<tr>
+<td>6</td>
+<td>数组下标</td>
+<td><code>2i+1</code> / <code>2i+2</code>（0 起）；若从 1 开始编号则是 <code>2i</code> / <code>2i+1</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="六、考前-60-秒自查">六、考前 60 秒自查</h2>
+<ul>
+<li>[ ] 满二叉树节点数公式是 <strong>2^k − 1</strong>，能立刻画出深度 3 的满二叉树</li>
+<li>[ ] 能一眼判断「这不是完全二叉树」：<strong>最底层没有自左向右连续填满</strong></li>
+<li>[ ] 说得出<strong>堆 = 完全二叉树</strong>、<strong>map/set 底层 = 平衡 BST</strong></li>
+<li>[ ] 数组存储：父 <code>i</code> → 左 <code>2i+1</code>、右 <code>2i+2</code></li>
+<li>[ ] 前中后序 = 中间节点在序列中的位置；DFS 配栈，BFS 配队列</li>
+<li>[ ] 默写节点结构体：一个值 + 两个指针 + 构造函数</li>
+<li>[ ] BST 的中序遍历是<strong>升序</strong>，平衡 BST 的增删查是 <strong>O(log n)</strong></li>
+</ul>
+<blockquote>
+<p><strong>最后提醒</strong>：二叉树题的难点不在概念，而在<strong>递归</strong>——「一看就会，一写就废」。复习完基础，务必回到具体题目上手写递归三要素：<strong>参数与返回值、终止条件、单层逻辑</strong>。</p>
+</blockquote>
+<hr>
+<p>整理自 代码随想录《二叉树理论基础篇》 · 仅用于个人复习</p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://lanxone.github.io/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86%E6%80%BB%E7%BB%93/" data-id="cmye2bmyf001mqsma8xvo95wr" data-title="二叉树基础" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" rel="tag">算法感悟</a></li></ul>
+
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
     <article id="post-Godot02-角色移动脚本" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
     <a href="/2026/10/25/Godot02-%E8%A7%92%E8%89%B2%E7%A7%BB%E5%8A%A8%E8%84%9A%E6%9C%AC/" class="article-date">
@@ -175,7 +530,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/25/Godot02-%E8%A7%92%E8%89%B2%E7%A7%BB%E5%8A%A8%E8%84%9A%E6%9C%AC/" data-id="cmyb9a5u0000frkmagv1t7ydf" data-title="Godot02:角色移动脚本（GDScript 语法复习）" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/25/Godot02-%E8%A7%92%E8%89%B2%E7%A7%BB%E5%8A%A8%E8%84%9A%E6%9C%AC/" data-id="cmye2bmy5000jqsmaao6z86wp" data-title="Godot02:角色移动脚本（GDScript 语法复习）" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -404,7 +759,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/25/%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97-%E7%AB%A0%E8%8A%82%E6%80%BB%E7%BB%93/" data-id="cmyb9a5uo003srkma2mzyhswq" data-title="栈与队列-章节总结" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/25/%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97-%E7%AB%A0%E8%8A%82%E6%80%BB%E7%BB%93/" data-id="cmye2bmyq002tqsmabxz60o5m" data-title="栈与队列-章节总结" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -503,7 +858,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/24/Godot01-%E5%88%9B%E5%BB%BA%E4%B8%80%E4%B8%AA%E8%83%BD%E5%8A%A8%E7%9A%84%E8%A7%92%E8%89%B2/" data-id="cmyb9a5u1000jrkma864h8n9u" data-title="Godot01:创建一个能动的角色" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/24/Godot01-%E5%88%9B%E5%BB%BA%E4%B8%80%E4%B8%AA%E8%83%BD%E5%8A%A8%E7%9A%84%E8%A7%92%E8%89%B2/" data-id="cmye2bmy4000iqsma6207397r" data-title="Godot01:创建一个能动的角色" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -617,332 +972,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/20/LeetCode347_%E5%89%8DK%E4%B8%AA%E9%AB%98%E9%A2%91%E5%85%83%E7%B4%A0_%E5%A4%8D%E7%9B%98/" data-id="cmyb9a5u3000urkma1vaa0isd" data-title="哈希表:前k个高频元素" class="article-share-link"><span class="fa fa-share">分享</span></a>
-      
-      
-      
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" rel="tag">算法感悟</a></li></ul>
-
-    </footer>
-  </div>
-  
-</article>
-
-
-
-  
-    <article id="post-滑动窗口最大值_题解笔记" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
-  <div class="article-meta">
-    <a href="/2026/10/20/%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3%E6%9C%80%E5%A4%A7%E5%80%BC_%E9%A2%98%E8%A7%A3%E7%AC%94%E8%AE%B0/" class="article-date">
-  <time class="dt-published" datetime="2026-10-20T15:33:52.000Z" itemprop="datePublished">2026-10-20</time>
-</a>
-    
-  </div>
-  <div class="article-inner">
-    
-    
-      <header class="article-header">
-        
-  
-    <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/20/%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3%E6%9C%80%E5%A4%A7%E5%80%BC_%E9%A2%98%E8%A7%A3%E7%AC%94%E8%AE%B0/">滑动窗口最大值（LeetCode 239）</a>
-    </h1>
-  
-
-      </header>
-    
-    <div class="e-content article-entry" itemprop="articleBody">
-      
-        <h1>LeetCode 239. 滑动窗口最大值 —— 题解与理解笔记</h1>
-<h2 id="一、题目">一、题目</h2>
-<p>给你一个整数数组 <code>nums</code>，有一个大小为 <code>k</code> 的滑动窗口从数组的最左侧移动到数组的最右侧。你只可以看到在滑动窗口内的 <code>k</code> 个数字。滑动窗口每次只向右移动一位。</p>
-<p>返回<strong>滑动窗口中的最大值</strong>。</p>
-<p><strong>示例 1：</strong></p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">输入：nums = [1,3,-1,-3,5,3,6,7], k = 3</span><br><span class="line">输出：[3,3,5,5,6,7]</span><br><span class="line"></span><br><span class="line">解释：</span><br><span class="line">滑动窗口的位置                最大值</span><br><span class="line">-------------------------  -----</span><br><span class="line">[1  3  -1] -3  5   3   6   7       3</span><br><span class="line"> 1 [3  -1  -3] 5   3   6   7       3</span><br><span class="line"> 1  3 [-1  -3  5] 3   6   7        5</span><br><span class="line"> 1  3  -1 [-3  5   3] 6   7        5</span><br><span class="line"> 1  3  -1  -3 [5   3   6] 7        6</span><br><span class="line"> 1  3  -1  -3  5 [3   6   7]       7</span><br></pre></td></tr></table></figure>
-<p><strong>示例 2：</strong></p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">输入：nums = [1], k = 1</span><br><span class="line">输出：[1]</span><br></pre></td></tr></table></figure>
-<p><strong>提示：</strong></p>
-<ul>
-<li><code>1 &lt;= nums.length &lt;= 10^5</code></li>
-<li><code>-10^4 &lt;= nums[i] &lt;= 10^4</code></li>
-<li><code>1 &lt;= k &lt;= nums.length</code></li>
-</ul>
-<hr>
-<h2 id="二、第一版写法（正确但会超时）">二、第一版写法（正确但会超时）</h2>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line">    <span class="function"><span class="type">int</span> <span class="title">findBiggest</span><span class="params">(queue&lt;<span class="type">int</span>&gt; &amp;qu)</span></span>&#123;</span><br><span class="line">        queue&lt;<span class="type">int</span>&gt; temp = qu;          <span class="comment">// ① 每次拷贝一整个窗口</span></span><br><span class="line">        <span class="type">int</span> res = <span class="number">-99999</span>;              <span class="comment">// ② 初始值写死</span></span><br><span class="line">        <span class="keyword">while</span>(!temp.<span class="built_in">empty</span>())&#123;</span><br><span class="line">            <span class="keyword">if</span>(temp.<span class="built_in">front</span>() &gt; res)&#123;</span><br><span class="line">                res = temp.<span class="built_in">front</span>();</span><br><span class="line">            &#125;</span><br><span class="line">            temp.<span class="built_in">pop</span>();</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">return</span> res;</span><br><span class="line">    &#125;</span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">maxSlidingWindow</span><span class="params">(vector&lt;<span class="type">int</span>&gt;&amp; nums, <span class="type">int</span> k)</span> </span>&#123;</span><br><span class="line">        vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">        queue&lt;<span class="type">int</span>&gt; win;</span><br><span class="line">        <span class="keyword">for</span>(<span class="type">int</span> a : nums)&#123;</span><br><span class="line">            win.<span class="built_in">push</span>(a);</span><br><span class="line">            <span class="keyword">if</span>(win.<span class="built_in">size</span>() == k)&#123;</span><br><span class="line">                res.<span class="built_in">push_back</span>(<span class="built_in">findBiggest</span>(win));  <span class="comment">// ③ 每个窗口都重新扫一遍</span></span><br><span class="line">                win.<span class="built_in">pop</span>();</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">return</span> res;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
-<p><strong>逻辑本身没有错</strong>：用队列维护窗口，窗口装满 <code>k</code> 个元素就求一次最大值，然后弹出队头，进入下一个窗口。</p>
-<p>问题在<strong>效率</strong>：</p>
-<table>
-<thead>
-<tr>
-<th>问题点</th>
-<th>说明</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>① 队列拷贝</td>
-<td><code>queue&lt;int&gt; temp = qu;</code> 每个窗口都完整复制一次，额外 O(k) 时间和空间</td>
-</tr>
-<tr>
-<td>③ 重复扫描</td>
-<td>每个窗口都从头到尾遍历一遍求最大值，单个窗口 O(k)</td>
-</tr>
-<tr>
-<td>总计</td>
-<td>共 <code>n - k + 1</code> 个窗口，每个 O(k) → <strong>O(n·k)</strong></td>
-</tr>
-</tbody>
-</table>
-<p>当 <code>n = 10^5</code>、<code>k = 5*10^4</code> 时，大约是 <code>5*10^9</code> 次操作，必然超时。</p>
-<p>根本原因：<strong>窗口向右滑动一位，最大值的信息被完全丢弃后重新计算了</strong>。而事实上，相邻两个窗口有 <code>k-1</code> 个元素是重叠的，最大值大概率还能复用。</p>
-<hr>
-<h2 id="三、正确解法：单调队列（Monotonic-Deque）">三、正确解法：单调队列（Monotonic Deque）</h2>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line"><span class="keyword">private</span>:</span><br><span class="line">    <span class="keyword">class</span> <span class="title class_">MyQueue</span> &#123; <span class="comment">// 单调队列（从大到小）</span></span><br><span class="line">    <span class="keyword">public</span>:</span><br><span class="line">        deque&lt;<span class="type">int</span>&gt; que;</span><br><span class="line">        <span class="comment">// 每次弹出的时候，比较当前要弹出的数值是否等于队列出口元素的数值，</span></span><br><span class="line">        <span class="comment">// 如果相等则弹出。同时 pop 之前判断队列当前是否为空。</span></span><br><span class="line">        <span class="function"><span class="type">void</span> <span class="title">pop</span><span class="params">(<span class="type">int</span> value)</span> </span>&#123;</span><br><span class="line">            <span class="keyword">if</span> (!que.<span class="built_in">empty</span>() &amp;&amp; value == que.<span class="built_in">front</span>()) &#123;</span><br><span class="line">                que.<span class="built_in">pop_front</span>();</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="comment">// 如果 push 的数值大于入口元素的数值，那么就将队列后端的数值弹出，</span></span><br><span class="line">        <span class="comment">// 直到 push 的数值小于等于队列入口元素的数值为止。</span></span><br><span class="line">        <span class="comment">// 这样就保持了队列里的数值是单调从大到小的了。</span></span><br><span class="line">        <span class="function"><span class="type">void</span> <span class="title">push</span><span class="params">(<span class="type">int</span> value)</span> </span>&#123;</span><br><span class="line">            <span class="keyword">while</span> (!que.<span class="built_in">empty</span>() &amp;&amp; value &gt; que.<span class="built_in">back</span>()) &#123;</span><br><span class="line">                que.<span class="built_in">pop_back</span>();</span><br><span class="line">            &#125;</span><br><span class="line">            que.<span class="built_in">push_back</span>(value);</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="comment">// 查询当前队列里的最大值，直接返回队列前端也就是 front 就可以了。</span></span><br><span class="line">        <span class="function"><span class="type">int</span> <span class="title">front</span><span class="params">()</span> </span>&#123;</span><br><span class="line">            <span class="keyword">return</span> que.<span class="built_in">front</span>();</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;;</span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">maxSlidingWindow</span><span class="params">(vector&lt;<span class="type">int</span>&gt;&amp; nums, <span class="type">int</span> k)</span> </span>&#123;</span><br><span class="line">        MyQueue que;</span><br><span class="line">        vector&lt;<span class="type">int</span>&gt; result;</span><br><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; k; i++) &#123;   <span class="comment">// 先将前 k 个元素放进队列</span></span><br><span class="line">            que.<span class="built_in">push</span>(nums[i]);</span><br><span class="line">        &#125;</span><br><span class="line">        result.<span class="built_in">push_back</span>(que.<span class="built_in">front</span>());  <span class="comment">// 记录前 k 个元素的最大值</span></span><br><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i = k; i &lt; nums.<span class="built_in">size</span>(); i++) &#123;</span><br><span class="line">            que.<span class="built_in">pop</span>(nums[i - k]);       <span class="comment">// 滑动窗口移除最前面元素</span></span><br><span class="line">            que.<span class="built_in">push</span>(nums[i]);          <span class="comment">// 滑动窗口加入最后面的元素</span></span><br><span class="line">            result.<span class="built_in">push_back</span>(que.<span class="built_in">front</span>());<span class="comment">// 记录对应的最大值</span></span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">return</span> result;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
-<h3 id="1-核心思想：只维护-可能成为最大值-的候选">1. 核心思想：只维护&quot;可能成为最大值&quot;的候选</h3>
-<p>窗口里有些元素<strong>永远不可能成为最大值</strong>，可以提前扔掉。</p>
-<p>举例，窗口为 <code>[3, -1, -3]</code>，此时来了一个新元素 <code>5</code>：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">旧窗口：  3  -1  -3   → 5 进来</span><br></pre></td></tr></table></figure>
-<p><code>5</code> 比 <code>3, -1, -3</code> 都大，而且 <code>5</code> 比它们<strong>晚进入窗口</strong>，也就意味着 <code>5</code> 比它们<strong>晚离开窗口</strong>。所以只要 <code>5</code> 还在窗口里，前面这三个数就不可能成为最大值 —— 直接全部丢弃。</p>
-<p>于是队列里只留下&quot;从大到小排列、且都还在窗口内&quot;的候选元素：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">deque:  [ 5 ]        ← front 就是当前窗口最大值</span><br></pre></td></tr></table></figure>
-<p>如果新来的数比较小，就不能丢，因为它可能在大的数滑出窗口后&quot;接棒&quot;：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">窗口 [5, 3, 6]，k=3</span><br><span class="line">push 5 → [5]</span><br><span class="line">push 3 → [5, 3]      （3 比 5 小，保留，等待 5 离开）</span><br><span class="line">push 6 → 6 比 5、3 都大，全弹出 → [6]</span><br></pre></td></tr></table></figure>
-<p>所以队列始终满足两个不变量：</p>
-<ol>
-<li><strong>单调性</strong>：从队头到队尾<strong>严格递减</strong>（<code>que.front() &gt;= que.back()</code>）</li>
-<li><strong>时效性</strong>：队列里所有元素都还在当前窗口内</li>
-</ol>
-<p>只要保证这两条，<strong>队头就是窗口最大值</strong>，<code>front()</code> 直接 O(1) 取值。</p>
-<h3 id="2-三个方法的逐行解释">2. 三个方法的逐行解释</h3>
-<h4 id="push-value-——-入队时维护单调性"><code>push(value)</code> —— 入队时维护单调性</h4>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">push</span><span class="params">(<span class="type">int</span> value)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">while</span> (!que.<span class="built_in">empty</span>() &amp;&amp; value &gt; que.<span class="built_in">back</span>()) &#123;</span><br><span class="line">        que.<span class="built_in">pop_back</span>();</span><br><span class="line">    &#125;</span><br><span class="line">    que.<span class="built_in">push_back</span>(value);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<ul>
-<li>从<strong>队尾</strong>（最小值那一端）开始比较，把所有 <code>&lt; value</code> 的元素弹出。</li>
-<li>停下来时，队尾元素 <code>&gt;= value</code>，再把 <code>value</code> 压入队尾。</li>
-<li>结果队列依然单调递减。</li>
-</ul>
-<p><strong>为什么用 <code>&gt;</code> 而不是 <code>&gt;=</code>？</strong><br>
-遇到相等元素时保留旧的那个（<code>value &gt; que.back()</code> 为假，不弹出）。这样旧元素仍然在队头，窗口最大值不受影响；旧元素滑出时，<code>pop</code> 能精确匹配到它。用 <code>&gt;=</code> 也正确，只是相等元素都会被新元素顶替，不影响答案。</p>
-<p><strong>为什么可以直接 <code>pop_back()</code> 丢掉这些元素？</strong><br>
-因为它们既比 <code>value</code> 小、又比 <code>value</code> 先进窗口（会更早离开），所以在它们有生之年都不可能成为窗口最大值了，属于&quot;无用数据&quot;。</p>
-<h4 id="pop-value-——-出队时要-核对身份证"><code>pop(value)</code> —— 出队时要&quot;核对身份证&quot;</h4>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">pop</span><span class="params">(<span class="type">int</span> value)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">if</span> (!que.<span class="built_in">empty</span>() &amp;&amp; value == que.<span class="built_in">front</span>()) &#123;</span><br><span class="line">        que.<span class="built_in">pop_front</span>();</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>这是最容易困惑的地方。<strong>注意：这里不是简单地把队头弹掉</strong>，而是&quot;要离开窗口的那个值，是否恰好就是队头值&quot;。</p>
-<p>原因：要走的那元素，有可能在之前的 <code>push</code> 过程中就已经被 <code>pop_back()</code> 淘汰掉了。</p>
-<p>举例（k=3）：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">窗口 [1, 3, -1]</span><br><span class="line">经过 push 后 deque = [3, -1]，1 已经被 3 挤掉了</span><br><span class="line"></span><br><span class="line">下一轮：nums[i-k] = 1 要离开窗口</span><br><span class="line">如果无脑 pop_front() → 会把 3 弹掉，最大值丢失，错误！</span><br><span class="line">正确做法：1 != 队头 3，所以什么都不做，deque 仍是 [3, -1]</span><br></pre></td></tr></table></figure>
-<p>只有当 <code>value == que.front()</code> 时，说明这个元素&quot;还活着&quot;并且就在队头，才需要 <code>pop_front()</code>。</p>
-<p>可以把它理解为：<strong>队里的元素带着&quot;是否还在窗口内&quot;的验证；只有值恰好等于队头值，才说明它在队里且需要被移除。</strong></p>
-<blockquote>
-<p>另一种常见写法是队列里存<strong>下标</strong>，靠 <code>while (que.front() &lt;= i - k) pop_front()</code> 判断是否过期。两种写法等价：一种显式传入&quot;离开的值&quot;做匹配，另一种用下标判断过期。卡哥这版用前者，省去了下标计算。</p>
-</blockquote>
-<h4 id="front-——-O-1-取最大值"><code>front()</code> —— O(1) 取最大值</h4>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">int</span> <span class="title">front</span><span class="params">()</span> </span>&#123;</span><br><span class="line">    <span class="keyword">return</span> que.<span class="built_in">front</span>();</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>因为单调性保证了队头最大，不需要任何遍历。</p>
-<h3 id="3-主函数流程">3. 主函数流程</h3>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; k; i++) que.<span class="built_in">push</span>(nums[i]);   <span class="comment">// 第一个窗口：先填满 k 个</span></span><br><span class="line">result.<span class="built_in">push_back</span>(que.<span class="built_in">front</span>());                   <span class="comment">// 记录第一个窗口的答案</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">for</span> (<span class="type">int</span> i = k; i &lt; nums.<span class="built_in">size</span>(); i++) &#123;</span><br><span class="line">    que.<span class="built_in">pop</span>(nums[i - k]);   <span class="comment">// 窗口右移：左边 nums[i-k] 离开</span></span><br><span class="line">    que.<span class="built_in">push</span>(nums[i]);      <span class="comment">//           右边 nums[i] 进入</span></span><br><span class="line">    result.<span class="built_in">push_back</span>(que.<span class="built_in">front</span>());</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>顺序很重要：<strong>先 <code>pop</code> 旧元素，再 <code>push</code> 新元素</strong>（先把窗口&quot;移出去&quot;，再&quot;移进来&quot;）。</p>
-<h3 id="4-用示例完整走一遍">4. 用示例完整走一遍</h3>
-<p><code>nums = [1, 3, -1, -3, 5, 3, 6, 7]</code>，<code>k = 3</code></p>
-<table>
-<thead>
-<tr>
-<th>步骤</th>
-<th>操作</th>
-<th>deque 变化</th>
-<th>队头（最大值）</th>
-<th>result</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>初始化</td>
-<td>push 1</td>
-<td><code>[1]</code></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>初始化</td>
-<td>push 3</td>
-<td><code>3 &gt; 1</code> 弹出 1 → <code>[3]</code></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>初始化</td>
-<td>push -1</td>
-<td><code>-1 &gt; 3</code>? 否 → <code>[3, -1]</code></td>
-<td><strong>3</strong></td>
-<td><code>[3]</code></td>
-</tr>
-<tr>
-<td>i=3</td>
-<td>pop(1)</td>
-<td>1 ≠ 队头 3，不动 → <code>[3, -1]</code></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>i=3</td>
-<td>push(-3)</td>
-<td>→ <code>[3, -1, -3]</code></td>
-<td><strong>3</strong></td>
-<td><code>[3, 3]</code></td>
-</tr>
-<tr>
-<td>i=4</td>
-<td>pop(3)</td>
-<td>3 == 队头 3 → <code>[-1, -3]</code></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>i=4</td>
-<td>push(5)</td>
-<td>5 &gt; -3、5 &gt; -1 全弹 → <code>[5]</code></td>
-<td><strong>5</strong></td>
-<td><code>[3, 3, 5]</code></td>
-</tr>
-<tr>
-<td>i=5</td>
-<td>pop(-1)</td>
-<td>-1 ≠ 队头 5，不动 → <code>[5]</code></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>i=5</td>
-<td>push(3)</td>
-<td>→ <code>[5, 3]</code></td>
-<td><strong>5</strong></td>
-<td><code>[3, 3, 5, 5]</code></td>
-</tr>
-<tr>
-<td>i=6</td>
-<td>pop(-3)</td>
-<td>-3 ≠ 队头 5，不动 → <code>[5, 3]</code></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>i=6</td>
-<td>push(6)</td>
-<td>6 &gt; 3、6 &gt; 5 全弹 → <code>[6]</code></td>
-<td><strong>6</strong></td>
-<td><code>[3, 3, 5, 5, 6]</code></td>
-</tr>
-<tr>
-<td>i=7</td>
-<td>pop(5)</td>
-<td>5 ≠ 队头 6，不动 → <code>[6]</code></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>i=7</td>
-<td>push(7)</td>
-<td>7 &gt; 6 弹出 → <code>[7]</code></td>
-<td><strong>7</strong></td>
-<td><code>[3, 3, 5, 5, 6, 7]</code></td>
-</tr>
-</tbody>
-</table>
-<p>结果 <code>[3, 3, 5, 5, 6, 7]</code>，与预期一致。</p>
-<h3 id="5-复杂度分析">5. 复杂度分析</h3>
-<ul>
-<li>
-<p><strong>时间复杂度：O(n)</strong></p>
-<p>关键在于 <code>push</code> 里的 <code>while</code>。</p>
-<p>虽然单次 <code>push</code> 看着可能弹很多个，但<strong>每个元素一生只会被 <code>push_back</code> 一次、被 <code>pop_back</code> 或 <code>pop_front</code> 最多一次</strong>。总弹出次数 ≤ 总入队次数 = n，所以均摊到每次操作是 O(1)，整体 O(n)。</p>
-<p>这正是与第一版 O(n·k) 的本质差别：<strong>不做重复扫描，每次滑动的代价是均摊常数级。</strong></p>
-</li>
-<li>
-<p><strong>空间复杂度：O(k)</strong></p>
-<p><code>deque</code> 里最多同时存放 <code>k</code> 个候选元素；结果数组 <code>O(n)</code></p>
-</li>
-</ul>
-<hr>
-<h2 id="四、两版对比与易错点">四、两版对比与易错点</h2>
-<h3 id="对比">对比</h3>
-<table>
-<thead>
-<tr>
-<th>维度</th>
-<th>第一版（普通队列 + 求最大值）</th>
-<th>第二版（单调队列）</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>求最大值</td>
-<td>每个窗口遍历 O(k)</td>
-<td>直接取队头 O(1)</td>
-</tr>
-<tr>
-<td>是否需要拷贝队列</td>
-<td>需要，额外 O(k)</td>
-<td>不需要</td>
-</tr>
-<tr>
-<td>时间复杂度</td>
-<td>O(n·k)，n=1e5 时超时</td>
-<td>O(n)</td>
-</tr>
-<tr>
-<td>空间复杂度</td>
-<td>O(k)（含拷贝）</td>
-<td>O(k)</td>
-</tr>
-<tr>
-<td>思路复杂度</td>
-<td>直观，容易想到</td>
-<td>需要理解&quot;淘汰无用元素&quot;的技巧</td>
-</tr>
-</tbody>
-</table>
-<p>思路演进：<strong>&quot;每移动一步都重新计算&quot; → &quot;只保留还有可能成为答案的信息&quot;</strong>。这类&quot;及时删除不可能成为答案的数据&quot;的思想，也是单调栈（如每日温度、柱状图中最大矩形）的通用套路。</p>
-<h3 id="易错点清单">易错点清单</h3>
-<ol>
-<li>
-<p><strong><code>pop</code> 不能直接 <code>pop_front()</code></strong><br>
-必须判断 <code>value == que.front()</code>。被 <code>push</code> 提前淘汰的元素不能误伤队头。</p>
-</li>
-<li>
-<p><strong><code>push</code> 用 <code>&gt;</code> 还是 <code>&gt;=</code></strong><br>
-两者都能 AC；<code>&gt;</code> 保留旧相等元素，<code>&gt;=</code> 保留新元素。理解差异即可，不要纠结。</p>
-</li>
-<li>
-<p><strong>先 <code>pop</code> 再 <code>push</code></strong><br>
-顺序反了会把长度搞成 <code>k+1</code>，或者让本该出窗口的元素提前参与比较。</p>
-</li>
-<li>
-<p><strong>区间下标 <code>nums[i - k]</code></strong><br>
-当 <code>i</code> 是&quot;新进入元素的下标&quot;时，离开窗口的是 <code>i - k</code>，别写成 <code>i - k + 1</code> 或 <code>i - k - 1</code>。</p>
-</li>
-<li>
-<p><strong>第一版的最大值初始值 <code>-99999</code></strong><br>
-题目数据范围 <code>nums[i] ∈ [-10^4, 10^4]</code>，<code>-99999</code> 恰好够小，但如果换成更极端的范围就会出错。稳妥写法是 <code>int res = INT_MIN;</code>，或直接拿第一个元素初始化。</p>
-</li>
-<li>
-<p><strong><code>k == nums.length</code> 的边界</strong><br>
-主循环 <code>for (int i = k; i &lt; nums.size(); i++)</code> 一次都不执行，直接返回初始化窗口的结果，正确。</p>
-</li>
-<li>
-<p><strong><code>k == 1</code> 的边界</strong><br>
-每个元素单独成窗口，<code>push</code> 会不断把旧元素弹出，<code>front()</code> 恰好就是当前元素，正确。</p>
-</li>
-<li>
-<p><strong>不要忘记保证队列元素&quot;还在窗口内&quot;</strong><br>
-本写法靠 <code>pop(value)</code> 显式匹配来保证；若改成存下标写法，则必须用 <code>que.front() &lt;= i - k</code> 清理过期下标，否则会取到已经滑出窗口的旧元素。</p>
-</li>
-</ol>
-
-      
-    </div>
-    <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/20/%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3%E6%9C%80%E5%A4%A7%E5%80%BC_%E9%A2%98%E8%A7%A3%E7%AC%94%E8%AE%B0/" data-id="cmyb9a5uo003urkmagwag2czm" data-title="滑动窗口最大值（LeetCode 239）" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/20/LeetCode347_%E5%89%8DK%E4%B8%AA%E9%AB%98%E9%A2%91%E5%85%83%E7%B4%A0_%E5%A4%8D%E7%9B%98/" data-id="cmye2bmya0012qsma4ej5e6qe" data-title="哈希表:前k个高频元素" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -974,7 +1004,7 @@
   <div class="widget-wrap">
     <h3 class="widget-title">标签云</h3>
     <div class="widget tagcloud">
-      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.25px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.75px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.5px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.25px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.75px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.25px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.25px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 12.5px;">学习笔记</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.75px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.5px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%95%B0%E5%AD%A6/" style="font-size: 10px;">数学</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.5px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.5px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.5px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" style="font-size: 11.25px;">计算机网络</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a> <a href="/tags/%E9%AB%98%E6%95%B0/" style="font-size: 10px;">高数</a>
+      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.25px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.75px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.5px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.25px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.75px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.25px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.25px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 13.75px;">学习笔记</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.75px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.5px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%95%B0%E5%AD%A6/" style="font-size: 10px;">数学</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.5px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.5px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.5px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" style="font-size: 12.5px;">计算机网络</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a> <a href="/tags/%E9%AB%98%E6%95%B0/" style="font-size: 10px;">高数</a>
     </div>
   </div>
 
@@ -983,7 +1013,7 @@
   <div class="widget-wrap">
     <h3 class="widget-title">归档</h3>
     <div class="widget">
-      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/12/">十二月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/11/">十一月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/10/">十月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/09/">九月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/08/">八月 2026</a></li></ul>
+      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2027/01/">一月 2027</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/12/">十二月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/11/">十一月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/10/">十月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/09/">九月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/08/">八月 2026</a></li></ul>
     </div>
   </div>
 
@@ -994,6 +1024,10 @@
     <h3 class="widget-title">最新文章</h3>
     <div class="widget">
       <ul>
+        
+          <li>
+            <a href="/2027/01/02/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B002-%E4%BB%80%E4%B9%88%E6%98%AF%E4%BA%92%E8%81%94%E7%BD%91/">计算机网络学习笔记02：什么是互联网</a>
+          </li>
         
           <li>
             <a href="/2026/12/31/%E6%95%B0%E5%AD%A6%E5%A4%8D%E4%B9%A001-%CE%B5-N%E6%9E%81%E9%99%90%E5%AE%9A%E4%B9%89/">数学复习01：ε-N 极限定义</a>
@@ -1011,10 +1045,6 @@
             <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/">算法感悟：系列目录</a>
           </li>
         
-          <li>
-            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E4%B8%8E%E6%99%BA%E8%83%BD%E5%B0%8F%E8%BD%A6/">嵌入式学习与智能小车：系列目录</a>
-          </li>
-        
       </ul>
     </div>
   </div>
@@ -1028,7 +1058,7 @@
   <div class="outer">
     <div id="footer-info" class="inner">
       
-      &copy; 2026 LANXone<br>
+      &copy; 2027 LANXone<br>
       Powered by <a href="https://hexo.io/" target="_blank">Hexo</a>
     </div>
   </div>
