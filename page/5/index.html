@@ -84,6 +84,232 @@
       <div class="outer">
         <section id="main">
   
+    <article id="post-godot-blog-2026-11-21" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2026/10/28/godot-blog-2026-11-21/" class="article-date">
+  <time class="dt-published" datetime="2026-10-28T13:10:00.000Z" itemprop="datePublished">2026-10-28</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/2026/10/28/godot-blog-2026-11-21/">Godot2026-11-21完善的战斗</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <h1>Godot 2D 踩坑记：史莱姆不追人、攻击动画播不完与 Autoload 用法</h1>
+<blockquote>
+<p>环境：Godot 4.6 / GDScript / 2D 俯视角 ARPG 练习项目<br>
+日期：2026-11-21</p>
+</blockquote>
+<p>今天在做一个俯视角 2D 小 Demo，实现「史莱姆追踪玩家 + 玩家挥刀攻击」时，连续踩了四个坑。这篇按「现象 → 排查 → 根因 → 解决」记录一下。</p>
+<h2 id="问题速查表">问题速查表</h2>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>根因</th>
+<th>解决</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>史莱姆站着不动，不追玩家</td>
+<td>场景里连接信号的方法名和脚本里的函数名不一致</td>
+<td>统一命名，或在编辑器里重新连接信号</td>
+</tr>
+<tr>
+<td>攻击动画只闪一帧 / 播不完</td>
+<td>每帧的移动动画把攻击动画覆盖了</td>
+<td>用「攻击中」状态锁住 <code>player_movement()</code></td>
+</tr>
+<tr>
+<td>左/右攻击没反应</td>
+<td>代码里的动画名不存在（<code>side_attack</code> vs <code>side_walk_1</code>）</td>
+<td>在 SpriteFrames 里重命名动画</td>
+</tr>
+<tr>
+<td>攻击一直循环、回不到待机</td>
+<td>动画 <code>Loop</code> 是勾选状态，且没接 <code>animation_finished</code></td>
+<td>取消 Loop + 信号回调切回 idle</td>
+</tr>
+<tr>
+<td>写 <code>player_current_attack</code> 报红</td>
+<td>Autoload 变量不会进入当前脚本作用域</td>
+<td>写成 <code>Global.player_current_attack</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="一、史莱姆不追玩家：信号名字对不上">一、史莱姆不追玩家：信号名字对不上</h2>
+<h3 id="现象">现象</h3>
+<p>玩家走进史莱姆旁边，史莱姆完全不动，既不移动也不切步行动画。</p>
+<h3 id="排查">排查</h3>
+<p>先看场景文件里 <code>Area2D</code> 的信号连接：</p>
+<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="section">[connection signal=&quot;body_entered&quot; from=&quot;Area2D&quot; to=&quot;.&quot; method=&quot;_on_area_2d_body_entered&quot;]</span></span><br><span class="line"><span class="section">[connection signal=&quot;body_exited&quot;  from=&quot;Area2D&quot; to=&quot;.&quot; method=&quot;_on_area_2d_body_exited&quot;]</span></span><br></pre></td></tr></table></figure>
+<p>再看脚本：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_on_detection_area_body_entered</span>(body):</span><br><span class="line">	player = body</span><br><span class="line">	chasing = <span class="literal">true</span></span><br></pre></td></tr></table></figure>
+<p>两边名字完全不同：场景连的是 <code>_on_area_2d_body_entered</code>，脚本写的是 <code>_on_detection_area_body_entered</code>。</p>
+<h3 id="根因">根因</h3>
+<p>Godot 在场景加载时按 <strong>方法名字符串</strong> 连接信号。方法不存在，连接直接失败（控制台会有 <code>Cannot connect signal ... to nonexistent method ...</code> 类似的报错，不同版本措辞略有差异）。</p>
+<p>结果就是 <code>_physics_process</code> 里 <code>chasing</code> 永远是 <code>false</code>，史莱姆当然不动。</p>
+<blockquote>
+<p>这个坑特别隐蔽：脚本本身没有任何语法错误，编辑器也不会把函数标红，只有控制台会报一行错。</p>
+</blockquote>
+<h3 id="解决">解决</h3>
+<p>两种方式任选：</p>
+<ol>
+<li>改脚本函数名，和场景里的连接对齐（推荐，最省事）；</li>
+<li>删掉场景里的 <code>[connection]</code>，在编辑器里选中 <code>Area2D</code> → 右侧「节点」面板 → 「信号」标签 → 双击 <code>body_entered</code> → 连接到 <code>slime</code> 根节点，让编辑器自动生成函数名。</li>
+</ol>
+<h3 id="顺手补的三个坑">顺手补的三个坑</h3>
+<p><strong>1. 检测范围比想象中小</strong></p>
+<p><code>Area2D</code> 下的 <code>CollisionShape2D</code> 是 <code>CircleShape2D</code>，<code>radius = 31</code>。玩家得走到 31 像素内才会触发。调试时先在回调里加一句：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">print</span>(<span class="string">&quot;entered: &quot;</span>, body.name)</span><br></pre></td></tr></table></figure>
+<p>确认信号到底有没有触发，比盯着画面猜快得多。</p>
+<p><strong>2. 碰撞层要匹配</strong></p>
+<p><code>Area2D</code> 的 <code>Collision Mask</code> 必须包含目标的 <code>Collision Layer</code>，否则物理上根本不会触发。本例中玩家 <code>collision_layer = 3</code>（第 1、2 层都占），史莱姆 <code>Area2D</code> 的 <code>collision_mask = 2</code>，能检测到；如果以后改了层级，记得回来检查。</p>
+<p><strong>3. 回调里别把任何 body 都当玩家</strong></p>
+<p><code>body_entered</code> 会收到所有进入范围的 <code>PhysicsBody2D</code>（别的怪、甚至石块）。更稳的写法是先过滤：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> body.<span class="function">is_in_group</span>(<span class="string">&quot;player&quot;</span>):</span><br><span class="line">	player = body</span><br><span class="line">	chasing = <span class="literal">true</span></span><br></pre></td></tr></table></figure>
+<p>同样，<code>body_exited</code> 里最好判断 <code>if body == player:</code> 再清空状态，避免「别的物体离开时把追逐状态误关掉」。</p>
+<h3 id="附带的移动写法问题">附带的移动写法问题</h3>
+<p>原始追人逻辑是：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">position += (player.position - position) / speed</span><br></pre></td></tr></table></figure>
+<p>这一行有三个问题：</p>
+<ul>
+<li><strong>方向错了</strong>：想按距离前进，应该乘速度、再乘 <code>delta</code>，写成除以速度会得到「离得越远越慢」的诡异手感；</li>
+<li><strong>绕过碰撞</strong>：直接改 <code>position</code> 不走物理系统，史莱姆会穿墙、穿树；</li>
+<li><strong>帧率相关</strong>：没有乘 <code>delta</code>，60 FPS 和 144 FPS 下的移动速度不一样。</li>
+</ul>
+<p>更标准的写法是使用 <code>velocity</code> + <code>move_and_slide()</code>：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="function">being_attacked</span>()</span><br><span class="line">	<span class="keyword">if</span> chasing <span class="keyword">and</span> <span class="function">is_instance_valid</span>(player):</span><br><span class="line">		<span class="keyword">var</span> dir = (player.global_position - global_position).<span class="function">normalized</span>()</span><br><span class="line">		velocity = dir * speed</span><br><span class="line">		<span class="function">move_and_slide</span>()</span><br><span class="line">		<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;walk&quot;</span>)</span><br><span class="line">		<span class="variable">$AnimatedSprite2D</span>.flip_h = player.position.x &lt; position.x</span><br><span class="line">	<span class="keyword">else</span>:</span><br><span class="line">		velocity = <span class="class">Vector2</span>.<span class="constant">ZERO</span></span><br><span class="line">		<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;idle&quot;</span>)</span><br></pre></td></tr></table></figure>
+<p><code>is_instance_valid(player)</code> 是为了防止玩家死亡被 <code>queue_free()</code> 后，脚本还在访问已释放的对象。</p>
+<hr>
+<h2 id="二、攻击动画播不完：五个原因叠在一起">二、攻击动画播不完：五个原因叠在一起</h2>
+<p>这个问题的麻烦之处在于：<strong>现象一样，原因有五个</strong>，只修一个还是会觉得「没生效」。</p>
+<h3 id="原因-1：current-direction-一直是-none">原因 1：<code>current_direction</code> 一直是 <code>&quot;none&quot;</code></h3>
+<p>排查动画时，我先把 <code>player_movement()</code> 注释掉，只留 <code>attack()</code>。但方向变量是这个函数里唯一被赋值的地方：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">var</span> current_direction = <span class="string">&quot;none&quot;</span>   <span class="comment"># 初始值</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">player_movement</span>(delta):</span><br><span class="line">	<span class="keyword">if</span> <span class="class">Input</span>.<span class="function">is_action_pressed</span>(<span class="string">&quot;ui_right&quot;</span>):</span><br><span class="line">		current_direction = <span class="string">&quot;right&quot;</span></span><br><span class="line">	...</span><br></pre></td></tr></table></figure>
+<p><code>attack()</code> 里只有 <code>right / left / down / up</code> 四个分支，<code>&quot;none&quot;</code> 一个都不匹配，所以按攻击键时 <strong><code>play()</code> 一次都没执行</strong>。</p>
+<p><strong>解决</strong>：给初始值一个有意义的默认方向（和 <code>_ready()</code> 里播的 <code>front_idle</code> 对应），或者加 <code>else</code> 兜底：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">elif</span> current_direction == <span class="string">&quot;down&quot;</span> <span class="keyword">or</span> current_direction == <span class="string">&quot;none&quot;</span>:</span><br><span class="line">	<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;front_attack&quot;</span>)</span><br></pre></td></tr></table></figure>
+<h3 id="原因-2：动画名字不存在">原因 2：动画名字不存在</h3>
+<p>代码里写的是 <code>play(&quot;side_attack&quot;)</code>，但 SpriteFrames 里的动画实际叫 <code>side_walk_1</code>（就是那张图里侧面挥刀的 4 帧）。</p>
+<p>Godot 会打印 <code>Animation not found: side_attack</code>，然后 <strong>保持当前动画不变</strong>——所以左/右攻击看起来「没反应」。</p>
+<p><strong>解决</strong>：在 <code>AnimatedSprite2D</code> → <code>SpriteFrames</code> 面板里给动画改名，或者改代码里的名字，两边保持一致。</p>
+<h3 id="原因-3：攻击动画-Loop-没关">原因 3：攻击动画 Loop 没关</h3>
+<p>SpriteFrames 里所有动画默认 <code>Loop</code> 是勾选的。攻击动画勾着 Loop，就会播完第 4 帧立刻回到第 1 帧，永远没有「播完」的瞬间，也就永远回不到待机。</p>
+<p><strong>解决</strong>：只给 <code>front_attack</code> / <code>back_attack</code> / <code>side_attack</code> 取消 Loop。</p>
+<p>取消位置有两个：</p>
+<ul>
+<li><strong>编辑器</strong>：选中 <code>AnimatedSprite2D</code> → 底部 <code>SpriteFrames</code> 面板 → 左侧选中动画 → 上方工具栏的「循环箭头」图标点一下变灰；</li>
+<li><strong>直接改场景文件</strong>（最保险，记得先关编辑器）：</li>
+</ul>
+<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">&quot;loop&quot;: false,</span><br><span class="line">&quot;name&quot;: &amp;&quot;front_attack&quot;,</span><br></pre></td></tr></table></figure>
+<h3 id="原因-4：移动动画每帧覆盖攻击动画">原因 4：移动动画每帧覆盖攻击动画</h3>
+<p>这是「只闪一帧」的真正主因。原来的 <code>_physics_process</code>：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="function">player_movement</span>(delta)   <span class="comment"># ← 每帧都跑</span></span><br><span class="line">	<span class="function">attack</span>()</span><br><span class="line">	<span class="function">being_attacked</span>()</span><br></pre></td></tr></table></figure>
+<p><code>player_movement()</code> 的每条分支最后都会调 <code>play_animation(...)</code>，没有输入时走 <code>else</code> → 播 <code>idle</code>。</p>
+<p>同一帧的执行顺序是：先 <code>player_movement()</code> 播 idle，再 <code>attack()</code> 播 attack。所以按下 E 的那一帧能看到刀光，<strong>下一个物理帧又被 idle 顶掉</strong>，60 FPS 下大约只显示 1 帧。</p>
+<p><strong>解决</strong>：用状态把移动锁住：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="keyword">if</span> <span class="keyword">not</span> <span class="class">Global</span>.player_current_attack:</span><br><span class="line">		<span class="function">player_movement</span>(delta)</span><br><span class="line">	<span class="function">attack</span>()</span><br><span class="line">	<span class="function">being_attacked</span>()</span><br></pre></td></tr></table></figure>
+<h3 id="原因-5：攻击标志刚置-true-就被置回-false">原因 5：攻击标志刚置 <code>true</code> 就被置回 <code>false</code></h3>
+<p>原来 <code>attack()</code> 末尾有这么一行：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">player_attacking = <span class="literal">true</span></span><br><span class="line">...</span><br><span class="line">player_attacking = <span class="literal">false</span>   <span class="comment"># 立刻又变回 false</span></span><br></pre></td></tr></table></figure>
+<p>这样第 4 步的 <code>if not player_attacking</code> 判断永远拦不住。<strong>解决</strong>：把「解除攻击状态」交给动画结束信号来做：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_on_animated_sprite_2d_animation_finished</span>() -&gt; <span class="keyword">void</span>:</span><br><span class="line">	<span class="class">Global</span>.player_current_attack = <span class="literal">false</span></span><br><span class="line">	<span class="function">play_animation</span>(<span class="number">0</span>)</span><br></pre></td></tr></table></figure>
+<p>并在编辑器里把 <code>AnimatedSprite2D</code> 的 <code>animation_finished</code> 信号连接到玩家根节点。</p>
+<h3 id="最终可用版本">最终可用版本</h3>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="keyword">if</span> <span class="keyword">not</span> <span class="class">Global</span>.player_current_attack:</span><br><span class="line">		<span class="function">player_movement</span>(delta)</span><br><span class="line">	<span class="function">attack</span>()</span><br><span class="line">	<span class="function">being_attacked</span>()</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">attack</span>():</span><br><span class="line">	<span class="keyword">if</span> <span class="class">Input</span>.<span class="function">is_action_just_pressed</span>(<span class="string">&quot;attack&quot;</span>) <span class="keyword">and</span> <span class="keyword">not</span> <span class="class">Global</span>.player_current_attack:</span><br><span class="line">		<span class="class">Global</span>.player_current_attack = <span class="literal">true</span></span><br><span class="line">		<span class="keyword">if</span> current_direction == <span class="string">&quot;right&quot;</span>:</span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.flip_h = <span class="literal">false</span></span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;side_attack&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> current_direction == <span class="string">&quot;left&quot;</span>:</span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.flip_h = <span class="literal">true</span></span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;side_attack&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> current_direction == <span class="string">&quot;down&quot;</span> <span class="keyword">or</span> current_direction == <span class="string">&quot;none&quot;</span>:</span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;front_attack&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> current_direction == <span class="string">&quot;up&quot;</span>:</span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;back_attack&quot;</span>)</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">_on_animated_sprite_2d_animation_finished</span>() -&gt; <span class="keyword">void</span>:</span><br><span class="line">	<span class="class">Global</span>.player_current_attack = <span class="literal">false</span></span><br><span class="line">	<span class="function">play_animation</span>(<span class="number">0</span>)</span><br></pre></td></tr></table></figure>
+<hr>
+<h2 id="三、扩展：让移动可以取消攻击">三、扩展：让移动可以取消攻击</h2>
+<p>想让「攻击途中按方向键」立刻打断攻击、恢复移动，思路是把「攻击中」当成一把锁，检测到 <strong>新的移动输入</strong> 就解锁。</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="keyword">if</span> <span class="class">Global</span>.player_current_attack <span class="keyword">and</span> <span class="function">_movement_just_pressed</span>():</span><br><span class="line">		<span class="class">Global</span>.player_current_attack = <span class="literal">false</span></span><br><span class="line"></span><br><span class="line">	<span class="keyword">if</span> <span class="keyword">not</span> <span class="class">Global</span>.player_current_attack:</span><br><span class="line">		<span class="function">player_movement</span>(delta)</span><br><span class="line"></span><br><span class="line">	<span class="function">attack</span>()</span><br><span class="line">	<span class="function">being_attacked</span>()</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">_movement_just_pressed</span>() -&gt; bool:</span><br><span class="line">	<span class="function">return</span> (</span><br><span class="line">		<span class="class">Input</span>.<span class="function">is_action_just_pressed</span>(<span class="string">&quot;ui_left&quot;</span>)</span><br><span class="line">		<span class="keyword">or</span> <span class="class">Input</span>.<span class="function">is_action_just_pressed</span>(<span class="string">&quot;ui_right&quot;</span>)</span><br><span class="line">		<span class="keyword">or</span> <span class="class">Input</span>.<span class="function">is_action_just_pressed</span>(<span class="string">&quot;ui_up&quot;</span>)</span><br><span class="line">		<span class="keyword">or</span> <span class="class">Input</span>.<span class="function">is_action_just_pressed</span>(<span class="string">&quot;ui_down&quot;</span>)</span><br><span class="line">	)</span><br></pre></td></tr></table></figure>
+<p>两个关键点：</p>
+<ol>
+<li><strong>顺序</strong>：先判断取消，再跑 <code>player_movement()</code>。这样取消的当帧就会执行 <code>play_animation(1)</code>，动画从 attack 直接切到 walk，不需要手动 <code>play()</code>。</li>
+<li><strong>用 <code>is_action_just_pressed</code> 而不是 <code>is_action_pressed</code></strong>：如果用「按住」判断，那么「边走边按 E」时，攻击开始的同一帧就会被判定为正在移动，立刻取消，攻击根本看不见。用「刚按下」的语义才符合直觉：站着能出刀，攻击中再按方向键才取消。</li>
+</ol>
+<hr>
+<h2 id="四、Autoload-全局变量：为什么-player-current-attack-会报红">四、Autoload 全局变量：为什么 <code>player_current_attack</code> 会报红</h2>
+<h3 id="现象-2">现象</h3>
+<p>在 <code>player.gd</code> 里直接写：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">player_current_attack = <span class="literal">true</span></span><br></pre></td></tr></table></figure>
+<p>编辑器给变量名划了红色波浪线，报：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Identifier &quot;player_current_attack&quot; not declared in the current scope.</span><br></pre></td></tr></table></figure>
+<h3 id="根因-2">根因</h3>
+<p>这个变量定义在 <code>global.gd</code> 里，并且通过项目设置注册成了 Autoload：</p>
+<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="section">[autoload]</span></span><br><span class="line"><span class="attr">Global</span>=<span class="string">&quot;*uid://bsyr8d8lrv8ed&quot;</span></span><br></pre></td></tr></table></figure>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># global.gd</span></span><br><span class="line"><span class="keyword">extends</span> <span class="class">Node</span></span><br><span class="line"><span class="keyword">var</span> player_current_attack = <span class="literal">false</span></span><br></pre></td></tr></table></figure>
+<p>Autoload 只是把脚本挂成了一个常驻单例节点，<strong>名字叫 <code>Global</code></strong>。它里面的成员变量不会像 C++ 的 <code>#include</code> 那样自动进入你的脚本作用域，必须通过单例名访问：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="class">Global</span>.player_current_attack        <span class="comment"># 读</span></span><br><span class="line"><span class="class">Global</span>.player_current_attack = <span class="literal">true</span> <span class="comment"># 写</span></span><br></pre></td></tr></table></figure>
+<h3 id="解决：统一成一份状态">解决：统一成一份状态</h3>
+<p>原来的代码里同时存在两个「是否在攻击」：</p>
+<ul>
+<li>本地变量 <code>player_attacking</code>（控制移动锁）；</li>
+<li>全局 <code>Global.player_current_attack</code>（只写不读）。</li>
+</ul>
+<p>两套状态很容易错位。统一之后：</p>
+<ul>
+<li>删掉 <code>var player_attacking</code>；</li>
+<li>所有判断和赋值都改成 <code>Global.player_current_attack</code>。</li>
+</ul>
+<p>好处是 <code>slime.gd</code> 也能直接读到玩家的攻击状态，比如「玩家正在攻击时才掉血」：</p>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">being_attacked</span>():</span><br><span class="line">	<span class="keyword">if</span> player_in_range <span class="keyword">and</span> <span class="class">Global</span>.player_current_attack:</span><br><span class="line">		health -= <span class="number">10</span></span><br><span class="line">		<span class="function">print</span>(<span class="string">&quot;Enemy is being attacked! HP:&quot;</span>, health)</span><br><span class="line">	<span class="keyword">if</span> health &lt;= <span class="number">0</span>:</span><br><span class="line">		<span class="function">queue_free</span>()</span><br></pre></td></tr></table></figure>
+<h3 id="两个注意事项">两个注意事项</h3>
+<ol>
+<li><strong>Autoload 跨场景常驻</strong>：场景重载后全局变量不会自动重置，可能残留 <code>true</code>。可以在玩家的 <code>_ready()</code> 里重置一次：</li>
+</ol>
+<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_ready</span>():</span><br><span class="line">	<span class="class">Global</span>.player_current_attack = <span class="literal">false</span></span><br><span class="line">	<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;front_idle&quot;</span>)</span><br></pre></td></tr></table></figure>
+<ol start="2">
+<li><strong>改名要全局搜索</strong>：如果在项目设置里把 <code>Global</code> 改掉，所有引用都要跟着改；<code>global.gd</code> 必须保持 <code>extends Node</code>，并且在里面只放数据和工具函数，不要写会重复运行的 <code>_physics_process</code>。</li>
+</ol>
+<hr>
+<h2 id="五、今天学到的几条经验">五、今天学到的几条经验</h2>
+<ol>
+<li><strong>信号连不上不报语法错，只报控制台</strong>：场景里的 <code>[connection]</code> 和脚本函数名是两套东西，改名后一定要同步。</li>
+<li><strong>每帧调用的动画播放函数会吃掉一次性动画</strong>：只要 <code>play_animation()</code> 每帧都跑，任何一次性动画都活不过一帧。正确做法是用状态门控，而不是靠播放顺序碰运气。</li>
+<li><strong>一次性动画三件套</strong>：<code>Loop</code> 取消勾选 + <code>animation_finished</code> 信号 + 在回调里切回 idle。</li>
+<li><strong>改 <code>position</code> 不如改 <code>velocity</code></strong>：只要节点是 <code>CharacterBody2D</code>，就应该走 <code>move_and_slide()</code>，否则碰撞、地板、墙全部失效。</li>
+<li><strong>全局状态只留一份</strong>：本地变量和 Autoload 变量同时存在时，最先出问题的不是语法，而是「两边不一致」。</li>
+<li><strong>调试优先 <code>print</code> + 看控制台</strong>：这次两个问题的线索都只出现在控制台里（信号失败、动画名不存在），光看画面会一直猜。</li>
+</ol>
+<hr>
+<h2 id="待办">待办</h2>
+<ul>
+<li>[ ] 把史莱姆的追逐逻辑从 <code>position +=</code> 改成 <code>velocity</code> + <code>move_and_slide()</code></li>
+<li>[ ] <code>body_entered</code> / <code>body_exited</code> 里加 <code>is_in_group(&quot;player&quot;)</code> 过滤</li>
+<li>[ ] 实现「移动取消攻击」</li>
+<li>[ ] 给史莱姆加上受伤闪白 / 击退反馈</li>
+</ul>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://lanxone.github.io/2026/10/28/godot-blog-2026-11-21/" data-id="cmye4j7mr0018bcma5wx73m9d" data-title="Godot2026-11-21完善的战斗" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Godot/" rel="tag">Godot</a></li></ul>
+
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
     <article id="post-麻木如何摧毁你的梦想" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
     <a href="/2026/10/27/%E9%BA%BB%E6%9C%A8%E5%A6%82%E4%BD%95%E6%91%A7%E6%AF%81%E4%BD%A0%E7%9A%84%E6%A2%A6%E6%83%B3/" class="article-date">
@@ -131,7 +357,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/27/%E9%BA%BB%E6%9C%A8%E5%A6%82%E4%BD%95%E6%91%A7%E6%AF%81%E4%BD%A0%E7%9A%84%E6%A2%A6%E6%83%B3/" data-id="cmye2bmzi006lqsmadezo0hzb" data-title="麻木如何摧毁你的梦想" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/27/%E9%BA%BB%E6%9C%A8%E5%A6%82%E4%BD%95%E6%91%A7%E6%AF%81%E4%BD%A0%E7%9A%84%E6%A2%A6%E6%83%B3/" data-id="cmye4j7o1006ubcmadq9ha1qg" data-title="麻木如何摧毁你的梦想" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -374,7 +600,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/27/Godot05-%E5%88%9B%E5%BB%BA%E5%8F%B2%E8%8E%B1%E5%A7%86/" data-id="cmye2bmy8000qqsma6avg5zor" data-title="Godot05:创建史莱姆（敌人动画与 Area2D）" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/27/Godot05-%E5%88%9B%E5%BB%BA%E5%8F%B2%E8%8E%B1%E5%A7%86/" data-id="cmye4j7mh000nbcma7r9x8pfz" data-title="Godot05:创建史莱姆（敌人动画与 Area2D）" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -553,7 +779,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/27/Godot04-%E7%BB%99%E7%93%A6%E7%89%87%E5%8A%A0%E7%A2%B0%E6%92%9E/" data-id="cmye2bmy7000nqsma4pbr9r8f" data-title="Godot04:瓦片碰撞与 Y 轴排序（TileSet 物理层）" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/27/Godot04-%E7%BB%99%E7%93%A6%E7%89%87%E5%8A%A0%E7%A2%B0%E6%92%9E/" data-id="cmye4j7me000jbcmaa76c3wxk" data-title="Godot04:瓦片碰撞与 Y 轴排序（TileSet 物理层）" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -771,422 +997,11 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/26/Godot03-%E5%88%B6%E4%BD%9C%E7%93%A6%E7%89%87%E5%9C%B0%E5%9B%BE/" data-id="cmye2bmy6000lqsma54rzdrvw" data-title="Godot03:制作瓦片地图（TileMap 与 TileSet）" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/26/Godot03-%E5%88%B6%E4%BD%9C%E7%93%A6%E7%89%87%E5%9C%B0%E5%9B%BE/" data-id="cmye4j7mg000lbcmaaxpr6ukd" data-title="Godot03:制作瓦片地图（TileMap 与 TileSet）" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
   <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Godot/" rel="tag">Godot</a></li></ul>
-
-    </footer>
-  </div>
-  
-</article>
-
-
-
-  
-    <article id="post-二叉树遍历和递归" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
-  <div class="article-meta">
-    <a href="/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86%E5%92%8C%E9%80%92%E5%BD%92/" class="article-date">
-  <time class="dt-published" datetime="2026-10-26T07:14:57.000Z" itemprop="datePublished">2026-10-26</time>
-</a>
-    
-  </div>
-  <div class="article-inner">
-    
-    
-      <header class="article-header">
-        
-  
-    <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86%E5%92%8C%E9%80%92%E5%BD%92/">二叉树遍历和递归</a>
-    </h1>
-  
-
-      </header>
-    
-    <div class="e-content article-entry" itemprop="articleBody">
-      
-        <h1>二叉树的前中后三种遍历方式</h1>
-<h2 id="题目">题目</h2>
-<blockquote>
-<p>来源：<a target="_blank" rel="noopener" href="https://leetcode.cn/problems/binary-tree-preorder-traversal/">LeetCode 144. 二叉树的前序遍历</a>、<a target="_blank" rel="noopener" href="https://leetcode.cn/problems/binary-tree-inorder-traversal/">94. 二叉树的中序遍历</a>、<a target="_blank" rel="noopener" href="https://leetcode.cn/problems/binary-tree-postorder-traversal/">145. 二叉树的后序遍历</a>（均为简单）</p>
-</blockquote>
-<p>给你二叉树的根节点 <code>root</code>，返回它节点值的<strong>前序</strong>（或<strong>中序</strong>、<strong>后序</strong>）遍历。</p>
-<p>三题只差访问根节点的时机，拿同一棵树就能对照：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">输入：root = [1,null,2,3]</span><br><span class="line">输出：前序 [1,2,3]    中序 [1,3,2]    后序 [3,2,1]</span><br></pre></td></tr></table></figure>
-<p><strong>提示：</strong></p>
-<ul>
-<li>树中节点数目在范围 <code>[0, 100]</code> 内</li>
-<li><code>-100 &lt;= Node.val &lt;= 100</code></li>
-</ul>
-<p><strong>进阶：</strong> 递归算法很简单，你可以通过迭代算法完成吗？</p>
-<hr>
-<p>如果只看题目上的二叉树和其三种遍历的结果肯定会一头雾水，特别是对于初学者来说，不知所云。</p>
-<p>但是结合代码来看就十分清楚了。</p>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">/**</span></span><br><span class="line"><span class="comment"> * Definition for a binary tree node.</span></span><br><span class="line"><span class="comment"> * struct TreeNode &#123;</span></span><br><span class="line"><span class="comment"> *     int val;</span></span><br><span class="line"><span class="comment"> *     TreeNode *left;</span></span><br><span class="line"><span class="comment"> *     TreeNode *right;</span></span><br><span class="line"><span class="comment"> *     TreeNode() : val(0), left(nullptr), right(nullptr) &#123;&#125;</span></span><br><span class="line"><span class="comment"> *     TreeNode(int x) : val(x), left(nullptr), right(nullptr) &#123;&#125;</span></span><br><span class="line"><span class="comment"> *     TreeNode(int x, TreeNode *left, TreeNode *right) : val(x), left(left), right(right) &#123;&#125;</span></span><br><span class="line"><span class="comment"> * &#125;;</span></span><br><span class="line"><span class="comment"> */</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line"><span class="keyword">private</span>:</span><br><span class="line">    <span class="function"><span class="type">void</span> <span class="title">tar</span><span class="params">(TreeNode* cur,vector&lt;<span class="type">int</span>&gt;&amp; res)</span></span>&#123;</span><br><span class="line">        <span class="keyword">if</span>(cur == <span class="literal">nullptr</span>) <span class="keyword">return</span>;</span><br><span class="line">        <span class="comment">//以下三行决定前中后</span></span><br><span class="line">        res.<span class="built_in">push_back</span>(cur-&gt;val);</span><br><span class="line">        <span class="built_in">tar</span>(cur-&gt;left,res);</span><br><span class="line">        <span class="built_in">tar</span>(cur-&gt;right,res);</span><br><span class="line">    &#125;</span><br><span class="line"><span class="keyword">public</span>:</span><br><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">preorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">        vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">        <span class="built_in">tar</span>(root,res);</span><br><span class="line">        <span class="keyword">return</span> res;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
-<p>从代码就能看出来所谓的前中后遍历代表的只是访问节点的语句和两个遍历语句的相对位置。</p>
-<h2 id="三行代码换个位置，就是三种遍历">三行代码换个位置，就是三种遍历</h2>
-<p>既然「前中后」只取决于那三行的顺序，那么把 <code>push_back</code> 挪一下，同一个函数骨架就能变成另外两种遍历：</p>
-<table>
-<thead>
-<tr>
-<th>遍历</th>
-<th>三行的顺序</th>
-<th>访问中间节点的时机</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>前序</td>
-<td>中 → 左 → 右</td>
-<td>一进来就访问</td>
-</tr>
-<tr>
-<td>中序</td>
-<td>左 → 中 → 右</td>
-<td>左边全部处理完才访问</td>
-</tr>
-<tr>
-<td>后序</td>
-<td>左 → 右 → 中</td>
-<td>两个孩子都处理完才访问</td>
-</tr>
-</tbody>
-</table>
-<p>中序只需要把 <code>push_back</code> 挪到两次递归中间：</p>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">tar</span><span class="params">(TreeNode* cur, vector&lt;<span class="type">int</span>&gt;&amp; res)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">if</span> (cur == <span class="literal">nullptr</span>) <span class="keyword">return</span>;</span><br><span class="line">    <span class="built_in">tar</span>(cur-&gt;left, res);</span><br><span class="line">    res.<span class="built_in">push_back</span>(cur-&gt;val);   <span class="comment">// 中：左边走完才轮到自己</span></span><br><span class="line">    <span class="built_in">tar</span>(cur-&gt;right, res);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>后序挪到最后：</p>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">tar</span><span class="params">(TreeNode* cur, vector&lt;<span class="type">int</span>&gt;&amp; res)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">if</span> (cur == <span class="literal">nullptr</span>) <span class="keyword">return</span>;</span><br><span class="line">    <span class="built_in">tar</span>(cur-&gt;left, res);</span><br><span class="line">    <span class="built_in">tar</span>(cur-&gt;right, res);</span><br><span class="line">    res.<span class="built_in">push_back</span>(cur-&gt;val);   <span class="comment">// 中：最后才轮到自己</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>三个函数<strong>除了那一行的位置，一个字都没变</strong>。所以不要去背「前序是中左右」这种口诀，要背的是「访问动作插在哪两个递归调用之间」——前者是结论，后者是原因，记住原因就不会记混。</p>
-<blockquote>
-<p>顺带说一个判断方法：如果一道题让你输出序列，先问自己「<strong>我是在进入节点时就知道答案了，还是要等孩子都告诉我答案之后才知道？</strong>」前者前序，后者后序。至于中序，它几乎是二叉搜索树的专属——因为中序遍历出来的就是升序序列。</p>
-</blockquote>
-<h2 id="手工跑一遍，看清递归的过程">手工跑一遍，看清递归的过程</h2>
-<p>递归之所以难，是因为它在纸面上是「静态」的，但实际执行是「动态」的。拿这棵树跑一遍前序：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">    1</span><br><span class="line">   / \</span><br><span class="line">  2   3</span><br><span class="line"> / \</span><br><span class="line">4   5</span><br></pre></td></tr></table></figure>
-<table>
-<thead>
-<tr>
-<th>步骤</th>
-<th>当前调用</th>
-<th>发生了什么</th>
-<th><code>res</code></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>1</td>
-<td><code>tar(1)</code></td>
-<td>访问 1，然后往左</td>
-<td><code>[1]</code></td>
-</tr>
-<tr>
-<td>2</td>
-<td><code>tar(1)</code> → <code>tar(2)</code></td>
-<td>访问 2，然后往左</td>
-<td><code>[1,2]</code></td>
-</tr>
-<tr>
-<td>3</td>
-<td><code>tar(1)</code> → <code>tar(2)</code> → <code>tar(4)</code></td>
-<td>访问 4，然后往左</td>
-<td><code>[1,2,4]</code></td>
-</tr>
-<tr>
-<td>4</td>
-<td><code>tar(4)</code> 的左孩子</td>
-<td>是 <code>nullptr</code>，立即 <code>return</code></td>
-<td><code>[1,2,4]</code></td>
-</tr>
-<tr>
-<td>5</td>
-<td><code>tar(4)</code> 的右孩子</td>
-<td>是 <code>nullptr</code>，立即 <code>return</code></td>
-<td><code>[1,2,4]</code></td>
-</tr>
-<tr>
-<td>6</td>
-<td><code>tar(4)</code> 结束，回到 <code>tar(2)</code> 的右孩子</td>
-<td>调用 <code>tar(5)</code>，访问 5</td>
-<td><code>[1,2,4,5]</code></td>
-</tr>
-<tr>
-<td>7</td>
-<td><code>tar(5)</code> 的左右孩子</td>
-<td>两次 <code>return</code>，<code>tar(5)</code> 结束</td>
-<td><code>[1,2,4,5]</code></td>
-</tr>
-<tr>
-<td>8</td>
-<td><code>tar(2)</code> 结束，回到 <code>tar(1)</code> 的右孩子</td>
-<td>调用 <code>tar(3)</code>，访问 3</td>
-<td><code>[1,2,4,5,3]</code></td>
-</tr>
-<tr>
-<td>9</td>
-<td><code>tar(3)</code> 的左右孩子</td>
-<td>两次 <code>return</code>，全部结束</td>
-<td><code>[1,2,4,5,3]</code></td>
-</tr>
-</tbody>
-</table>
-<p>从这张表能读出三件事：</p>
-<ol>
-<li><strong>执行路线是一条「一路向左钻到底，撞到空才回头」的折线</strong>，不是按层走的，也不是按序列顺序走的。这就是「深度优先」四个字的字面意思。</li>
-<li><code>res</code> 里元素的先后顺序，等于<strong>每个节点被访问的那一瞬间</strong>的先后顺序。前序把访问放在函数第一行，所以「第一次到达节点」就记下来；后序放在最后一行，所以是「离开节点」才记下来。</li>
-<li>那些 <code>return</code> 不是可有可无的兜底，它们是递归能停下、能回头的<strong>唯一机制</strong>。去掉 <code>if (cur == nullptr) return;</code> 这行，程序会在 <code>nullptr</code> 上继续取 <code>-&gt;left</code>，直接段错误。</li>
-</ol>
-<h2 id="一个容易忽略的细节：vector-int">一个容易忽略的细节：<code>vector&lt;int&gt;&amp;</code></h2>
-<p>上面代码里 <code>res</code> 前面那个 <code>&amp;</code> 不是可有可无的装饰。如果写成 <code>void tar(TreeNode* cur, vector&lt;int&gt; res)</code>（不带 <code>&amp;</code>）：</p>
-<ul>
-<li>每次递归调用都会<strong>复制一份 <code>vector</code></strong> 传给下一层；</li>
-<li>子层往自己的副本里 <code>push_back</code>，父层完全看不到；</li>
-<li>结果就是只有最外层那一层真的写进了东西，返回的序列几乎是空的；</li>
-<li>而且每层复制一次，总拷贝量是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>，数据量大时直接超时。</li>
-</ul>
-<p>这是初学递归最容易踩的「玄学 bug」：代码看着对，结果不对，还找不到错在哪。<strong>症状是「结果缺元素或者只有几个」，第一反应就去看参数是不是该传引用。</strong></p>
-<blockquote>
-<p>另一种写法是让递归函数直接返回 <code>vector&lt;int&gt;</code>：</p>
-</blockquote>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">tar</span><span class="params">(TreeNode* cur)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">if</span> (cur == <span class="literal">nullptr</span>) <span class="keyword">return</span> &#123;&#125;;</span><br><span class="line">    vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">    res.<span class="built_in">push_back</span>(cur-&gt;val);</span><br><span class="line">    vector&lt;<span class="type">int</span>&gt; l = <span class="built_in">tar</span>(cur-&gt;left);</span><br><span class="line">    vector&lt;<span class="type">int</span>&gt; r = <span class="built_in">tar</span>(cur-&gt;right);</span><br><span class="line">    res.<span class="built_in">insert</span>(res.<span class="built_in">end</span>(), l.<span class="built_in">begin</span>(), l.<span class="built_in">end</span>());</span><br><span class="line">    res.<span class="built_in">insert</span>(res.<span class="built_in">end</span>(), r.<span class="built_in">begin</span>(), r.<span class="built_in">end</span>());</span><br><span class="line">    <span class="keyword">return</span> res;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<blockquote>
-<p>这种写法逻辑更「纯」，但每一层都在新建和拼接 vector，复杂度退化成 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>（或者需要额外的移动语义优化）。所以遍历类的题一律用「<strong>引用参数收集结果</strong>」的写法，这也是 LeetCode 上一贯的风格。</p>
-</blockquote>
-<hr>
-<h1>关于递归</h1>
-<p>从最简单的二叉树遍历就能看出来二叉树的使用和递归息息相关，因为二叉树不像先前的数组、栈和队列是一维的数据结构，没法简单得顺序遍历。</p>
-<p>这句话值得再往前推一步，因为它才是理解递归的入口。</p>
-<h2 id="为什么顺序遍历在树上失效了">为什么顺序遍历在树上失效了</h2>
-<p>链表只有一个 <code>next</code>：「下一个是谁」永远是确定的，所以一个 <code>while</code> 循环就能走完。二叉树的每个节点却有两个孩子，走到左子树的叶子之后，<strong>要回到父节点才能去右子树</strong>——可你手里只有一个 <code>TreeNode* cur</code>，它没有 <code>parent</code> 指针，回不去。</p>
-<p>于是问题变成：<strong>我要记住来时的路。</strong></p>
-<ul>
-<li>用<strong>系统帮你维护的栈</strong>来记 → 这就是递归；</li>
-<li>用<strong>自己开的 <code>stack</code> 来记</strong> → 这就是迭代；</li>
-<li>用<strong>叶子节点的空指针</strong>硬存「回程票」→ 这就是 Morris 遍历。</li>
-</ul>
-<p>三种做法的本质是同一件事：<strong>在一维的、只能往下走的指针世界里，强行保存一棵二维的树的行走路径。</strong> 递归之所以看起来「自然」，只是因为这个栈由编译器帮你管了，你看不见它。</p>
-<h2 id="树是「用自己定义自己」的结构">树是「用自己定义自己」的结构</h2>
-<p>回想二叉树的定义：</p>
-<blockquote>
-<p>二叉树是空树，或者由一个根节点加上<strong>两棵二叉树</strong>（左子树和右子树）组成。</p>
-</blockquote>
-<p>这段话本身就是一个递归。结构的定义是递归的，那么处理它的代码也是递归的——这不是巧合，而是最省力的选择。</p>
-<p>打个比方：递归解决问题的思路不是「把大问题切成小问题」，而是「<strong>把问题换成同一个问题，只是规模小一号</strong>」。你不需要知道怎么遍历一棵有 100 万个节点的树，你只需要知道：</p>
-<ul>
-<li>怎么访问当前这个节点；</li>
-<li>剩下的，交给「遍历左子树」和「遍历右子树」去做——并假设它们<strong>一定是对的</strong>。</li>
-</ul>
-<p>这种「假设子问题已经解决」的信任，就是数学归纳法。写不出递归的人，通常不是不会写代码，而是不敢信任这一步。</p>
-<h2 id="递归三要素（拿刚才的代码对号入座）">递归三要素（拿刚才的代码对号入座）</h2>
-<p>任何一道树题，写之前先回答三个问题，缺一个就写不出来：</p>
-<table>
-<thead>
-<tr>
-<th>要素</th>
-<th>问题</th>
-<th>对应到遍历代码</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>参数与返回值</strong></td>
-<td>我需要什么信息？我要把什么信息带出去？</td>
-<td><code>TreeNode* cur</code> 是「当前处理谁」，<code>vector&lt;int&gt;&amp; res</code> 是「结果往哪放」</td>
-</tr>
-<tr>
-<td><strong>终止条件</strong></td>
-<td>什么时候可以直接返回？</td>
-<td><code>cur == nullptr</code></td>
-</tr>
-<tr>
-<td><strong>单层逻辑</strong></td>
-<td>当前这一层，我具体做什么？</td>
-<td>访问 <code>cur</code>，然后递归左右</td>
-</tr>
-</tbody>
-</table>
-<p>很多人卡在第一步：参数到底要不要带 <code>res</code>？要不要返回值？判断标准很简单——<strong>信息是往下传，还是往上传？</strong></p>
-<ul>
-<li>往下传（比如「当前路径和」「当前深度」）→ 加参数，前序用得多。</li>
-<li>往上传（比如「这棵子树的高度」「这棵子树是否平衡」）→ 用返回值，后序用得多。</li>
-</ul>
-<h2 id="终止条件为什么是「空节点」而不是「叶子节点」">终止条件为什么是「空节点」而不是「叶子节点」</h2>
-<p>新手常写：</p>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (cur-&gt;left == <span class="literal">nullptr</span> &amp;&amp; cur-&gt;right == <span class="literal">nullptr</span>) <span class="keyword">return</span>;   <span class="comment">// 判叶子</span></span><br></pre></td></tr></table></figure>
-<p>这个写法的问题在于：<strong>叶子节点自己被漏掉了</strong>。你在递归之前就得先把叶子访问掉，于是每个分支都要单独处理「孩子是不是叶子」，代码会迅速膨胀成一堆特判。</p>
-<p>而写成 <code>cur == nullptr</code>，等于是把判断推到了「<strong>下一层</strong>」：</p>
-<ul>
-<li>叶子节点正常进入函数、正常被访问；</li>
-<li>它的两个孩子是 <code>nullptr</code>，各自进入函数后立刻返回。</li>
-</ul>
-<p>这样<strong>所有节点走的是同一条代码路径</strong>，没有特判。这是递归写法的一个通用美学：<strong>把终止条件设在「越过边界之后」，而不是「站在边界上」</strong>。数组题里 <code>if (l &gt; r) return;</code> 是同一个道理，递归到区间为空才停，而不是在区间只有一个元素时特判。</p>
-<h2 id="递归的两个时刻：进入与回溯">递归的两个时刻：进入与回溯</h2>
-<p>这是我认为最有价值的一条：<strong>同一个递归函数，在「进入」和「回溯」两个时刻各能做一次事。</strong></p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">tar(cur) 被调用</span><br><span class="line">    │</span><br><span class="line">    ├── ① 进入时刻  ← 这里做的事，构成「前序」</span><br><span class="line">    │</span><br><span class="line">    ├── tar(cur-&gt;left)</span><br><span class="line">    │</span><br><span class="line">    ├── ② 中间时刻  ← 这里做的事，构成「中序」</span><br><span class="line">    │</span><br><span class="line">    ├── tar(cur-&gt;right)</span><br><span class="line">    │</span><br><span class="line">    └── ③ 离开时刻  ← 这里做的事，构成「后序」</span><br></pre></td></tr></table></figure>
-<table>
-<thead>
-<tr>
-<th>时刻</th>
-<th>信息流方向</th>
-<th>适合干的事</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>① 进入</td>
-<td>自顶向下（父 → 子）</td>
-<td>传参、打印、记录路径、判断当前深度</td>
-</tr>
-<tr>
-<td>② 中间</td>
-<td>左子树已完成</td>
-<td>利用 BST 有序性、找第 k 小</td>
-</tr>
-<tr>
-<td>③ 离开</td>
-<td>自底向上（子 → 父）</td>
-<td>汇总子树结果、求高度、判断平衡、删除节点</td>
-</tr>
-</tbody>
-</table>
-<p>所以「选哪种遍历」不是一个记忆题，而是一个<strong>信息流方向</strong>的问题：</p>
-<blockquote>
-<p>父节点决定子节点 → 前序；子树结果汇总给父节点 → 后序；靠左右有序性 → 中序。</p>
-</blockquote>
-<h2 id="把递归拆开：用自己开的栈写一遍">把递归拆开：用自己开的栈写一遍</h2>
-<p>理解递归最直接的方法，是<strong>手动把系统栈拆出来</strong>。写一遍迭代版，你就再也不会觉得递归是黑魔法了。</p>
-<h3 id="前序的迭代版">前序的迭代版</h3>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">preorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">    vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>) <span class="keyword">return</span> res;</span><br><span class="line"></span><br><span class="line">    stack&lt;TreeNode*&gt; st;</span><br><span class="line">    st.<span class="built_in">push</span>(root);</span><br><span class="line">    <span class="keyword">while</span> (!st.<span class="built_in">empty</span>()) &#123;</span><br><span class="line">        TreeNode* cur = st.<span class="built_in">top</span>();</span><br><span class="line">        st.<span class="built_in">pop</span>();</span><br><span class="line">        res.<span class="built_in">push_back</span>(cur-&gt;val);          <span class="comment">// 访问</span></span><br><span class="line">        <span class="keyword">if</span> (cur-&gt;right) st.<span class="built_in">push</span>(cur-&gt;right);   <span class="comment">// 注意：先压右</span></span><br><span class="line">        <span class="keyword">if</span> (cur-&gt;left)  st.<span class="built_in">push</span>(cur-&gt;left);    <span class="comment">// 再压左</span></span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> res;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>注意压栈顺序是<strong>先右后左</strong>。因为栈是后进先出，后压进去的左孩子会先出来——这样出栈顺序才是「中左右」。压反了得到的就是「中右左」，正好是镜像。</p>
-<h3 id="中序的迭代版（最不好写的一个）">中序的迭代版（最不好写的一个）</h3>
-<p>前序可以照抄递归，中序不行。原因是中序要在「左子树全部处理完」之后才访问根，所以<strong>必须先沿着左链一路把祖先压栈，走不动了再弹出来访问</strong>：</p>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">inorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">    vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">    stack&lt;TreeNode*&gt; st;</span><br><span class="line">    TreeNode* cur = root;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">while</span> (cur != <span class="literal">nullptr</span> || !st.<span class="built_in">empty</span>()) &#123;</span><br><span class="line">        <span class="keyword">while</span> (cur != <span class="literal">nullptr</span>) &#123;      <span class="comment">// 一路向左，把沿途节点全部压栈</span></span><br><span class="line">            st.<span class="built_in">push</span>(cur);</span><br><span class="line">            cur = cur-&gt;left;</span><br><span class="line">        &#125;</span><br><span class="line">        cur = st.<span class="built_in">top</span>();               <span class="comment">// 左边到底了，弹出最左的祖先</span></span><br><span class="line">        st.<span class="built_in">pop</span>();</span><br><span class="line">        res.<span class="built_in">push_back</span>(cur-&gt;val);      <span class="comment">// 访问（此时左子树已处理完）</span></span><br><span class="line">        cur = cur-&gt;right;             <span class="comment">// 再去处理右子树</span></span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> res;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>这个 <code>while (cur != nullptr || !st.empty())</code> 里的两个条件都不能少：<code>cur</code> 非空代表「还有路可以往下走」，栈非空代表「还有祖先等着被访问」。</p>
-<h3 id="后序的偷懒版">后序的偷懒版</h3>
-<p>后序是「左右中」，而把前序的压栈顺序改成「先左后右」，得到的是「中右左」——<strong>正好是后序的完全逆序</strong>。所以：</p>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">postorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">    vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>) <span class="keyword">return</span> res;</span><br><span class="line"></span><br><span class="line">    stack&lt;TreeNode*&gt; st;</span><br><span class="line">    st.<span class="built_in">push</span>(root);</span><br><span class="line">    <span class="keyword">while</span> (!st.<span class="built_in">empty</span>()) &#123;</span><br><span class="line">        TreeNode* cur = st.<span class="built_in">top</span>(); st.<span class="built_in">pop</span>();</span><br><span class="line">        res.<span class="built_in">push_back</span>(cur-&gt;val);</span><br><span class="line">        <span class="keyword">if</span> (cur-&gt;left)  st.<span class="built_in">push</span>(cur-&gt;left);    <span class="comment">// 注意：这次先压左</span></span><br><span class="line">        <span class="keyword">if</span> (cur-&gt;right) st.<span class="built_in">push</span>(cur-&gt;right);   <span class="comment">// 再压右 → 出栈顺序是「中右左」</span></span><br><span class="line">    &#125;</span><br><span class="line">    <span class="built_in">reverse</span>(res.<span class="built_in">begin</span>(), res.<span class="built_in">end</span>());           <span class="comment">// 反转即「左右中」</span></span><br><span class="line">    <span class="keyword">return</span> res;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>面试时如果被要求「不用反转」，就得老老实实记录上一个访问过的节点来区分「第一次回到某个节点」和「右子树已经处理完了」，代码会长一截，但思路还是那一句：<strong>栈里存的是「还没处理完的祖先」</strong>。</p>
-<h3 id="更进一步：Morris-遍历（不用栈、不递归）">更进一步：Morris 遍历（不用栈、不递归）</h3>
-<p>既然递归和迭代都只是在维护「来时的路」，那能不能把这条路直接存在树里？可以——用叶子节点那些<strong>空着的右指针</strong>当「回程票」临时指回祖先，用完再拆掉。这样空间复杂度压到 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span>：</p>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">inorderTraversal</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">    vector&lt;<span class="type">int</span>&gt; res;</span><br><span class="line">    TreeNode* cur = root;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">while</span> (cur != <span class="literal">nullptr</span>) &#123;</span><br><span class="line">        <span class="keyword">if</span> (cur-&gt;left == <span class="literal">nullptr</span>) &#123;</span><br><span class="line">            res.<span class="built_in">push_back</span>(cur-&gt;val);       <span class="comment">// 没有左子树，直接访问并向右</span></span><br><span class="line">            cur = cur-&gt;right;</span><br><span class="line">        &#125; <span class="keyword">else</span> &#123;</span><br><span class="line">            <span class="comment">// 找到左子树里的最右节点（中序下 cur 的前驱）</span></span><br><span class="line">            TreeNode* pre = cur-&gt;left;</span><br><span class="line">            <span class="keyword">while</span> (pre-&gt;right != <span class="literal">nullptr</span> &amp;&amp; pre-&gt;right != cur) pre = pre-&gt;right;</span><br><span class="line"></span><br><span class="line">            <span class="keyword">if</span> (pre-&gt;right == <span class="literal">nullptr</span>) &#123;   <span class="comment">// 第一次来：搭桥，然后深入左子树</span></span><br><span class="line">                pre-&gt;right = cur;</span><br><span class="line">                cur = cur-&gt;left;</span><br><span class="line">            &#125; <span class="keyword">else</span> &#123;                       <span class="comment">// 第二次来：说明左子树走完了，拆桥并访问</span></span><br><span class="line">                pre-&gt;right = <span class="literal">nullptr</span>;</span><br><span class="line">                res.<span class="built_in">push_back</span>(cur-&gt;val);</span><br><span class="line">                cur = cur-&gt;right;</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> res;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>Morris 会修改树的结构（虽然事后会还原），多线程环境下不安全，实际工程里几乎不用，但它能让你彻底明白：<strong><code>O(h)</code> 的栈空间到底在存什么。</strong> 知道了这一点，递归就从一个「玄学」变成了一个「实现细节」。</p>
-<h2 id="第四种遍历：层序（BFS-队列）">第四种遍历：层序（BFS + 队列）</h2>
-<p>前中后序都是深度优先，走的是一条道走到黑。还有一种完全不同的走法——一层一层来，这叫层序遍历，用的容器是<strong>队列</strong>：</p>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line">vector&lt;vector&lt;<span class="type">int</span>&gt;&gt; <span class="built_in">levelOrder</span>(TreeNode* root) &#123;</span><br><span class="line">    vector&lt;vector&lt;<span class="type">int</span>&gt;&gt; res;</span><br><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>) <span class="keyword">return</span> res;</span><br><span class="line"></span><br><span class="line">    queue&lt;TreeNode*&gt; q;</span><br><span class="line">    q.<span class="built_in">push</span>(root);</span><br><span class="line">    <span class="keyword">while</span> (!q.<span class="built_in">empty</span>()) &#123;</span><br><span class="line">        <span class="type">int</span> size = q.<span class="built_in">size</span>();          <span class="comment">// 关键：先记下这一层的节点数</span></span><br><span class="line">        vector&lt;<span class="type">int</span>&gt; level;</span><br><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; size; i++) &#123;</span><br><span class="line">            TreeNode* cur = q.<span class="built_in">front</span>();</span><br><span class="line">            q.<span class="built_in">pop</span>();</span><br><span class="line">            level.<span class="built_in">push_back</span>(cur-&gt;val);</span><br><span class="line">            <span class="keyword">if</span> (cur-&gt;left)  q.<span class="built_in">push</span>(cur-&gt;left);</span><br><span class="line">            <span class="keyword">if</span> (cur-&gt;right) q.<span class="built_in">push</span>(cur-&gt;right);</span><br><span class="line">        &#125;</span><br><span class="line">        res.<span class="built_in">push_back</span>(level);</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> res;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p><code>int size = q.size();</code> 这一行是全场重点。不先记下来，<code>while</code> 里一边出队一边入队，<code>q.size()</code> 会不断变大，<strong>下一层的节点就会混进当前层</strong>，输出直接错位。这个坑几乎每个人都踩过一次。</p>
-<p>层序的价值在于「按层」这个语义本身：</p>
-<ul>
-<li>求最小深度（碰到第一个叶子就停，比 DFS 快）；</li>
-<li>按层打印 / 锯齿形遍历 / 右视图；</li>
-<li>判断完全二叉树（层序里出现的第一个 <code>nullptr</code> 之后不该再有节点）。</li>
-</ul>
-<h2 id="复杂度：为什么树题几乎都是-O-n">复杂度：为什么树题几乎都是 O(n)</h2>
-<ul>
-<li><strong>时间</strong>：每个节点被进入一次、访问一次，所以是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>。哪怕代码里嵌套了两个递归调用，总的调用次数也只是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>n</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">2n+1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 级别，不要因为「调用看起来很吓人」就以为是指数级。</li>
-<li><strong>空间</strong>：递归栈的深度等于树高 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi></mrow><annotation encoding="application/x-tex">h</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">h</span></span></span></span>。平衡树 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>=</mo><mi>O</mi><mo stretchy="false">(</mo><mi>log</mi><mo>⁡</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">h = O(\log n)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">h</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mop">lo<span style="margin-right:0.01389em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>，退化成链的树 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>=</mo><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">h = O(n)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">h</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>。</li>
-</ul>
-<p>这里有个实际的坑：<strong>如果一个「树」实际上是 10 万个节点的单链（某些测试用例专门这么构造），递归会栈溢出。</strong> 表现为程序直接崩溃（<code>stack overflow</code> / 段错误），不是答案错误，很难和逻辑错误区分开。所以当你看到「递归写法过不了，但思路是对的」，先怀疑深度，换迭代。</p>
-<p>这也解释了为什么工程代码里遍历一棵很深的树，往往用迭代而不是递归——不是不喜欢递归，是怕栈。</p>
-<h2 id="踩坑清单">踩坑清单</h2>
-<table>
-<thead>
-<tr>
-<th>#</th>
-<th>坑</th>
-<th>正确做法</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>1</td>
-<td>参数忘了写 <code>&amp;</code>，结果缺元素</td>
-<td>收集结果的容器一律传引用</td>
-</tr>
-<tr>
-<td>2</td>
-<td>终止条件判叶子，叶子自己被漏掉</td>
-<td>判 <code>nullptr</code>，让判断发生在「越过边界后」</td>
-</tr>
-<tr>
-<td>3</td>
-<td>前序迭代压栈顺序写反</td>
-<td>先压右再压左，出栈才是「中左右」</td>
-</tr>
-<tr>
-<td>4</td>
-<td>层序不记录 <code>size</code></td>
-<td>每层开头 <code>int size = q.size()</code></td>
-</tr>
-<tr>
-<td>5</td>
-<td>中序迭代照抄前序</td>
-<td>必须先沿左链压栈到底</td>
-</tr>
-<tr>
-<td>6</td>
-<td><code>root</code> 可能是空树，忘了判</td>
-<td>函数第一行判 <code>root == nullptr</code></td>
-</tr>
-<tr>
-<td>7</td>
-<td>递归里对同一个子树调用两次</td>
-<td>树天然不重复，重复调用一定是逻辑写错了</td>
-</tr>
-<tr>
-<td>8</td>
-<td>树极深导致栈溢出</td>
-<td>深度可能到 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><msup><mn>0</mn><mn>5</mn></msup></mrow><annotation encoding="application/x-tex">10^5</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span></span></span></span></span></span></span></span> 时改用迭代</td>
-</tr>
-</tbody>
-</table>
-<hr>
-<h1>从「会遍历」到「会解题」</h1>
-<p>到这里，遍历本身已经没什么难的了。但真实的题目不会问你「输出前序序列」，而是会问「这棵树的深度是多少」「翻转它」「路径和等于目标值的路径有几条」。</p>
-<p>好消息是：<strong>这些题和遍历用的是同一副骨架，差别只在「单层逻辑」那一行填什么。</strong></p>
-<p>遍历是骨架，题目是血肉。骨架永远是「终止条件 + 递归左右」，血肉是中间那几行。</p>
-<h2 id="例-1：最大深度（后序，靠返回值汇总）">例 1：最大深度（后序，靠返回值汇总）</h2>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">int</span> <span class="title">maxDepth</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>) <span class="keyword">return</span> <span class="number">0</span>;                          <span class="comment">// 终止条件</span></span><br><span class="line">    <span class="type">int</span> left  = <span class="built_in">maxDepth</span>(root-&gt;left);                       <span class="comment">// 左子树多深？</span></span><br><span class="line">    <span class="type">int</span> right = <span class="built_in">maxDepth</span>(root-&gt;right);                      <span class="comment">// 右子树多深？</span></span><br><span class="line">    <span class="keyword">return</span> <span class="built_in">max</span>(left, right) + <span class="number">1</span>;                            <span class="comment">// 单层逻辑：取大的那个 + 自己</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>这里返回值承担了「子树把答案告诉父节点」的职责，所以是典型的<strong>后序</strong>思路。写成一行就是 <code>return max(maxDepth(root-&gt;left), maxDepth(root-&gt;right)) + 1;</code></p>
-<p>注意 <code>+ 1</code> 的位置：它加的是「自己这一层」，这就是递归里那一层自增的来源。</p>
-<h2 id="例-2：翻转二叉树（前序，交换左右）">例 2：翻转二叉树（前序，交换左右）</h2>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">TreeNode* <span class="title">invertTree</span><span class="params">(TreeNode* root)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>) <span class="keyword">return</span> <span class="literal">nullptr</span>;</span><br><span class="line">    <span class="built_in">swap</span>(root-&gt;left, root-&gt;right);      <span class="comment">// 单层逻辑：交换自己的孩子</span></span><br><span class="line">    <span class="built_in">invertTree</span>(root-&gt;left);             <span class="comment">// 左子树自己也要翻</span></span><br><span class="line">    <span class="built_in">invertTree</span>(root-&gt;right);            <span class="comment">// 右子树自己也要翻</span></span><br><span class="line">    <span class="keyword">return</span> root;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>这题前序、后序都能过，<strong>唯独中序不行</strong>——这是个经典陷阱，值得单独说。</p>
-<p>中序的顺序是「左 → 中 → 右」，如果写成：</p>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">invertTree</span>(root-&gt;left);              <span class="comment">// 先把左子树翻转好</span></span><br><span class="line"><span class="built_in">swap</span>(root-&gt;left, root-&gt;right);       <span class="comment">// 然后交换 —— 此时右孩子变成了「已经翻过的左子树」</span></span><br><span class="line"><span class="built_in">invertTree</span>(root-&gt;right);             <span class="comment">// 再去翻右子树 —— 实际翻的是刚才那个左子树</span></span><br></pre></td></tr></table></figure>
-<p>结果就是<strong>原来那棵左子树被翻转了两次（等于没翻），原来的右子树一次都没翻</strong>。要改成中序写法，第二次递归必须也走 <code>left</code>：</p>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">invertTree</span>(root-&gt;left);</span><br><span class="line"><span class="built_in">swap</span>(root-&gt;left, root-&gt;right);</span><br><span class="line"><span class="built_in">invertTree</span>(root-&gt;left);              <span class="comment">// 注意：还是 left</span></span><br></pre></td></tr></table></figure>
-<p>这个例子说明：<strong>「这题用哪种遍历都行」很多时候是错觉</strong>，顺序一换，语义就变了。</p>
-<h2 id="例-3：路径总和（前序，靠参数往下传）">例 3：路径总和（前序，靠参数往下传）</h2>
-<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">bool</span> <span class="title">hasPathSum</span><span class="params">(TreeNode* root, <span class="type">int</span> targetSum)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>) <span class="keyword">return</span> <span class="literal">false</span>;</span><br><span class="line">    <span class="comment">// 是叶子，且剩下的目标值刚好被自己吃掉</span></span><br><span class="line">    <span class="keyword">if</span> (root-&gt;left == <span class="literal">nullptr</span> &amp;&amp; root-&gt;right == <span class="literal">nullptr</span>) &#123;</span><br><span class="line">        <span class="keyword">return</span> targetSum == root-&gt;val;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> <span class="built_in">hasPathSum</span>(root-&gt;left,  targetSum - root-&gt;val)</span><br><span class="line">        || <span class="built_in">hasPathSum</span>(root-&gt;right, targetSum - root-&gt;val);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-<p>两个值得抄下来的技巧：</p>
-<ol>
-<li><strong>用减法代替「维护一个路径和变量」</strong>。每往下走一层，就把当前节点的值从目标里扣掉，走到叶子时只需判断「剩下的目标值是不是正好等于叶子」。这样完全不用管「回溯时把值加回来」这件事——因为参数是按值传递的，每层天然有自己的副本。这是「往下传信息」型递归最常用的写法。</li>
-<li><strong><code>||</code> 短路</strong>。左子树找到答案了，右子树就不用再走了，这一行本身就带剪枝。</li>
-</ol>
-<p>如果题目改成「收集所有路径」，就得真的维护路径数组，那时候才需要 <code>push_back</code> + <code>pop_back</code> 手动回溯——<strong>回溯就是「进入时做选择，离开时撤销选择」</strong>，仍然是那两个时刻的用法。</p>
-<h2 id="递归的心法">递归的心法</h2>
-<p>最后几条，是写完上面这些之后我自己总结的：</p>
-<ol>
-<li><strong>不要试图在脑子里展开整棵树。</strong> 人脑能同时记住的层级大概就 5～7 层，而递归的展开是二维的。你越用力去「模拟」，越容易乱。真正该做的是验证「当前这一层」是否正确。</li>
-<li><strong>相信子问题已经解决。</strong> 写 <code>maxDepth(root-&gt;left)</code> 的时候，就当它一定返回了左子树的正确深度。这不是偷懒，这是递归的定义。</li>
-<li><strong>先用最小的例子验证单层逻辑。</strong> 一个节点的树、两个节点的树、只有左孩子的树——这三棵树能把 90% 的边界错误暴露出来。</li>
-<li><strong>递归写不出来时，回到三要素。</strong> 参数够不够？终止条件是什么？<strong>这一层</strong>要做什么？绝大多数「写不出来」都是因为这三条里有一条没想清楚，而不是因为不会递归。</li>
-<li><strong>「一看就会，一写就废」是正常的。</strong> 递归是一种需要手感的技能，看懂的瞬间和写对的瞬间之间隔着几十道题。这也是为什么我在<a href="/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86%E6%80%BB%E7%BB%93/">二叉树基础知识总结</a>那篇里给自己的最后一句提醒是「回到具体题目上手写」。</li>
-</ol>
-<hr>
-<blockquote>
-<p>小结：前中后序只是「同一副骨架里，访问动作插在不同位置」；树和递归之所以绑定，是因为树的定义本身就是递归的，而递归的栈正好替我们保存了「二维结构在一维指针世界里丢失的来路」。想明白这两句话，二叉树的题目就从「背模板」变成了「填骨架」。</p>
-</blockquote>
-
-      
-    </div>
-    <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/26/%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86%E5%92%8C%E9%80%92%E5%BD%92/" data-id="cmye2bmyd001iqsma6k2ob3vh" data-title="二叉树遍历和递归" class="article-share-link"><span class="fa fa-share">分享</span></a>
-      
-      
-      
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" rel="tag">二叉树</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" rel="tag">算法感悟</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E9%80%92%E5%BD%92/" rel="tag">递归</a></li></ul>
 
     </footer>
   </div>
@@ -1214,7 +1029,7 @@
   <div class="widget-wrap">
     <h3 class="widget-title">标签云</h3>
     <div class="widget tagcloud">
-      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.25px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.75px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.5px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.25px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.75px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.25px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.25px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 13.75px;">学习笔记</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.75px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.5px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%95%B0%E5%AD%A6/" style="font-size: 10px;">数学</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.5px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.5px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.5px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" style="font-size: 12.5px;">计算机网络</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a> <a href="/tags/%E9%AB%98%E6%95%B0/" style="font-size: 10px;">高数</a>
+      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.25px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.75px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.5px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.25px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.75px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.25px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.25px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 15px;">学习笔记</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.75px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.5px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%95%B0%E5%AD%A6/" style="font-size: 11.25px;">数学</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.5px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.5px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.5px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" style="font-size: 12.5px;">计算机网络</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a> <a href="/tags/%E9%AB%98%E6%95%B0/" style="font-size: 11.25px;">高数</a>
     </div>
   </div>
 
@@ -1236,6 +1051,10 @@
       <ul>
         
           <li>
+            <a href="/2027/01/02/%E6%95%B0%E5%AD%A6%E5%A4%8D%E4%B9%A002-%E6%94%B6%E6%95%9B%E6%95%B0%E5%88%97%E7%9A%84%E6%80%A7%E8%B4%A8/">数学复习02：收敛数列的性质</a>
+          </li>
+        
+          <li>
             <a href="/2027/01/02/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B002-%E4%BB%80%E4%B9%88%E6%98%AF%E4%BA%92%E8%81%94%E7%BD%91/">计算机网络学习笔记02：什么是互联网</a>
           </li>
         
@@ -1249,10 +1068,6 @@
         
           <li>
             <a href="/2026/12/31/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B001-%E5%8A%9F%E8%83%BD%E4%B8%8E%E6%9C%8D%E5%8A%A1/">计算机网络学习笔记01：功能与服务</a>
-          </li>
-        
-          <li>
-            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/">算法感悟：系列目录</a>
           </li>
         
       </ul>

@@ -84,6 +84,120 @@
       <div class="outer">
         <section id="main">
   
+    <article id="post-LeetCode347_前K个高频元素_复盘" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2026/10/20/LeetCode347_%E5%89%8DK%E4%B8%AA%E9%AB%98%E9%A2%91%E5%85%83%E7%B4%A0_%E5%A4%8D%E7%9B%98/" class="article-date">
+  <time class="dt-published" datetime="2026-10-20T15:33:52.000Z" itemprop="datePublished">2026-10-20</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/2026/10/20/LeetCode347_%E5%89%8DK%E4%B8%AA%E9%AB%98%E9%A2%91%E5%85%83%E7%B4%A0_%E5%A4%8D%E7%9B%98/">哈希表:前k个高频元素</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <h1>LeetCode 347 复盘（按我原代码的注释）</h1>
+<h2 id="题目">题目</h2>
+<blockquote>
+<p>来源：<a target="_blank" rel="noopener" href="https://leetcode.cn/problems/top-k-frequent-elements/">LeetCode 347. 前 K 个高频元素</a>（中等）</p>
+</blockquote>
+<p>给你一个整数数组 <code>nums</code> 和一个整数 <code>k</code>，请你返回其中出现频率前 <code>k</code> 高的元素。你可以按<strong>任意顺序</strong>返回答案。</p>
+<p><strong>示例 1：</strong></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">输入：nums = [1,1,1,2,2,3], k = 2</span><br><span class="line">输出：[1,2]</span><br></pre></td></tr></table></figure>
+<p><strong>示例 2：</strong></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">输入：nums = [1], k = 1</span><br><span class="line">输出：[1]</span><br></pre></td></tr></table></figure>
+<p><strong>示例 3：</strong></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">输入：nums = [1,2,1,2,1,2,3,1,3,2], k = 2</span><br><span class="line">输出：[1,2]</span><br></pre></td></tr></table></figure>
+<p><strong>提示：</strong></p>
+<ul>
+<li><code>1 &lt;= nums.length &lt;= 10^5</code></li>
+<li><code>-10^4 &lt;= nums[i] &lt;= 10^4</code></li>
+<li><code>k</code> 的取值范围是 <code>[1, 数组中不相同的元素的个数]</code></li>
+<li>题目数据保证答案唯一，换句话说，数组中前 <code>k</code> 个高频元素的集合是唯一的</li>
+</ul>
+<p><strong>进阶：</strong> 你所设计算法的时间复杂度<strong>必须</strong>优于 <code>O(n log n)</code>，其中 <code>n</code> 是数组大小。</p>
+<hr>
+<p><strong>结论：三条注释里，两条判断是对的，一条（<code>[]</code> 会自动插入）自己写对了却没照做；真正让我 TLE 的不是 bug，是第一条注释背后那个&quot;每次扫一遍&quot;的实现。</strong></p>
+<hr>
+<h2 id="一、-传入res和hash，返回res中频次最小元素的下标">一、<code>// 传入res和hash，返回res中频次最小元素的下标</code></h2>
+<p><strong>注释本身没错</strong>，它准确地描述了这个函数在干什么。问题恰恰在这里：这句话记录的是一个&quot;每次都要从头找一个最小值&quot;的动作。</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">for</span>(<span class="type">int</span> i = <span class="number">0</span>; i &lt; a.<span class="built_in">size</span>(); i++)      <span class="comment">// 每次 O(k)</span></span><br><span class="line">    <span class="keyword">if</span>(hash[a[i]] &lt; minFreq) &#123; ... &#125;</span><br></pre></td></tr></table></figure>
+<p>它在循环里被调用了两次：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span>(p.second &gt; hash[res[<span class="built_in">getS</span>(res,hash)]])   <span class="comment">// 第 1 次</span></span><br><span class="line">    res[<span class="built_in">getS</span>(res,hash)] = i;               <span class="comment">// 第 2 次</span></span><br></pre></td></tr></table></figure>
+<p>所以每处理一个元素就要扫 2×k 次，整体最坏 <code>O(n·k)</code>。<strong>根因不是 <code>getS</code> 写错了，而是我用线性扫描手工模拟了一个&quot;最小堆的 <code>top()</code>&quot;</strong> —— 堆存在的意义就是不必为了拿一个最小值遍历整个集合。</p>
+<p>答案的做法是把 <code>res</code> 换成 <code>priority_queue</code>：<code>top()</code> 就是最小值，O(1) 拿到；插入/弹出 O(log k) 维护。<code>push</code> 之后 <code>if(size &gt; k) pop()</code> 直接替掉了我&quot;先比较再替换&quot;的逻辑 —— 我不需要自己判断该不该换，塞进去、超了就弹最小的，天然正确。<strong>同一个决策，我手写了两遍扫描，它让容器代劳。</strong></p>
+<p>顺带一个易错点：比较器写 <code>lhs.second &gt; rhs.second</code> 才是小顶堆（<code>priority_queue</code> 的比较器返回 true 表示&quot;优先级更低&quot;，所以 top 是&quot;没人比它更低的&quot;）。写成 <code>&lt;</code> 就变成大顶堆，弹掉的会是频次最大的元素，直接错。</p>
+<hr>
+<h2 id="二、-不要使用数组-因为元素可能是负数">二、<code>//不要使用数组,因为元素可能是负数</code></h2>
+<p><strong>这条判断完全正确，无需修改。</strong> 而且理由比我写的还严重一点：负数不是&quot;下标不合理报错&quot;，而是 <code>vector</code> 的 <code>operator[]</code> 越界写，属于 UB——可能不崩、悄悄写坏别处的内存。</p>
+<p>答案里用的也是 <code>unordered_map</code> 统计频次，说明这个选择本来就是对的。这里唯一可以补的认知是：<code>unordered_map</code> 的代价是常数大（哈希 + 缓存不友好），所以它是&quot;必须用&quot;而不是&quot;零成本&quot;，别的地方能数组就别用 map。</p>
+<hr>
+<h2 id="三、-如果你访问一个不存在的-key，-会自动插入，值初始化为-0，不要用-if-hash-i-0">三、<code>//如果你访问一个不存在的 key，[] 会自动插入，值初始化为 0，不要用 if(hash[i]!=0)</code></h2>
+<p><strong>这条结论写得完全正确，但代码没有照做。</strong> 注意你只在统计频次那里避开了 <code>[]</code>，在 <code>getS</code> 里又用回去了：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">int</span> <span class="title">getS</span><span class="params">(vector&lt;<span class="type">int</span>&gt;&amp; a, unordered_map&lt;<span class="type">int</span>,<span class="type">int</span>&gt;&amp; hash)</span></span>&#123;   <span class="comment">// 非 const，可写</span></span><br><span class="line">    ... <span class="keyword">if</span>(hash[a[i]] &lt; minFreq)                          <span class="comment">// 用 [] 读</span></span><br></pre></td></tr></table></figure>
+<p><strong>为什么现在没炸：</strong> <code>res</code> 里的元素全部来自 <code>hash</code> 的 key，所以 <code>[]</code> 一定命中已有元素，不会插入。</p>
+<p><strong>为什么仍然是隐患：</strong> 一旦真的插入（比如以后改了 <code>res</code> 的来源），<code>unordered_map</code> 会 rehash，外层 <code>for(auto &amp;p : hash)</code> 手里的迭代器立刻失效 → UB。这段代码的正确性依赖&quot;数据恰好如此&quot;，而不是逻辑保证。</p>
+<p><strong>改法要让编译器管，而不是靠记：</strong> 参数加 <code>const</code>，用 <code>at()</code> 读。</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">int</span> <span class="title">getS</span><span class="params">(<span class="type">const</span> vector&lt;<span class="type">int</span>&gt;&amp; a, <span class="type">const</span> unordered_map&lt;<span class="type">int</span>,<span class="type">int</span>&gt;&amp; freq)</span></span>&#123;</span><br><span class="line">    <span class="type">int</span> f = freq.<span class="built_in">at</span>(a[i]);   <span class="comment">// const 上 [] 根本编译不过，坑被语言层面堵死</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>这也正好说明答案里 <code>map[nums[i]]++</code> 为什么用 <code>[]</code> 是对的：那里<strong>确实想插入</strong>。判断标准就一条——<strong>这个 key 本来就该存在吗？该存在就 <code>at()</code>/<code>find</code>，该创建就用 <code>[]</code>。</strong></p>
+<hr>
+<h2 id="四、答案快在哪">四、答案快在哪</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>取最小值</th>
+<th>每元素</th>
+<th>总复杂度</th>
+<th>实测（n=1e5, k=5e4）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>我的 <code>getS</code></td>
+<td>扫描 O(k)</td>
+<td>O(k)，扫两次</td>
+<td>最坏 <code>O(n·k)</code></td>
+<td>12722 ms</td>
+</tr>
+<tr>
+<td>答案的小顶堆</td>
+<td><code>top()</code> O(1)</td>
+<td>O(log k)</td>
+<td><code>O(n + d log k)</code></td>
+<td>29 ms</td>
+</tr>
+</tbody>
+</table>
+<p>差距不在算法，而在容器选择：<strong>我这里每一步 O(k) 的&quot;找最小&quot;，答案里是 O(1) 的 <code>top()</code> + O(log k) 的维护。</strong></p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://lanxone.github.io/2026/10/20/LeetCode347_%E5%89%8DK%E4%B8%AA%E9%AB%98%E9%A2%91%E5%85%83%E7%B4%A0_%E5%A4%8D%E7%9B%98/" data-id="cmye4j7mk000ubcmae6wbfkit" data-title="哈希表:前k个高频元素" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" rel="tag">算法感悟</a></li></ul>
+
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
     <article id="post-滑动窗口最大值_题解笔记" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
     <a href="/2026/10/20/%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3%E6%9C%80%E5%A4%A7%E5%80%BC_%E9%A2%98%E8%A7%A3%E7%AC%94%E8%AE%B0/" class="article-date">
@@ -395,7 +509,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/20/%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3%E6%9C%80%E5%A4%A7%E5%80%BC_%E9%A2%98%E8%A7%A3%E7%AC%94%E8%AE%B0/" data-id="cmye2bmyn002fqsma0ib07cpp" data-title="滑动窗口最大值（LeetCode 239）" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/20/%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3%E6%9C%80%E5%A4%A7%E5%80%BC_%E9%A2%98%E8%A7%A3%E7%AC%94%E8%AE%B0/" data-id="cmye4j7n7002fbcmah0ey4qtg" data-title="滑动窗口最大值（LeetCode 239）" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -661,7 +775,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/17/%E5%BF%AB%E9%80%9F%E5%9C%B0%E9%9D%99%E6%80%81%E7%BC%96%E8%AF%91/" data-id="cmye2bmyk0023qsmahe7y8jo3" data-title="快速地静态编译" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/17/%E5%BF%AB%E9%80%9F%E5%9C%B0%E9%9D%99%E6%80%81%E7%BC%96%E8%AF%91/" data-id="cmye4j7n20022bcmaf711dyop" data-title="快速地静态编译" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -772,7 +886,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/15/%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97-%E6%A0%88%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8%E5%A4%84-%E6%8B%AC%E5%8F%B7%E5%90%88%E6%B3%95/" data-id="cmye2bmyl002aqsmacotj7z5d" data-title="栈与队列:栈有什么用处:括号合法" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/15/%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97-%E6%A0%88%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8%E5%A4%84-%E6%8B%AC%E5%8F%B7%E5%90%88%E6%B3%95/" data-id="cmye4j7n5002abcma7pdi9c3f" data-title="栈与队列:栈有什么用处:括号合法" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -812,178 +926,11 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/12/SDL%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B001/" data-id="cmye2bmya0010qsma4mrx1a48" data-title="SDL学习笔记01" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/12/SDL%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B001/" data-id="cmye4j7mn0011bcmaf5v9ddow" data-title="SDL学习笔记01" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
   <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" rel="tag">C++学习笔记</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/SDL/" rel="tag">SDL</a></li></ul>
-
-    </footer>
-  </div>
-  
-</article>
-
-
-
-  
-    <article id="post-ffmpeg-cheatsheet" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
-  <div class="article-meta">
-    <a href="/2026/10/12/ffmpeg-cheatsheet/" class="article-date">
-  <time class="dt-published" datetime="2026-10-11T16:50:17.000Z" itemprop="datePublished">2026-10-12</time>
-</a>
-    
-  </div>
-  <div class="article-inner">
-    
-    
-      <header class="article-header">
-        
-  
-    <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/12/ffmpeg-cheatsheet/">ffmpeg:快速的视屏编辑命令</a>
-    </h1>
-  
-
-      </header>
-    
-    <div class="e-content article-entry" itemprop="articleBody">
-      
-        <h1>ffmpeg 速查表</h1>
-<blockquote>
-<p>版本：<strong>9.0.2 完整版（full build）<strong>｜安装日期：2026-10-12<br>
-位置：已由 winget 安装并</strong>加入系统 PATH</strong>，任意终端直接调用 <code>ffmpeg</code> / <code>ffprobe</code> / <code>ffplay</code><br>
-命令确认可用：<code>ffmpeg -version</code></p>
-</blockquote>
-<hr>
-<h2 id="核心理念">核心理念</h2>
-<p>ffmpeg 有两种处理方式，选错了会白白损失画质：</p>
-<table>
-<thead>
-<tr>
-<th>模式</th>
-<th>参数</th>
-<th>速度</th>
-<th>画质</th>
-<th>什么时候用</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>流拷贝</strong></td>
-<td><code>-c copy</code></td>
-<td>极快（千倍速）</td>
-<td><strong>无损</strong></td>
-<td>封装/合流、格式转换、提取轨道</td>
-</tr>
-<tr>
-<td><strong>重新编码</strong></td>
-<td><code>-c:v libx264</code></td>
-<td>慢（实时~倍速）</td>
-<td>有损</td>
-<td>剪辑、压缩、剪辑参数调整</td>
-</tr>
-</tbody>
-</table>
-<p><strong>核心原则：能不编码就不编码。</strong> 绝大多数“合并/转格式/提取”的需求用 <code>-c copy</code> 就能完成，画质零损失。</p>
-<hr>
-<h2 id="通用命令骨架">通用命令骨架</h2>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ffmpeg -i 输入文件 [参数] 输出文件</span><br></pre></td></tr></table></figure>
-<ul>
-<li><code>-i</code> 写在<strong>前面</strong>，纯粹是读取信息用，输出文件名永远在<strong>最后</strong></li>
-<li>看不到输出文件？大概率是忘了 <code>-i</code>，或者输出名写错扩展名</li>
-<li>看到 <code>Press [q] to stop, [?]</code> 说明正在处理，等它跑完</li>
-</ul>
-<hr>
-<h2 id="音视频（你最常用的场景）">音视频（你最常用的场景）</h2>
-<h3 id="合并音视频（两个独立轨道合成一个）">合并音视频（两个独立轨道合成一个）</h3>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ffmpeg -i 视频.mp4 -i 音频.mp4 -map 0:v:0 -map 1:a:0 -c copy -movflags +faststart 输出.mp4</span><br></pre></td></tr></table></figure>
-<ul>
-<li><code>-map 0:v:0</code> = 取第1个文件的视频轨；<code>-map 1:a:0</code> = 取第2个文件的音频轨</li>
-<li><code>-movflags +faststart</code> = 索引前置，网页播放/手机拖进度更流畅</li>
-<li>⚠️ 前提：两条轨道<strong>时长必须基本一致</strong>（差值 &lt; 0.5 秒）</li>
-</ul>
-<h3 id="只改封装格式，不重编码">只改封装格式，不重编码</h3>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ffmpeg -i 输入.mkv -c copy 输出.mp4</span><br></pre></td></tr></table></figure>
-<h3 id="提取音频">提取音频</h3>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">ffmpeg -i 输入.mp4 -vn -c:a copy 输出.m4a</span><br><span class="line">ffmpeg -i 输入.mp4 -vn -c:a libmp3lame -q:a 2 输出.mp3</span><br></pre></td></tr></table></figure>
-<p><code>-q:a 2</code> 是 MP3 的&quot;最高质量档&quot;（0 最差、10 最好），日常用 2 就够。</p>
-<h3 id="提取视频（去掉声音）">提取视频（去掉声音）</h3>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ffmpeg -i 输入.mp4 -an -c:v copy 输出.mp4</span><br></pre></td></tr></table></figure>
-<hr>
-<h2 id="格式兼容性问题">格式兼容性问题</h2>
-<p>你这次遇到的文件视频轨是 <strong>AV1</strong> 编码——压缩率高画质好，但老播放器不认。转成通用格式：</p>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ffmpeg -i 输入.mp4 -c:v libx264 -crf 23 -preset medium -c:a copy 输出.mp4</span><br></pre></td></tr></table></figure>
-<ul>
-<li><code>-crf</code> 画质档位：<strong>18 接近无损 / 23 默认 / 28 明显变差</strong>（数字越小越好）</li>
-<li><code>-preset</code> 速度档：<code>ultrafast</code> 最快 → <code>slow</code> 最慢（体积更小）</li>
-<li><code>-c:a copy</code> = 音频直接复制不重编码</li>
-</ul>
-<hr>
-<h2 id="剪辑">剪辑</h2>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 精确截取：不重新编码（快，关键帧对齐可能有偏移）</span></span><br><span class="line">ffmpeg -ss 00:01:30 -i 输入.mp4 -t 00:00:30 -c copy 输出.mp4</span><br><span class="line"></span><br><span class="line"><span class="comment"># 精确截取：重新编码（帧级准确）</span></span><br><span class="line">ffmpeg -ss 00:01:30 -i 输入.mp4 -t 00:00:30 -c:v libx264 -crf 23 -c:a aac 输出.mp4</span><br><span class="line"></span><br><span class="line"><span class="comment"># 截取区间（两个时间点）</span></span><br><span class="line">ffmpeg -ss 00:01:30 -to 00:05:00 -i 输入.mp4 -c copy 输出.mp4</span><br></pre></td></tr></table></figure>
-<ul>
-<li><code>-ss</code> = 起始时间，<code>-t</code> = <strong>持续时长</strong>（不是结束时间！），<code>-to</code> = 结束时间</li>
-<li><code>-ss</code> 放在 <code>-i</code> <strong>前面</strong>是快速定位（更快），放后面是逐帧精确但慢</li>
-</ul>
-<hr>
-<h2 id="缩放与裁剪">缩放与裁剪</h2>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 缩放到 1280 宽，保持比例（-2 表示高度自动为偶数）</span></span><br><span class="line">ffmpeg -i 输入.mp4 -vf <span class="string">&quot;scale=1280:-2&quot;</span> -c:a copy 输出.mp4</span><br><span class="line"></span><br><span class="line"><span class="comment"># 裁剪画面（从左上角切出 640x360）</span></span><br><span class="line">ffmpeg -i 输入.mp4 -vf <span class="string">&quot;crop=640:360:0:0&quot;</span> -c:a copy 输出.mp4</span><br><span class="line"></span><br><span class="line"><span class="comment"># 加黑边填满 16:9</span></span><br><span class="line">ffmpeg -i 输入.mp4 -vf <span class="string">&quot;scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2&quot;</span> 输出.mp4</span><br></pre></td></tr></table></figure>
-<hr>
-<h2 id="常见报错速查">常见报错速查</h2>
-<table>
-<thead>
-<tr>
-<th>报错</th>
-<th>原因与解法</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>Invalid data found when processing input</code></td>
-<td>文件不是真视频，或扩展名骗人。用 <code>-i</code> 看能否读出信息</td>
-</tr>
-<tr>
-<td><code>No such file or directory</code></td>
-<td>路径含空格/中文 → 用引号包起来 <code>ffmpeg -i &quot;C:\我的 文件.mp4&quot;</code></td>
-</tr>
-<tr>
-<td><code>Unknown encoder 'libx264'</code></td>
-<td>build 不含该编码器，换 <code>-c:v copy</code> 或换完整 build</td>
-</tr>
-<tr>
-<td><code>At least one output file must be specified</code></td>
-<td>忘了写输出文件名（它在最后）</td>
-</tr>
-<tr>
-<td>输出文件 0 字节</td>
-<td>输出路径不存在，先 <code>mkdir</code></td>
-</tr>
-<tr>
-<td><code>Permission denied</code></td>
-<td>文件被其他程序占用（如播放器正在打开它）</td>
-</tr>
-</tbody>
-</table>
-<hr>
-<h2 id="查看信息">查看信息</h2>
-<p>三个工具分工不同：</p>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># ffmpeg -i：最常用。不带输出文件、只给 -i，就是让它只读信息不处理，</span></span><br><span class="line"><span class="comment"># 最后报&quot;缺少输出文件&quot;是正常行为</span></span><br><span class="line">ffmpeg -i 输入.mp4</span><br><span class="line"></span><br><span class="line"><span class="comment"># ffprobe：输出结构化信息，适合脚本处理</span></span><br><span class="line">ffprobe -v error -show_format -show_streams 输入.mp4</span><br><span class="line"></span><br><span class="line"><span class="comment"># 只要某几项信息的简洁输出</span></span><br><span class="line">ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate -of default=noprint_wrappers=1 输入.mp4</span><br></pre></td></tr></table></figure>
-<p><code>ffplay</code> 是简易播放器，可直接播放视频：<code>ffplay 输入.mp4</code>（适合临时检查画面/声音）。</p>
-<hr>
-<h2 id="一句话原则">一句话原则</h2>
-<blockquote>
-<p><strong>优先 <code>-c copy</code>，实在不行才重新编码；输出文件名永远写在最后。</strong></p>
-</blockquote>
-<p>需要针对你的具体文件做点什么，直接告诉我需求，我帮你写命令。</p>
-
-      
-    </div>
-    <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/12/ffmpeg-cheatsheet/" data-id="cmye2bmyc0019qsmaduc95ltq" data-title="ffmpeg:快速的视屏编辑命令" class="article-share-link"><span class="fa fa-share">分享</span></a>
-      
-      
-      
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E5%BF%AB%E9%80%9F/" rel="tag">快速</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" rel="tag">脚本开发</a></li></ul>
 
     </footer>
   </div>
@@ -1011,7 +958,7 @@
   <div class="widget-wrap">
     <h3 class="widget-title">标签云</h3>
     <div class="widget tagcloud">
-      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.25px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.75px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.5px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.25px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.75px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.25px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.25px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 13.75px;">学习笔记</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.75px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.5px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%95%B0%E5%AD%A6/" style="font-size: 10px;">数学</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.5px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.5px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.5px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" style="font-size: 12.5px;">计算机网络</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a> <a href="/tags/%E9%AB%98%E6%95%B0/" style="font-size: 10px;">高数</a>
+      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.25px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.75px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.5px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.25px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.75px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.25px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.25px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 15px;">学习笔记</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.75px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.5px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%95%B0%E5%AD%A6/" style="font-size: 11.25px;">数学</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.5px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.5px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.5px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" style="font-size: 12.5px;">计算机网络</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a> <a href="/tags/%E9%AB%98%E6%95%B0/" style="font-size: 11.25px;">高数</a>
     </div>
   </div>
 
@@ -1033,6 +980,10 @@
       <ul>
         
           <li>
+            <a href="/2027/01/02/%E6%95%B0%E5%AD%A6%E5%A4%8D%E4%B9%A002-%E6%94%B6%E6%95%9B%E6%95%B0%E5%88%97%E7%9A%84%E6%80%A7%E8%B4%A8/">数学复习02：收敛数列的性质</a>
+          </li>
+        
+          <li>
             <a href="/2027/01/02/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B002-%E4%BB%80%E4%B9%88%E6%98%AF%E4%BA%92%E8%81%94%E7%BD%91/">计算机网络学习笔记02：什么是互联网</a>
           </li>
         
@@ -1046,10 +997,6 @@
         
           <li>
             <a href="/2026/12/31/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B001-%E5%8A%9F%E8%83%BD%E4%B8%8E%E6%9C%8D%E5%8A%A1/">计算机网络学习笔记01：功能与服务</a>
-          </li>
-        
-          <li>
-            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/">算法感悟：系列目录</a>
           </li>
         
       </ul>

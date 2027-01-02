@@ -84,6 +84,120 @@
       <div class="outer">
         <section id="main">
   
+    <article id="post-EDA01-新建元件库与第一个器件" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2026/11/04/EDA01-%E6%96%B0%E5%BB%BA%E5%85%83%E4%BB%B6%E5%BA%93%E4%B8%8E%E7%AC%AC%E4%B8%80%E4%B8%AA%E5%99%A8%E4%BB%B6/" class="article-date">
+  <time class="dt-published" datetime="2026-11-04T13:30:00.000Z" itemprop="datePublished">2026-11-04</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/2026/11/04/EDA01-%E6%96%B0%E5%BB%BA%E5%85%83%E4%BB%B6%E5%BA%93%E4%B8%8E%E7%AC%AC%E4%B8%80%E4%B8%AA%E5%99%A8%E4%BB%B6/">EDA01:立创EDA入门——新建元件库与第一个器件</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <p>之前一直在写代码，这次换条线，从零开始学画板子，用立创EDA专业版。和 <code>Godot</code> 系列一样，一篇记一个操作，遇到的问题直接写进去。</p>
+<p>画板子的起点不是拖线，是<strong>元件</strong>。公共库里有现成的，但自己用的那些（手头某个芯片、一个自定义接插件）得自己画，所以入门第一步是先有自己的库，再往库里放器件。</p>
+<h2 id="第一步-文件-→-新建-→-器件">第一步:文件 → 新建 → 器件</h2>
+<p>打开立创EDA专业版，点左上角的 <strong>文件（F）</strong>，选 <strong>新建（N）</strong>，右侧会再弹出一层子菜单：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/eda01-step1-new-device.png" alt="文件 → 新建 → 器件"></p>
+<p>子菜单里这一列都是新建入口，按用途选：</p>
+<table>
+<thead>
+<tr>
+<th>菜单项</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>工程（J）…</td>
+<td>新建一个完整工程（原理图 + PCB）</td>
+</tr>
+<tr>
+<td>元件库…</td>
+<td>新建一个元件库，器件都放在库里</td>
+</tr>
+<tr>
+<td>器件…</td>
+<td>新建一个器件，进入符号编辑器</td>
+</tr>
+<tr>
+<td>封装（Y）…</td>
+<td>新建一个封装（PCB 上的焊盘图形）</td>
+</tr>
+<tr>
+<td>3D模型（D）…</td>
+<td>新建 3D 模型</td>
+</tr>
+<tr>
+<td>图纸…</td>
+<td>新建原理图 / PCB 等图纸</td>
+</tr>
+</tbody>
+</table>
+<p>三个概念先说清楚，后面才不会绕：</p>
+<ul>
+<li><strong>元件库</strong>：存放器件的容器，相当于一个文件夹，库本身不是元件；</li>
+<li><strong>器件</strong>：原理图上真正调用出来的那个东西，由<strong>符号</strong>加<strong>封装</strong>（还可以再挂 3D 模型）组成；</li>
+<li><strong>封装</strong>：焊盘图形，决定这个器件在 PCB 上怎么焊。</li>
+</ul>
+<p>所以一个器件 = 符号（原理图里长什么样）+ 封装（板子上怎么焊），封装要单独画。第一次使用、手上没有库时，顺序是<strong>先建库 → 再建封装 → 最后建器件</strong>；直接点「器件…」会发现没有地方存。</p>
+<h3 id="几个容易踩的点">几个容易踩的点</h3>
+<ul>
+<li>新建入口藏在「文件 → 新建」的二级菜单里，一级菜单里看不到「器件」；</li>
+<li>已经有自己的库时不用重复建库，直接「器件…」，在创建时选它所属的库；</li>
+<li>器件和封装是两回事：只画了符号，器件在 PCB 上就没有焊盘，转 PCB 时会报缺封装。</li>
+</ul>
+<h2 id="第二步-先去把芯片手册找出来">第二步:先去把芯片手册找出来</h2>
+<p>动手画之前必须先有依据。封装不能凭感觉摆焊盘，引脚编号、间距、谁在左边谁在右边，全都要照芯片手册来。这一步只对付一种情况：<strong>EDA 库里没有这个元件</strong>。立创EDA 里已经有大量画好的封装和器件，先搜一遍，搜不到才自己画。</p>
+<p>找手册的路子：在立创商城搜型号，进详情页，点 <strong>数据手册</strong>。</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/eda01-step2-lcsc-search.png" alt="立创商城搜到 LM358DT，点数据手册"></p>
+<p>以 <code>LM358DT</code> 为例，搜索结果里能直接看到封装是 <code>SO-8</code>、类目是运算放大器、编号 <code>C9418</code>，这些都和手册要对得上。点「数据手册」会打开厂商的 PDF，通常英文原件比中文版更新、更全。</p>
+<p>翻到手册里的 <strong>Package pin connections</strong>（也常写成 Pin Configuration / Pinout），这张图就是画封装的依据：</p>
+<p><img src="https://cdn.jsdelivr.net/gh/LANXone/imagebed/images/eda01-step2-datasheet-pinout.png" alt="LM358 手册里的引脚连接图（顶视图）"></p>
+<p>这张图读法：</p>
+<ul>
+<li>标题里的 <strong>top view</strong> 是关键——是从芯片上方看下去的视角，不是从板子背面看的。画封装时焊盘怎么排，也按这个视角来；</li>
+<li><code>SO-8</code> 共 8 个脚，1~4 排在左边从上往下，5~8 排在右边从下往上，也就是<strong>从 1 脚开始逆时针绕一圈</strong>；</li>
+<li>每个脚的名字就是它的功能：<code>Out1</code>、<code>In1-</code>、<code>In1+</code>、<code>Vcc-</code>、<code>In2+</code>、<code>In2-</code>、<code>Out2</code>、<code>Vcc+</code>。画符号时引脚名直接照抄，功能网络才不会接反。</li>
+</ul>
+<p>对 LM358 来说，一颗芯片里有两个运放：<code>1/2/3</code> 脚是第一个（<code>Out1</code>、<code>In1-</code>、<code>In1+</code>），<code>5/6/7</code> 脚是第二个，<code>4</code> 脚 <code>Vcc-</code> 接地、<code>8</code> 脚 <code>Vcc+</code> 接电源。两个运放共用一组电源脚，这也是画符号时要画成一个框（两个三角形）加 8 个脚的原因。</p>
+<h3 id="几个容易踩的点-2">几个容易踩的点</h3>
+<ul>
+<li>手册里的 <code>DFN8</code>、<code>SO-8</code> 是<strong>不同封装</strong>，引脚顺序和焊盘间距都不一样，型号后缀（<code>LM358DT</code> 的 <code>DT</code>）就对应封装，别照着别的封装画；</li>
+<li>同一系列不同型号（<code>LM358</code> / <code>LM358A</code> / <code>LM258</code>）手册常合并在一份里，引脚图是一样的，但电气参数不同，画封装只看引脚，选型另说；</li>
+<li>手册里的封装尺寸图（Mechanical Data）才算焊盘间距和焊盘大小的依据，<code>Package pin connections</code> 只给编号顺序，两个都要看；</li>
+<li>一定确认 <code>top view</code> / <code>bottom view</code>，看反了整颗芯片的脚序就全反过来，板子直接废。</li>
+</ul>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://lanxone.github.io/2026/11/04/EDA01-%E6%96%B0%E5%BB%BA%E5%85%83%E4%BB%B6%E5%BA%93%E4%B8%8E%E7%AC%AC%E4%B8%80%E4%B8%AA%E5%99%A8%E4%BB%B6/" data-id="cmye4j7mc000fbcma2dh34ic3" data-title="EDA01:立创EDA入门——新建元件库与第一个器件" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/EDA/" rel="tag">EDA</a></li></ul>
+
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
     <article id="post-GitHub多人协作开发流程" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
     <a href="/2026/11/03/GitHub%E5%A4%9A%E4%BA%BA%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91%E6%B5%81%E7%A8%8B/" class="article-date">
@@ -256,7 +370,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/11/03/GitHub%E5%A4%9A%E4%BA%BA%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91%E6%B5%81%E7%A8%8B/" data-id="cmye2bmy3000fqsmabhh5bln5" data-title="GitHub 多人协作开发流程：分支、同步、变基与 PR" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/11/03/GitHub%E5%A4%9A%E4%BA%BA%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91%E6%B5%81%E7%A8%8B/" data-id="cmye4j7ma000abcma2ye75e7s" data-title="GitHub 多人协作开发流程：分支、同步、变基与 PR" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -622,7 +736,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/11/02/%E5%B1%82%E5%BA%8F%E9%81%8D%E5%8E%86-%E9%98%9F%E5%88%97%E9%87%8C%E7%9A%84%E5%B1%82%E6%95%B0/" data-id="cmye2bmyk0025qsma9cr2ar31" data-title="层序遍历：队列里的层数" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/11/02/%E5%B1%82%E5%BA%8F%E9%81%8D%E5%8E%86-%E9%98%9F%E5%88%97%E9%87%8C%E7%9A%84%E5%B1%82%E6%95%B0/" data-id="cmye4j7n0001xbcmabgfwcncs" data-title="层序遍历：队列里的层数" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -861,7 +975,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/29/%E9%9D%9E%E9%80%92%E5%BD%92%E7%9A%84%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86/" data-id="cmye2bmyw003cqsma4dnr7arg" data-title="非递归的二叉树遍历" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/29/%E9%9D%9E%E9%80%92%E5%BD%92%E7%9A%84%E4%BA%8C%E5%8F%89%E6%A0%91%E9%81%8D%E5%8E%86/" data-id="cmye4j7o2006wbcmaa7yu9g31" data-title="非递归的二叉树遍历" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -996,233 +1110,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/28/Godot06-%E7%AE%80%E5%8D%95%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F/" data-id="cmye2bmy9000uqsma4sb0fa9c" data-title="Godot06:简单的战斗系统（hitbox 与受伤判定）" class="article-share-link"><span class="fa fa-share">分享</span></a>
-      
-      
-      
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Godot/" rel="tag">Godot</a></li></ul>
-
-    </footer>
-  </div>
-  
-</article>
-
-
-
-  
-    <article id="post-godot-blog-2026-11-21" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
-  <div class="article-meta">
-    <a href="/2026/10/28/godot-blog-2026-11-21/" class="article-date">
-  <time class="dt-published" datetime="2026-10-28T13:10:00.000Z" itemprop="datePublished">2026-10-28</time>
-</a>
-    
-  </div>
-  <div class="article-inner">
-    
-    
-      <header class="article-header">
-        
-  
-    <h1 itemprop="name">
-      <a class="p-name article-title" href="/2026/10/28/godot-blog-2026-11-21/">Godot2026-11-21完善的战斗</a>
-    </h1>
-  
-
-      </header>
-    
-    <div class="e-content article-entry" itemprop="articleBody">
-      
-        <h1>Godot 2D 踩坑记：史莱姆不追人、攻击动画播不完与 Autoload 用法</h1>
-<blockquote>
-<p>环境：Godot 4.6 / GDScript / 2D 俯视角 ARPG 练习项目<br>
-日期：2026-11-21</p>
-</blockquote>
-<p>今天在做一个俯视角 2D 小 Demo，实现「史莱姆追踪玩家 + 玩家挥刀攻击」时，连续踩了四个坑。这篇按「现象 → 排查 → 根因 → 解决」记录一下。</p>
-<h2 id="问题速查表">问题速查表</h2>
-<table>
-<thead>
-<tr>
-<th>现象</th>
-<th>根因</th>
-<th>解决</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>史莱姆站着不动，不追玩家</td>
-<td>场景里连接信号的方法名和脚本里的函数名不一致</td>
-<td>统一命名，或在编辑器里重新连接信号</td>
-</tr>
-<tr>
-<td>攻击动画只闪一帧 / 播不完</td>
-<td>每帧的移动动画把攻击动画覆盖了</td>
-<td>用「攻击中」状态锁住 <code>player_movement()</code></td>
-</tr>
-<tr>
-<td>左/右攻击没反应</td>
-<td>代码里的动画名不存在（<code>side_attack</code> vs <code>side_walk_1</code>）</td>
-<td>在 SpriteFrames 里重命名动画</td>
-</tr>
-<tr>
-<td>攻击一直循环、回不到待机</td>
-<td>动画 <code>Loop</code> 是勾选状态，且没接 <code>animation_finished</code></td>
-<td>取消 Loop + 信号回调切回 idle</td>
-</tr>
-<tr>
-<td>写 <code>player_current_attack</code> 报红</td>
-<td>Autoload 变量不会进入当前脚本作用域</td>
-<td>写成 <code>Global.player_current_attack</code></td>
-</tr>
-</tbody>
-</table>
-<hr>
-<h2 id="一、史莱姆不追玩家：信号名字对不上">一、史莱姆不追玩家：信号名字对不上</h2>
-<h3 id="现象">现象</h3>
-<p>玩家走进史莱姆旁边，史莱姆完全不动，既不移动也不切步行动画。</p>
-<h3 id="排查">排查</h3>
-<p>先看场景文件里 <code>Area2D</code> 的信号连接：</p>
-<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="section">[connection signal=&quot;body_entered&quot; from=&quot;Area2D&quot; to=&quot;.&quot; method=&quot;_on_area_2d_body_entered&quot;]</span></span><br><span class="line"><span class="section">[connection signal=&quot;body_exited&quot;  from=&quot;Area2D&quot; to=&quot;.&quot; method=&quot;_on_area_2d_body_exited&quot;]</span></span><br></pre></td></tr></table></figure>
-<p>再看脚本：</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_on_detection_area_body_entered</span>(body):</span><br><span class="line">	player = body</span><br><span class="line">	chasing = <span class="literal">true</span></span><br></pre></td></tr></table></figure>
-<p>两边名字完全不同：场景连的是 <code>_on_area_2d_body_entered</code>，脚本写的是 <code>_on_detection_area_body_entered</code>。</p>
-<h3 id="根因">根因</h3>
-<p>Godot 在场景加载时按 <strong>方法名字符串</strong> 连接信号。方法不存在，连接直接失败（控制台会有 <code>Cannot connect signal ... to nonexistent method ...</code> 类似的报错，不同版本措辞略有差异）。</p>
-<p>结果就是 <code>_physics_process</code> 里 <code>chasing</code> 永远是 <code>false</code>，史莱姆当然不动。</p>
-<blockquote>
-<p>这个坑特别隐蔽：脚本本身没有任何语法错误，编辑器也不会把函数标红，只有控制台会报一行错。</p>
-</blockquote>
-<h3 id="解决">解决</h3>
-<p>两种方式任选：</p>
-<ol>
-<li>改脚本函数名，和场景里的连接对齐（推荐，最省事）；</li>
-<li>删掉场景里的 <code>[connection]</code>，在编辑器里选中 <code>Area2D</code> → 右侧「节点」面板 → 「信号」标签 → 双击 <code>body_entered</code> → 连接到 <code>slime</code> 根节点，让编辑器自动生成函数名。</li>
-</ol>
-<h3 id="顺手补的三个坑">顺手补的三个坑</h3>
-<p><strong>1. 检测范围比想象中小</strong></p>
-<p><code>Area2D</code> 下的 <code>CollisionShape2D</code> 是 <code>CircleShape2D</code>，<code>radius = 31</code>。玩家得走到 31 像素内才会触发。调试时先在回调里加一句：</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">print</span>(<span class="string">&quot;entered: &quot;</span>, body.name)</span><br></pre></td></tr></table></figure>
-<p>确认信号到底有没有触发，比盯着画面猜快得多。</p>
-<p><strong>2. 碰撞层要匹配</strong></p>
-<p><code>Area2D</code> 的 <code>Collision Mask</code> 必须包含目标的 <code>Collision Layer</code>，否则物理上根本不会触发。本例中玩家 <code>collision_layer = 3</code>（第 1、2 层都占），史莱姆 <code>Area2D</code> 的 <code>collision_mask = 2</code>，能检测到；如果以后改了层级，记得回来检查。</p>
-<p><strong>3. 回调里别把任何 body 都当玩家</strong></p>
-<p><code>body_entered</code> 会收到所有进入范围的 <code>PhysicsBody2D</code>（别的怪、甚至石块）。更稳的写法是先过滤：</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> body.<span class="function">is_in_group</span>(<span class="string">&quot;player&quot;</span>):</span><br><span class="line">	player = body</span><br><span class="line">	chasing = <span class="literal">true</span></span><br></pre></td></tr></table></figure>
-<p>同样，<code>body_exited</code> 里最好判断 <code>if body == player:</code> 再清空状态，避免「别的物体离开时把追逐状态误关掉」。</p>
-<h3 id="附带的移动写法问题">附带的移动写法问题</h3>
-<p>原始追人逻辑是：</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">position += (player.position - position) / speed</span><br></pre></td></tr></table></figure>
-<p>这一行有三个问题：</p>
-<ul>
-<li><strong>方向错了</strong>：想按距离前进，应该乘速度、再乘 <code>delta</code>，写成除以速度会得到「离得越远越慢」的诡异手感；</li>
-<li><strong>绕过碰撞</strong>：直接改 <code>position</code> 不走物理系统，史莱姆会穿墙、穿树；</li>
-<li><strong>帧率相关</strong>：没有乘 <code>delta</code>，60 FPS 和 144 FPS 下的移动速度不一样。</li>
-</ul>
-<p>更标准的写法是使用 <code>velocity</code> + <code>move_and_slide()</code>：</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="function">being_attacked</span>()</span><br><span class="line">	<span class="keyword">if</span> chasing <span class="keyword">and</span> <span class="function">is_instance_valid</span>(player):</span><br><span class="line">		<span class="keyword">var</span> dir = (player.global_position - global_position).<span class="function">normalized</span>()</span><br><span class="line">		velocity = dir * speed</span><br><span class="line">		<span class="function">move_and_slide</span>()</span><br><span class="line">		<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;walk&quot;</span>)</span><br><span class="line">		<span class="variable">$AnimatedSprite2D</span>.flip_h = player.position.x &lt; position.x</span><br><span class="line">	<span class="keyword">else</span>:</span><br><span class="line">		velocity = <span class="class">Vector2</span>.<span class="constant">ZERO</span></span><br><span class="line">		<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;idle&quot;</span>)</span><br></pre></td></tr></table></figure>
-<p><code>is_instance_valid(player)</code> 是为了防止玩家死亡被 <code>queue_free()</code> 后，脚本还在访问已释放的对象。</p>
-<hr>
-<h2 id="二、攻击动画播不完：五个原因叠在一起">二、攻击动画播不完：五个原因叠在一起</h2>
-<p>这个问题的麻烦之处在于：<strong>现象一样，原因有五个</strong>，只修一个还是会觉得「没生效」。</p>
-<h3 id="原因-1：current-direction-一直是-none">原因 1：<code>current_direction</code> 一直是 <code>&quot;none&quot;</code></h3>
-<p>排查动画时，我先把 <code>player_movement()</code> 注释掉，只留 <code>attack()</code>。但方向变量是这个函数里唯一被赋值的地方：</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">var</span> current_direction = <span class="string">&quot;none&quot;</span>   <span class="comment"># 初始值</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">player_movement</span>(delta):</span><br><span class="line">	<span class="keyword">if</span> <span class="class">Input</span>.<span class="function">is_action_pressed</span>(<span class="string">&quot;ui_right&quot;</span>):</span><br><span class="line">		current_direction = <span class="string">&quot;right&quot;</span></span><br><span class="line">	...</span><br></pre></td></tr></table></figure>
-<p><code>attack()</code> 里只有 <code>right / left / down / up</code> 四个分支，<code>&quot;none&quot;</code> 一个都不匹配，所以按攻击键时 <strong><code>play()</code> 一次都没执行</strong>。</p>
-<p><strong>解决</strong>：给初始值一个有意义的默认方向（和 <code>_ready()</code> 里播的 <code>front_idle</code> 对应），或者加 <code>else</code> 兜底：</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">elif</span> current_direction == <span class="string">&quot;down&quot;</span> <span class="keyword">or</span> current_direction == <span class="string">&quot;none&quot;</span>:</span><br><span class="line">	<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;front_attack&quot;</span>)</span><br></pre></td></tr></table></figure>
-<h3 id="原因-2：动画名字不存在">原因 2：动画名字不存在</h3>
-<p>代码里写的是 <code>play(&quot;side_attack&quot;)</code>，但 SpriteFrames 里的动画实际叫 <code>side_walk_1</code>（就是那张图里侧面挥刀的 4 帧）。</p>
-<p>Godot 会打印 <code>Animation not found: side_attack</code>，然后 <strong>保持当前动画不变</strong>——所以左/右攻击看起来「没反应」。</p>
-<p><strong>解决</strong>：在 <code>AnimatedSprite2D</code> → <code>SpriteFrames</code> 面板里给动画改名，或者改代码里的名字，两边保持一致。</p>
-<h3 id="原因-3：攻击动画-Loop-没关">原因 3：攻击动画 Loop 没关</h3>
-<p>SpriteFrames 里所有动画默认 <code>Loop</code> 是勾选的。攻击动画勾着 Loop，就会播完第 4 帧立刻回到第 1 帧，永远没有「播完」的瞬间，也就永远回不到待机。</p>
-<p><strong>解决</strong>：只给 <code>front_attack</code> / <code>back_attack</code> / <code>side_attack</code> 取消 Loop。</p>
-<p>取消位置有两个：</p>
-<ul>
-<li><strong>编辑器</strong>：选中 <code>AnimatedSprite2D</code> → 底部 <code>SpriteFrames</code> 面板 → 左侧选中动画 → 上方工具栏的「循环箭头」图标点一下变灰；</li>
-<li><strong>直接改场景文件</strong>（最保险，记得先关编辑器）：</li>
-</ul>
-<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">&quot;loop&quot;: false,</span><br><span class="line">&quot;name&quot;: &amp;&quot;front_attack&quot;,</span><br></pre></td></tr></table></figure>
-<h3 id="原因-4：移动动画每帧覆盖攻击动画">原因 4：移动动画每帧覆盖攻击动画</h3>
-<p>这是「只闪一帧」的真正主因。原来的 <code>_physics_process</code>：</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="function">player_movement</span>(delta)   <span class="comment"># ← 每帧都跑</span></span><br><span class="line">	<span class="function">attack</span>()</span><br><span class="line">	<span class="function">being_attacked</span>()</span><br></pre></td></tr></table></figure>
-<p><code>player_movement()</code> 的每条分支最后都会调 <code>play_animation(...)</code>，没有输入时走 <code>else</code> → 播 <code>idle</code>。</p>
-<p>同一帧的执行顺序是：先 <code>player_movement()</code> 播 idle，再 <code>attack()</code> 播 attack。所以按下 E 的那一帧能看到刀光，<strong>下一个物理帧又被 idle 顶掉</strong>，60 FPS 下大约只显示 1 帧。</p>
-<p><strong>解决</strong>：用状态把移动锁住：</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="keyword">if</span> <span class="keyword">not</span> <span class="class">Global</span>.player_current_attack:</span><br><span class="line">		<span class="function">player_movement</span>(delta)</span><br><span class="line">	<span class="function">attack</span>()</span><br><span class="line">	<span class="function">being_attacked</span>()</span><br></pre></td></tr></table></figure>
-<h3 id="原因-5：攻击标志刚置-true-就被置回-false">原因 5：攻击标志刚置 <code>true</code> 就被置回 <code>false</code></h3>
-<p>原来 <code>attack()</code> 末尾有这么一行：</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">player_attacking = <span class="literal">true</span></span><br><span class="line">...</span><br><span class="line">player_attacking = <span class="literal">false</span>   <span class="comment"># 立刻又变回 false</span></span><br></pre></td></tr></table></figure>
-<p>这样第 4 步的 <code>if not player_attacking</code> 判断永远拦不住。<strong>解决</strong>：把「解除攻击状态」交给动画结束信号来做：</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_on_animated_sprite_2d_animation_finished</span>() -&gt; <span class="keyword">void</span>:</span><br><span class="line">	<span class="class">Global</span>.player_current_attack = <span class="literal">false</span></span><br><span class="line">	<span class="function">play_animation</span>(<span class="number">0</span>)</span><br></pre></td></tr></table></figure>
-<p>并在编辑器里把 <code>AnimatedSprite2D</code> 的 <code>animation_finished</code> 信号连接到玩家根节点。</p>
-<h3 id="最终可用版本">最终可用版本</h3>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="keyword">if</span> <span class="keyword">not</span> <span class="class">Global</span>.player_current_attack:</span><br><span class="line">		<span class="function">player_movement</span>(delta)</span><br><span class="line">	<span class="function">attack</span>()</span><br><span class="line">	<span class="function">being_attacked</span>()</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">attack</span>():</span><br><span class="line">	<span class="keyword">if</span> <span class="class">Input</span>.<span class="function">is_action_just_pressed</span>(<span class="string">&quot;attack&quot;</span>) <span class="keyword">and</span> <span class="keyword">not</span> <span class="class">Global</span>.player_current_attack:</span><br><span class="line">		<span class="class">Global</span>.player_current_attack = <span class="literal">true</span></span><br><span class="line">		<span class="keyword">if</span> current_direction == <span class="string">&quot;right&quot;</span>:</span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.flip_h = <span class="literal">false</span></span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;side_attack&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> current_direction == <span class="string">&quot;left&quot;</span>:</span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.flip_h = <span class="literal">true</span></span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;side_attack&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> current_direction == <span class="string">&quot;down&quot;</span> <span class="keyword">or</span> current_direction == <span class="string">&quot;none&quot;</span>:</span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;front_attack&quot;</span>)</span><br><span class="line">		<span class="keyword">elif</span> current_direction == <span class="string">&quot;up&quot;</span>:</span><br><span class="line">			<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;back_attack&quot;</span>)</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">_on_animated_sprite_2d_animation_finished</span>() -&gt; <span class="keyword">void</span>:</span><br><span class="line">	<span class="class">Global</span>.player_current_attack = <span class="literal">false</span></span><br><span class="line">	<span class="function">play_animation</span>(<span class="number">0</span>)</span><br></pre></td></tr></table></figure>
-<hr>
-<h2 id="三、扩展：让移动可以取消攻击">三、扩展：让移动可以取消攻击</h2>
-<p>想让「攻击途中按方向键」立刻打断攻击、恢复移动，思路是把「攻击中」当成一把锁，检测到 <strong>新的移动输入</strong> 就解锁。</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_physics_process</span>(delta):</span><br><span class="line">	<span class="keyword">if</span> <span class="class">Global</span>.player_current_attack <span class="keyword">and</span> <span class="function">_movement_just_pressed</span>():</span><br><span class="line">		<span class="class">Global</span>.player_current_attack = <span class="literal">false</span></span><br><span class="line"></span><br><span class="line">	<span class="keyword">if</span> <span class="keyword">not</span> <span class="class">Global</span>.player_current_attack:</span><br><span class="line">		<span class="function">player_movement</span>(delta)</span><br><span class="line"></span><br><span class="line">	<span class="function">attack</span>()</span><br><span class="line">	<span class="function">being_attacked</span>()</span><br><span class="line"></span><br><span class="line"><span class="keyword">func </span><span class="function">_movement_just_pressed</span>() -&gt; bool:</span><br><span class="line">	<span class="function">return</span> (</span><br><span class="line">		<span class="class">Input</span>.<span class="function">is_action_just_pressed</span>(<span class="string">&quot;ui_left&quot;</span>)</span><br><span class="line">		<span class="keyword">or</span> <span class="class">Input</span>.<span class="function">is_action_just_pressed</span>(<span class="string">&quot;ui_right&quot;</span>)</span><br><span class="line">		<span class="keyword">or</span> <span class="class">Input</span>.<span class="function">is_action_just_pressed</span>(<span class="string">&quot;ui_up&quot;</span>)</span><br><span class="line">		<span class="keyword">or</span> <span class="class">Input</span>.<span class="function">is_action_just_pressed</span>(<span class="string">&quot;ui_down&quot;</span>)</span><br><span class="line">	)</span><br></pre></td></tr></table></figure>
-<p>两个关键点：</p>
-<ol>
-<li><strong>顺序</strong>：先判断取消，再跑 <code>player_movement()</code>。这样取消的当帧就会执行 <code>play_animation(1)</code>，动画从 attack 直接切到 walk，不需要手动 <code>play()</code>。</li>
-<li><strong>用 <code>is_action_just_pressed</code> 而不是 <code>is_action_pressed</code></strong>：如果用「按住」判断，那么「边走边按 E」时，攻击开始的同一帧就会被判定为正在移动，立刻取消，攻击根本看不见。用「刚按下」的语义才符合直觉：站着能出刀，攻击中再按方向键才取消。</li>
-</ol>
-<hr>
-<h2 id="四、Autoload-全局变量：为什么-player-current-attack-会报红">四、Autoload 全局变量：为什么 <code>player_current_attack</code> 会报红</h2>
-<h3 id="现象-2">现象</h3>
-<p>在 <code>player.gd</code> 里直接写：</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">player_current_attack = <span class="literal">true</span></span><br></pre></td></tr></table></figure>
-<p>编辑器给变量名划了红色波浪线，报：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Identifier &quot;player_current_attack&quot; not declared in the current scope.</span><br></pre></td></tr></table></figure>
-<h3 id="根因-2">根因</h3>
-<p>这个变量定义在 <code>global.gd</code> 里，并且通过项目设置注册成了 Autoload：</p>
-<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="section">[autoload]</span></span><br><span class="line"><span class="attr">Global</span>=<span class="string">&quot;*uid://bsyr8d8lrv8ed&quot;</span></span><br></pre></td></tr></table></figure>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># global.gd</span></span><br><span class="line"><span class="keyword">extends</span> <span class="class">Node</span></span><br><span class="line"><span class="keyword">var</span> player_current_attack = <span class="literal">false</span></span><br></pre></td></tr></table></figure>
-<p>Autoload 只是把脚本挂成了一个常驻单例节点，<strong>名字叫 <code>Global</code></strong>。它里面的成员变量不会像 C++ 的 <code>#include</code> 那样自动进入你的脚本作用域，必须通过单例名访问：</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="class">Global</span>.player_current_attack        <span class="comment"># 读</span></span><br><span class="line"><span class="class">Global</span>.player_current_attack = <span class="literal">true</span> <span class="comment"># 写</span></span><br></pre></td></tr></table></figure>
-<h3 id="解决：统一成一份状态">解决：统一成一份状态</h3>
-<p>原来的代码里同时存在两个「是否在攻击」：</p>
-<ul>
-<li>本地变量 <code>player_attacking</code>（控制移动锁）；</li>
-<li>全局 <code>Global.player_current_attack</code>（只写不读）。</li>
-</ul>
-<p>两套状态很容易错位。统一之后：</p>
-<ul>
-<li>删掉 <code>var player_attacking</code>；</li>
-<li>所有判断和赋值都改成 <code>Global.player_current_attack</code>。</li>
-</ul>
-<p>好处是 <code>slime.gd</code> 也能直接读到玩家的攻击状态，比如「玩家正在攻击时才掉血」：</p>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">being_attacked</span>():</span><br><span class="line">	<span class="keyword">if</span> player_in_range <span class="keyword">and</span> <span class="class">Global</span>.player_current_attack:</span><br><span class="line">		health -= <span class="number">10</span></span><br><span class="line">		<span class="function">print</span>(<span class="string">&quot;Enemy is being attacked! HP:&quot;</span>, health)</span><br><span class="line">	<span class="keyword">if</span> health &lt;= <span class="number">0</span>:</span><br><span class="line">		<span class="function">queue_free</span>()</span><br></pre></td></tr></table></figure>
-<h3 id="两个注意事项">两个注意事项</h3>
-<ol>
-<li><strong>Autoload 跨场景常驻</strong>：场景重载后全局变量不会自动重置，可能残留 <code>true</code>。可以在玩家的 <code>_ready()</code> 里重置一次：</li>
-</ol>
-<figure class="highlight gdscript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func </span><span class="function">_ready</span>():</span><br><span class="line">	<span class="class">Global</span>.player_current_attack = <span class="literal">false</span></span><br><span class="line">	<span class="variable">$AnimatedSprite2D</span>.<span class="function">play</span>(<span class="string">&quot;front_idle&quot;</span>)</span><br></pre></td></tr></table></figure>
-<ol start="2">
-<li><strong>改名要全局搜索</strong>：如果在项目设置里把 <code>Global</code> 改掉，所有引用都要跟着改；<code>global.gd</code> 必须保持 <code>extends Node</code>，并且在里面只放数据和工具函数，不要写会重复运行的 <code>_physics_process</code>。</li>
-</ol>
-<hr>
-<h2 id="五、今天学到的几条经验">五、今天学到的几条经验</h2>
-<ol>
-<li><strong>信号连不上不报语法错，只报控制台</strong>：场景里的 <code>[connection]</code> 和脚本函数名是两套东西，改名后一定要同步。</li>
-<li><strong>每帧调用的动画播放函数会吃掉一次性动画</strong>：只要 <code>play_animation()</code> 每帧都跑，任何一次性动画都活不过一帧。正确做法是用状态门控，而不是靠播放顺序碰运气。</li>
-<li><strong>一次性动画三件套</strong>：<code>Loop</code> 取消勾选 + <code>animation_finished</code> 信号 + 在回调里切回 idle。</li>
-<li><strong>改 <code>position</code> 不如改 <code>velocity</code></strong>：只要节点是 <code>CharacterBody2D</code>，就应该走 <code>move_and_slide()</code>，否则碰撞、地板、墙全部失效。</li>
-<li><strong>全局状态只留一份</strong>：本地变量和 Autoload 变量同时存在时，最先出问题的不是语法，而是「两边不一致」。</li>
-<li><strong>调试优先 <code>print</code> + 看控制台</strong>：这次两个问题的线索都只出现在控制台里（信号失败、动画名不存在），光看画面会一直猜。</li>
-</ol>
-<hr>
-<h2 id="待办">待办</h2>
-<ul>
-<li>[ ] 把史莱姆的追逐逻辑从 <code>position +=</code> 改成 <code>velocity</code> + <code>move_and_slide()</code></li>
-<li>[ ] <code>body_entered</code> / <code>body_exited</code> 里加 <code>is_in_group(&quot;player&quot;)</code> 过滤</li>
-<li>[ ] 实现「移动取消攻击」</li>
-<li>[ ] 给史莱姆加上受伤闪白 / 击退反馈</li>
-</ul>
-
-      
-    </div>
-    <footer class="article-footer">
-      <a data-url="https://lanxone.github.io/2026/10/28/godot-blog-2026-11-21/" data-id="cmye2bmyc001bqsmaamrl70o8" data-title="Godot2026-11-21完善的战斗" class="article-share-link"><span class="fa fa-share">分享</span></a>
+      <a data-url="https://lanxone.github.io/2026/10/28/Godot06-%E7%AE%80%E5%8D%95%E6%88%98%E6%96%97%E7%B3%BB%E7%BB%9F/" data-id="cmye4j7mj000sbcma1s7wcyfu" data-title="Godot06:简单的战斗系统（hitbox 与受伤判定）" class="article-share-link"><span class="fa fa-share">分享</span></a>
       
       
       
@@ -1254,7 +1142,7 @@
   <div class="widget-wrap">
     <h3 class="widget-title">标签云</h3>
     <div class="widget tagcloud">
-      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.25px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.75px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.5px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.25px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.75px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.25px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.25px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 13.75px;">学习笔记</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.75px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.5px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%95%B0%E5%AD%A6/" style="font-size: 10px;">数学</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.5px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.5px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.5px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" style="font-size: 12.5px;">计算机网络</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a> <a href="/tags/%E9%AB%98%E6%95%B0/" style="font-size: 10px;">高数</a>
+      <a href="/tags/ACGN/" style="font-size: 10px;">ACGN</a> <a href="/tags/C-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">C++学习笔记</a> <a href="/tags/C-%E5%BC%80%E5%8F%91%E7%AC%94%E8%AE%B0/" style="font-size: 16.25px;">C++开发笔记</a> <a href="/tags/CSAPP/" style="font-size: 10px;">CSAPP</a> <a href="/tags/Chess/" style="font-size: 10px;">Chess</a> <a href="/tags/EDA/" style="font-size: 10px;">EDA</a> <a href="/tags/Git/" style="font-size: 10px;">Git</a> <a href="/tags/GitHub/" style="font-size: 10px;">GitHub</a> <a href="/tags/Godot/" style="font-size: 18.75px;">Godot</a> <a href="/tags/OpenGL/" style="font-size: 12.5px;">OpenGL</a> <a href="/tags/SDL/" style="font-size: 11.25px;">SDL</a> <a href="/tags/%E4%B8%96%E7%95%8C%E8%A7%82/" style="font-size: 10px;">世界观</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 13.75px;">二叉树</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%B5%8B%E8%AF%95/" style="font-size: 11.25px;">功能测试</a> <a href="/tags/%E5%8D%8F%E4%BD%9C%E5%BC%80%E5%8F%91/" style="font-size: 10px;">协作开发</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%9B%9E%E5%90%88%E5%88%B6/" style="font-size: 11.25px;">回合制</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" style="font-size: 15px;">学习笔记</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%A7%84%E5%88%92/" style="font-size: 13.75px;">学习规划</a> <a href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF-%E6%89%A7%E8%A1%8C%E8%A1%A8-6%E5%91%A8%E8%AE%A1%E5%88%92/" style="font-size: 10px;">学习路线,执行表,6周计划</a> <a href="/tags/%E5%AE%B9%E5%99%A8/" style="font-size: 10px;">容器</a> <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" style="font-size: 10px;">嵌入式</a> <a href="/tags/%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88/" style="font-size: 10px;">开发方案</a> <a href="/tags/%E5%BF%AB%E9%80%9F/" style="font-size: 12.5px;">快速</a> <a href="/tags/%E6%8C%87%E9%92%88/" style="font-size: 10px;">指针</a> <a href="/tags/%E6%95%B0%E5%AD%A6/" style="font-size: 11.25px;">数学</a> <a href="/tags/%E6%A0%88%E5%92%8C%E9%98%9F%E5%88%97/" style="font-size: 12.5px;">栈和队列</a> <a href="/tags/%E6%AD%A6%E4%BE%A0/" style="font-size: 10px;">武侠</a> <a href="/tags/%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1/" style="font-size: 12.5px;">游戏设计</a> <a href="/tags/%E7%81%B5%E6%84%9F/" style="font-size: 15px;">灵感</a> <a href="/tags/%E7%9B%AE%E5%BD%95/" style="font-size: 17.5px;">目录</a> <a href="/tags/%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/" style="font-size: 20px;">算法感悟</a> <a href="/tags/%E8%84%9A%E6%9C%AC%E5%BC%80%E5%8F%91/" style="font-size: 10px;">脚本开发</a> <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/" style="font-size: 12.5px;">计算机网络</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 11.25px;">读书笔记</a> <a href="/tags/%E8%B5%9B%E5%8D%9A%E6%9C%8B%E5%85%8B/" style="font-size: 10px;">赛博朋克</a> <a href="/tags/%E9%80%92%E5%BD%92/" style="font-size: 10px;">递归</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9A%8F%E7%AC%94/" style="font-size: 10px;">随笔</a> <a href="/tags/%E9%AB%98%E6%95%B0/" style="font-size: 11.25px;">高数</a>
     </div>
   </div>
 
@@ -1276,6 +1164,10 @@
       <ul>
         
           <li>
+            <a href="/2027/01/02/%E6%95%B0%E5%AD%A6%E5%A4%8D%E4%B9%A002-%E6%94%B6%E6%95%9B%E6%95%B0%E5%88%97%E7%9A%84%E6%80%A7%E8%B4%A8/">数学复习02：收敛数列的性质</a>
+          </li>
+        
+          <li>
             <a href="/2027/01/02/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B002-%E4%BB%80%E4%B9%88%E6%98%AF%E4%BA%92%E8%81%94%E7%BD%91/">计算机网络学习笔记02：什么是互联网</a>
           </li>
         
@@ -1289,10 +1181,6 @@
         
           <li>
             <a href="/2026/12/31/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B001-%E5%8A%9F%E8%83%BD%E4%B8%8E%E6%9C%8D%E5%8A%A1/">计算机网络学习笔记01：功能与服务</a>
-          </li>
-        
-          <li>
-            <a href="/2026/12/31/%E7%B3%BB%E5%88%97%E7%9B%AE%E5%BD%95-%E7%AE%97%E6%B3%95%E6%84%9F%E6%82%9F/">算法感悟：系列目录</a>
           </li>
         
       </ul>
